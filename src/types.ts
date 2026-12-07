@@ -29,6 +29,7 @@ export interface Product {
   image_url: string;
   media_type: MediaType;
   media_size: 'cover' | 'contain';
+  media_height?: number;
   price: number;
   category_slug: string;
   badge: string;
@@ -91,7 +92,8 @@ export interface Banner {
   highlight: string;
   subtitle: string;
   cta_label: string;
-  cta_target: 'catalog' | 'channel' | 'wallet' | 'chat';
+  cta_target: 'catalog' | 'channel' | 'wallet' | 'chat' | 'product';
+  product_id?: string;
   image_url: string;
   media_type: MediaType;
   banner_height: number;

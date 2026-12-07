@@ -12,6 +12,8 @@ import {
   AlertCircle,
   ShieldCheck,
   ShoppingCart,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import type { Product, PurchaseRecord, SiteSettings, UserProfile } from '../types';
 import { formatPriceDisplay } from '../lib/api';
@@ -45,11 +47,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [error, setError] = useState('');
   const [unlockedPurchase, setUnlockedPurchase] = useState<PurchaseRecord | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [mediaBoostPx, setMediaBoostPx] = useState(0);
 
   useEffect(() => {
     setAccessKey('');
     setError('');
     setUnlockedPurchase(null);
+    setMediaBoostPx(0);
   }, [product?.id]);
 
   if (!product) return null;
@@ -120,27 +124,64 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
 
         <div className="p-5 space-y-4">
-          {/* Product Photo or Video */}
-          <div className="aspect-[16/10] w-full rounded-2xl bg-slate-50 dark:bg-slate-900 overflow-hidden border border-slate-100 dark:border-slate-800">
-            {product.media_type === 'video' ? (
-              <video
-                src={product.image_url}
-                controls
-                playsInline
-                className={`w-full h-full ${
-                  product.media_size === 'contain' ? 'object-contain' : 'object-cover'
-                }`}
-              />
-            ) : (
-              <img
-                src={product.image_url}
-                alt={product.title}
-                referrerPolicy="no-referrer"
-                className={`w-full h-full ${
-                  product.media_size === 'contain' ? 'object-contain p-2' : 'object-cover'
-                }`}
-              />
-            )}
+          {/* Product Photo or Video with Adjustable & Expandable Size */}
+          <div className="space-y-1.5">
+            <div
+              style={
+                mediaBoostPx > 0 || (product.media_height && product.media_height > 0)
+                  ? {
+                      height: `${Math.min(
+                        520,
+                        (product.media_height && product.media_height > 0
+                          ? Math.max(200, product.media_height)
+                          : 240) + mediaBoostPx
+                      )}px`,
+                    }
+                  : undefined
+              }
+              className={`relative w-full rounded-2xl bg-slate-50 dark:bg-slate-900 overflow-hidden border border-slate-100 dark:border-slate-800 transition-all duration-200 ${
+                mediaBoostPx > 0 || (product.media_height && product.media_height > 0)
+                  ? ''
+                  : 'aspect-[16/10]'
+              }`}
+            >
+              {product.media_type === 'video' ? (
+                <video
+                  src={product.image_url}
+                  controls
+                  playsInline
+                  className={`w-full h-full ${
+                    product.media_size === 'contain' ? 'object-contain' : 'object-cover'
+                  }`}
+                />
+              ) : (
+                <img
+                  src={product.image_url}
+                  alt={product.title}
+                  referrerPolicy="no-referrer"
+                  className={`w-full h-full ${
+                    product.media_size === 'contain' ? 'object-contain p-2' : 'object-cover'
+                  }`}
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => setMediaBoostPx((prev) => (prev >= 180 ? 0 : prev + 90))}
+                className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1.5 rounded-full bg-slate-950/75 hover:bg-blue-600 text-white text-[11px] font-semibold flex items-center gap-1 backdrop-blur-xs transition-colors active:scale-95"
+              >
+                {mediaBoostPx >= 180 ? (
+                  <>
+                    <Minimize2 className="w-3 h-3" />
+                    Reset Size
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="w-3 h-3" />
+                    + Increase Size
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Title & Dual-Currency Price */}

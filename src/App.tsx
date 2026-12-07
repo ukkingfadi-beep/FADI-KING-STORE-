@@ -31,6 +31,7 @@ import {
   LogIn,
   LogOut,
   Zap,
+  ShoppingCart,
 } from 'lucide-react';
 import type {
   Announcement,
@@ -459,10 +460,48 @@ export default function App() {
     [chatMessages, hiddenMessageIds]
   );
 
-  const heroBanners = useMemo(
-    () => banners.filter((b) => b.placement === 'hero'),
-    [banners]
-  );
+  const heroBanners = useMemo(() => {
+    const rawHero = banners.filter((b) => b.placement === 'hero');
+    const customHero = rawHero.filter(
+      (b) =>
+        b.cta_target !== 'channel' &&
+        !(b.id === 'ban_hero_1' && b.cta_target === 'catalog' && b.title === 'ELITE TOOLKITS.') &&
+        !(b.id === 'ban_hero_2' && b.title === 'FADI KING MD')
+    );
+
+    const productSlides: Banner[] = products.slice(0, 4).map((prod, idx) => {
+      const priceText = formatPriceDisplay(prod.price, settings).primary;
+      return {
+        id: `hero_prod_${prod.id}`,
+        kicker: `${prod.badge || 'FEATURED'} · ${priceText}`,
+        title: prod.title.toUpperCase(),
+        highlight: prod.purchase_mode === 'password' ? 'VIP KEY ACCESS' : 'INSTANT UNLOCK',
+        subtitle: prod.notice_text || prod.description,
+        cta_label: `BUY NOW · ${priceText}`,
+        cta_target: 'product',
+        product_id: prod.id,
+        image_url: prod.image_url,
+        media_type: prod.media_type || 'image',
+        banner_height: rawHero[0]?.banner_height || 265,
+        placement: 'hero',
+        is_active: true,
+        sort_order: idx + 1,
+      };
+    });
+
+    if (customHero.length > 0 && productSlides.length > 0) {
+      return [...customHero, ...productSlides];
+    }
+    if (productSlides.length > 0) {
+      return productSlides;
+    }
+    return rawHero.map((b) =>
+      b.cta_target === 'channel'
+        ? { ...b, cta_target: 'catalog' as const, cta_label: 'BUY NOW' }
+        : b
+    );
+  }, [banners, products, settings]);
+
   const secondaryBanner = useMemo(
     () => banners.find((b) => b.placement === 'secondary') || null,
     [banners]
@@ -505,8 +544,18 @@ export default function App() {
     return map;
   }, [purchases]);
 
-  const handleBannerAction = (target: Banner['cta_target']) => {
-    setActiveTab(target);
+  const handleBannerAction = (banner: Banner) => {
+    if (banner.cta_target === 'product') {
+      const targetProd =
+        products.find((p) => p.id === banner.product_id) || products[0] || null;
+      if (targetProd) {
+        setSelectedProduct(targetProd);
+        return;
+      }
+      setActiveTab('catalog');
+      return;
+    }
+    setActiveTab(banner.cta_target);
   };
 
   const handleHeroPointerDown = (e: React.PointerEvent) => {
@@ -696,17 +745,17 @@ export default function App() {
                           muted
                           loop
                           playsInline
-                          className="w-full h-full object-cover opacity-80"
+                          className="w-full h-full object-cover opacity-95"
                         />
                       ) : (
                         <img
                           src={activeHero.image_url}
                           alt={activeHero.title}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-center opacity-75"
+                          className="w-full h-full object-cover object-center opacity-95"
                         />
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#060D1E]/95 via-[#091532]/85 to-[#091532]/30" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#050B18]/85 via-[#07122B]/45 to-transparent" />
                     </motion.div>
                   </AnimatePresence>
 
@@ -717,22 +766,25 @@ export default function App() {
                     transition={{ duration: 0.3 }}
                     className="relative z-10 p-6 sm:p-10 max-w-xl space-y-2.5"
                   >
-                    <div className="text-[11px] sm:text-xs font-bold tracking-[0.14em] uppercase text-blue-400">
+                    <div className="text-[11px] sm:text-xs font-bold tracking-[0.14em] uppercase text-blue-300 drop-shadow-xs">
                       {activeHero.kicker}
                     </div>
-                    <h1 className="font-display font-extrabold text-2xl sm:text-4xl leading-[1.08] tracking-tight text-wrap:balance">
-                      <span className="block text-white">{activeHero.title}</span>
-                      <span className="block text-blue-500">{activeHero.highlight}</span>
+                    <h1 className="font-display font-extrabold text-2xl sm:text-4xl leading-[1.08] tracking-tight text-wrap:balance drop-shadow-sm">
+                      <span className="block text-white line-clamp-1">{activeHero.title}</span>
+                      <span className="block text-blue-400">{activeHero.highlight}</span>
                     </h1>
-                    <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-md">
+                    <p className="text-xs sm:text-sm text-slate-100/95 leading-relaxed max-w-md line-clamp-2 drop-shadow-xs">
                       {activeHero.subtitle}
                     </p>
                     <div className="pt-1.5">
                       <button
                         type="button"
-                        onClick={() => handleBannerAction(activeHero.cta_target)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold tracking-wide transition-all active:scale-95 shadow-md shadow-blue-600/35"
+                        onClick={() => handleBannerAction(activeHero)}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold tracking-wide transition-all active:scale-95 shadow-lg shadow-blue-600/40"
                       >
+                        {activeHero.cta_target === 'product' && (
+                          <ShoppingCart className="w-3.5 h-3.5" />
+                        )}
                         <span>{activeHero.cta_label}</span>
                         <span className="w-5 h-5 rounded-full bg-white text-blue-600 flex items-center justify-center">
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -939,7 +991,7 @@ export default function App() {
                     <div className="flex items-center gap-3 pt-1">
                       <button
                         type="button"
-                        onClick={() => handleBannerAction(secondaryBanner.cta_target)}
+                        onClick={() => handleBannerAction(secondaryBanner)}
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold active:scale-95 transition-transform"
                       >
                         <span>{secondaryBanner.cta_label}</span>

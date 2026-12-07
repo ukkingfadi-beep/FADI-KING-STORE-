@@ -77,13 +77,14 @@ export const STARTER_CATEGORIES: Category[] = [
 export const STARTER_BANNERS: Banner[] = [
   {
     id: 'ban_hero_1',
-    kicker: 'NEW RELEASES',
-    title: 'ELITE TOOLKITS.',
-    highlight: 'PRO UTILITIES.',
-    subtitle: 'Verified security suites, automation scripts, and pro apps with instant wallet delivery.',
-    cta_label: 'EXPLORE TOOLS',
-    cta_target: 'catalog',
-    image_url: heroBannerImg,
+    kicker: 'FEATURED TOOLKIT',
+    title: 'NETPROBE AUDITOR',
+    highlight: 'PRO EDITION V4',
+    subtitle: 'Verified security suite with instant wallet unlock and offline license key.',
+    cta_label: 'BUY NOW',
+    cta_target: 'product',
+    product_id: 'prod_netprobe',
+    image_url: netProbeImg,
     media_type: 'image',
     banner_height: 255,
     placement: 'hero',
@@ -92,13 +93,14 @@ export const STARTER_BANNERS: Banner[] = [
   },
   {
     id: 'ban_hero_2',
-    kicker: 'VIP ACCESS PASS',
-    title: 'FADI KING MD',
-    highlight: 'OFFICIAL CHANNEL',
-    subtitle: 'Join verified community updates, fresh zero-day drops, and instant wallet top-up support.',
-    cta_label: 'OPEN CHANNEL',
-    cta_target: 'channel',
-    image_url: promoBannerImg,
+    kicker: 'TRENDING BUNDLE',
+    title: 'APEX MOBILE PRO',
+    highlight: 'INSTANT UNLOCK',
+    subtitle: 'Curated mobile utility suite with instant wallet checkout & download.',
+    cta_label: 'BUY NOW',
+    cta_target: 'product',
+    product_id: 'prod_suite',
+    image_url: suiteProImg,
     media_type: 'image',
     banner_height: 255,
     placement: 'hero',
@@ -278,6 +280,7 @@ export function mapProduct(id: string, data: Record<string, unknown>): Product {
     image_url: String(data.mediaUrl || ''),
     media_type: data.mediaType === 'video' ? 'video' : 'image',
     media_size: data.mediaSize === 'contain' ? 'contain' : 'cover',
+    media_height: Number(data.mediaHeight ?? 0) || undefined,
     price: Number(data.price ?? 0),
     category_slug: String(data.categorySlug || 'security-tools'),
     badge: String(data.badge || 'TOOL'),
@@ -299,8 +302,9 @@ export function mapBanner(id: string, data: Record<string, unknown>): Banner {
     title: String(data.title || ''),
     highlight: String(data.highlight || ''),
     subtitle: String(data.subtitle || ''),
-    cta_label: String(data.ctaLabel || 'EXPLORE'),
+    cta_label: String(data.ctaLabel || 'BUY NOW'),
     cta_target: (data.ctaTarget as Banner['cta_target']) || 'catalog',
+    product_id: String(data.productId || ''),
     image_url: String(data.mediaUrl || ''),
     media_type: data.mediaType === 'video' ? 'video' : 'image',
     banner_height: Number(data.bannerHeight ?? 250),
@@ -544,6 +548,7 @@ export async function initializeStarterCatalogOnce(adminUid: string): Promise<bo
           subtitle: ban.subtitle,
           ctaLabel: ban.cta_label,
           ctaTarget: ban.cta_target,
+          productId: ban.product_id || '',
           mediaUrl: ban.image_url,
           mediaType: ban.media_type,
           bannerHeight: ban.banner_height,
@@ -955,6 +960,7 @@ export async function adminSaveProduct(params: {
   mediaUrl: string;
   mediaType: MediaType;
   mediaSize: 'cover' | 'contain';
+  mediaHeight?: number;
   price: number;
   deliveryUrl: string;
   licenseKeyTemplate: string;
@@ -968,12 +974,14 @@ export async function adminSaveProduct(params: {
 }): Promise<string> {
   const productId = params.editingId || `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const batch = writeBatch(db);
+  const clampedHeight = Math.min(560, Math.max(0, Number(params.mediaHeight) || 0));
 
   const productData = {
     title: clip(params.title, 120),
     mediaUrl: clip(params.mediaUrl, 150000),
     mediaType: params.mediaType,
     mediaSize: params.mediaSize,
+    mediaHeight: clampedHeight,
     price: Math.max(0, Number(params.price)),
     categorySlug: clip(params.categorySlug || 'security-tools', 60),
     badge: clip(params.badge || 'NEW', 24),
@@ -1143,7 +1151,8 @@ export async function adminAddBanner(params: {
   highlight: string;
   subtitle: string;
   ctaLabel: string;
-  ctaTarget: 'catalog' | 'channel' | 'wallet' | 'chat';
+  ctaTarget: 'catalog' | 'channel' | 'wallet' | 'chat' | 'product';
+  productId?: string;
   placement: 'hero' | 'secondary';
   mediaUrl: string;
   mediaType: MediaType;
@@ -1157,8 +1166,9 @@ export async function adminAddBanner(params: {
       title: clip(params.title, 80),
       highlight: clip(params.highlight, 80),
       subtitle: clip(params.subtitle, 240),
-      ctaLabel: clip(params.ctaLabel || 'EXPLORE', 30),
+      ctaLabel: clip(params.ctaLabel || 'BUY NOW', 30),
       ctaTarget: params.ctaTarget,
+      productId: clip(params.productId || '', 128),
       mediaUrl: clip(params.mediaUrl, 150000),
       mediaType: params.mediaType,
       bannerHeight: Math.min(600, Math.max(140, Number(params.bannerHeight) || 250)),
@@ -1168,6 +1178,43 @@ export async function adminAddBanner(params: {
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `banners/${id}`);
+  }
+}
+
+export async function adminUpdateBanner(
+  bannerId: string,
+  params: {
+    kicker: string;
+    title: string;
+    highlight: string;
+    subtitle: string;
+    ctaLabel: string;
+    ctaTarget: 'catalog' | 'channel' | 'wallet' | 'chat' | 'product';
+    productId?: string;
+    placement: 'hero' | 'secondary';
+    mediaUrl: string;
+    mediaType: MediaType;
+    bannerHeight: number;
+    sortOrder: number;
+  }
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'banners', bannerId), {
+      kicker: clip(params.kicker, 40),
+      title: clip(params.title, 80),
+      highlight: clip(params.highlight, 80),
+      subtitle: clip(params.subtitle, 240),
+      ctaLabel: clip(params.ctaLabel || 'BUY NOW', 30),
+      ctaTarget: params.ctaTarget,
+      productId: clip(params.productId || '', 128),
+      mediaUrl: clip(params.mediaUrl, 150000),
+      mediaType: params.mediaType,
+      bannerHeight: Math.min(600, Math.max(140, Number(params.bannerHeight) || 250)),
+      placement: params.placement,
+      sortOrder: Number(params.sortOrder || 0),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `banners/${bannerId}`);
   }
 }
 

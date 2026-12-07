@@ -41,8 +41,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       className="group bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
     >
       <div>
-        {/* Studio Media Container (supports Photo or Video + Media Size) */}
-        <div className="relative aspect-[4/3] w-full rounded-xl bg-slate-50 dark:bg-slate-900 overflow-hidden mb-2.5">
+        {/* Studio Media Container (supports Photo or Video + Media Size & Height) */}
+        <div
+          style={
+            product.media_height && product.media_height > 0
+              ? { height: `${Math.min(340, Math.max(110, product.media_height))}px` }
+              : undefined
+          }
+          className={`relative w-full rounded-xl bg-slate-50 dark:bg-slate-900 overflow-hidden mb-2.5 ${
+            product.media_height && product.media_height > 0 ? '' : 'aspect-[4/3]'
+          }`}
+        >
           {!imgError && product.image_url ? (
             product.media_type === 'video' ? (
               <video

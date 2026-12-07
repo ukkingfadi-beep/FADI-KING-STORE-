@@ -25,6 +25,9 @@ import {
   Sparkles,
   LogIn,
   Timer,
+  Video,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
@@ -66,6 +69,7 @@ import {
   adminGrantRole,
   adminSaveProduct,
   adminSaveStoreSettings,
+  adminUpdateBanner,
   adminUpdateBannerHeight,
   adminUpdateCategoryIcon,
   approveDepositAtomic,
@@ -126,6 +130,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [prodImage, setProdImage] = useState<string>(netProbeImg);
   const [prodMediaType, setProdMediaType] = useState<MediaType>('image');
   const [prodMediaSize, setProdMediaSize] = useState<'cover' | 'contain'>('cover');
+  const [prodMediaHeight, setProdMediaHeight] = useState<number>(210);
   const [prodPrice, setProdPrice] = useState('29.99');
   const [prodDeliveryUrl, setProdDeliveryUrl] = useState('');
   const [prodKeyTemplate, setProdKeyTemplate] = useState('FKMD-PRO-{RAND}');
@@ -152,16 +157,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [bcBody, setBcBody] = useState('');
 
   // Banner / Category state
-  const [banKicker, setBanKicker] = useState('NEW RELEASE');
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
+  const [banKicker, setBanKicker] = useState('FEATURED TOOLKIT');
   const [banTitle, setBanTitle] = useState('');
-  const [banHighlight, setBanHighlight] = useState('');
+  const [banHighlight, setBanHighlight] = useState('INSTANT UNLOCK');
   const [banSubtitle, setBanSubtitle] = useState('');
-  const [banCta, setBanCta] = useState('EXPLORE');
-  const [banTarget, setBanTarget] = useState<'catalog' | 'channel' | 'wallet' | 'chat'>('catalog');
+  const [banCta, setBanCta] = useState('BUY NOW');
+  const [banTarget, setBanTarget] = useState<'catalog' | 'channel' | 'wallet' | 'chat' | 'product'>('product');
+  const [banProductId, setBanProductId] = useState('');
   const [banPlacement, setBanPlacement] = useState<'hero' | 'secondary'>('hero');
   const [banImage, setBanImage] = useState<string>(heroBannerImg);
   const [banMediaType, setBanMediaType] = useState<MediaType>('image');
-  const [banHeight, setBanHeight] = useState(255);
+  const [banHeight, setBanHeight] = useState(265);
 
   const [newCatName, setNewCatName] = useState('');
   const [newCatIcon, setNewCatIcon] = useState('Shield');
@@ -261,6 +268,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setProdImage(netProbeImg);
     setProdMediaType('image');
     setProdMediaSize('cover');
+    setProdMediaHeight(210);
     setProdPrice('29.99');
     setProdDeliveryUrl('');
     setProdKeyTemplate('FKMD-PRO-{RAND}');
@@ -279,6 +287,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setProdImage(p.image_url);
     setProdMediaType(p.media_type || 'image');
     setProdMediaSize(p.media_size || 'cover');
+    setProdMediaHeight(p.media_height && p.media_height > 0 ? p.media_height : 210);
     setProdPrice(String(p.price));
     setProdCategory(p.category_slug);
     setProdBadge(p.badge);
@@ -293,6 +302,37 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const deliv = await adminFetchProductDeliverable(p.id);
     setProdDeliveryUrl(deliv.delivery_url);
     setProdKeyTemplate(deliv.license_key_template);
+  };
+
+  const resetBannerForm = () => {
+    setEditingBannerId(null);
+    setBanKicker('FEATURED TOOLKIT');
+    setBanTitle('');
+    setBanHighlight('INSTANT UNLOCK');
+    setBanSubtitle('');
+    setBanCta('BUY NOW');
+    setBanTarget('product');
+    setBanProductId('');
+    setBanPlacement('hero');
+    setBanImage(heroBannerImg);
+    setBanMediaType('image');
+    setBanHeight(265);
+  };
+
+  const startEditBanner = (b: Banner) => {
+    setEditingBannerId(b.id);
+    setBanKicker(b.kicker);
+    setBanTitle(b.title);
+    setBanHighlight(b.highlight);
+    setBanSubtitle(b.subtitle);
+    setBanCta(b.cta_label || 'BUY NOW');
+    setBanTarget(b.cta_target || 'product');
+    setBanProductId(b.product_id || '');
+    setBanPlacement(b.placement);
+    setBanImage(b.image_url);
+    setBanMediaType(b.media_type || 'image');
+    setBanHeight(b.banner_height || 265);
+    setSection('banners');
   };
 
   const handleUpload = async (
@@ -322,6 +362,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         mediaUrl: prodImage,
         mediaType: prodMediaType,
         mediaSize: prodMediaSize,
+        mediaHeight: prodMediaHeight,
         price: Number(prodPrice),
         deliveryUrl: prodDeliveryUrl,
         licenseKeyTemplate: prodKeyTemplate,
@@ -652,62 +693,199 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Product Media (Photo or Video Upload / URL)
+            <div className="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+              <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Product Photo / Video (Direct Gallery Upload or URL)
               </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={prodImage}
-                  onChange={(e) => setProdImage(e.target.value)}
-                  placeholder="Media URL or upload from gallery"
-                  className={inputCls}
-                />
-                <label className="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer shrink-0">
-                  <Upload className="w-3.5 h-3.5" />
-                  {uploadingField === 'products' ? '...' : 'Upload'}
+
+              {/* Direct Separate Gallery Upload Buttons for Photo & Video */}
+              <div className="grid grid-cols-2 gap-2">
+                <label className="h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
+                  <ImageIcon className="w-4 h-4" />
+                  {uploadingField === 'products_img' ? 'Uploading...' : 'Photo (Gallery)'}
                   <input
                     type="file"
-                    accept="image/*,video/*"
-                    onChange={(e) =>
-                      handleUpload(e.target.files?.[0], 'products', (url, kind) => {
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleUpload(file, 'products_img', (url) => {
                         setProdImage(url);
-                        setProdMediaType(kind === 'video' ? 'video' : 'image');
-                      })
-                    }
+                        setProdMediaType('image');
+                      });
+                    }}
+                    className="hidden"
+                  />
+                </label>
+
+                <label className="h-10 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform border border-slate-700">
+                  <Video className="w-4 h-4 text-blue-400" />
+                  {uploadingField === 'products_vid' ? 'Uploading...' : 'Video (Gallery)'}
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleUpload(file, 'products_vid', (url) => {
+                        setProdImage(url);
+                        setProdMediaType('video');
+                      });
+                    }}
                     className="hidden"
                   />
                 </label>
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Media Type
-                </label>
-                <select
-                  value={prodMediaType}
-                  onChange={(e) => setProdMediaType(e.target.value as MediaType)}
-                  className={inputCls}
+              <input
+                type="text"
+                value={prodImage}
+                onChange={(e) => setProdImage(e.target.value)}
+                placeholder="Or paste HTTPS Photo/Video URL"
+                className={inputCls}
+              />
+
+              {/* Live Preview Box */}
+              {prodImage && (
+                <div
+                  style={{
+                    height: `${prodMediaHeight > 0 ? Math.min(320, Math.max(110, prodMediaHeight)) : 165}px`,
+                  }}
+                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 overflow-hidden transition-all"
                 >
-                  <option value="image">Photo</option>
-                  <option value="video">Video</option>
-                </select>
+                  {prodMediaType === 'video' ? (
+                    <video
+                      src={prodImage}
+                      controls
+                      muted
+                      playsInline
+                      className={`w-full h-full ${
+                        prodMediaSize === 'contain' ? 'object-contain' : 'object-cover'
+                      }`}
+                    />
+                  ) : (
+                    <img
+                      src={prodImage}
+                      alt="Product preview"
+                      className={`w-full h-full ${
+                        prodMediaSize === 'contain' ? 'object-contain p-1' : 'object-cover'
+                      }`}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Photo & Video Fit + Size Adjustment Buttons */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Media Type
+                  </label>
+                  <select
+                    value={prodMediaType}
+                    onChange={(e) => setProdMediaType(e.target.value as MediaType)}
+                    className={inputCls}
+                  >
+                    <option value="image">Photo</option>
+                    <option value="video">Video</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Photo/Video Fit Mode
+                  </label>
+                  <div className="grid grid-cols-2 gap-1 h-10">
+                    <button
+                      type="button"
+                      onClick={() => setProdMediaSize('cover')}
+                      className={`rounded-xl text-[11px] font-semibold border transition-colors ${
+                        prodMediaSize === 'cover'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      Fill
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProdMediaSize('contain')}
+                      className={`rounded-xl text-[11px] font-semibold border transition-colors ${
+                        prodMediaSize === 'contain'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      Fit Full
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Media Size Fit
-                </label>
-                <select
-                  value={prodMediaSize}
-                  onChange={(e) => setProdMediaSize(e.target.value as 'cover' | 'contain')}
-                  className={inputCls}
-                >
-                  <option value="cover">Fill Card (Cover)</option>
-                  <option value="contain">Fit Whole (Contain)</option>
-                </select>
+
+              {/* Photo & Video Size Increase / Decrease Buttons + Presets */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    {prodMediaType === 'video' ? 'Video Size' : 'Photo Size'}:{' '}
+                    <span className="font-mono text-blue-600 dark:text-blue-400">
+                      {prodMediaHeight === 0 ? 'Auto' : `${prodMediaHeight}px`}
+                    </span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdMediaHeight((h) => Math.max(120, (h || 200) - 30))
+                      }
+                      className="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 flex items-center gap-1 active:scale-95"
+                    >
+                      <Minimize2 className="w-3 h-3" />
+                      - Size
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdMediaHeight((h) => Math.min(480, (h || 200) + 30))
+                      }
+                      className="h-7 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 active:scale-95"
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                      + Increase Size
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-5 gap-1">
+                  {[
+                    { label: 'Auto', val: 0 },
+                    { label: 'Small', val: 140 },
+                    { label: 'Med', val: 210 },
+                    { label: 'Large', val: 280 },
+                    { label: 'XL Video', val: 360 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setProdMediaHeight(preset.val)}
+                      className={`py-1.5 rounded-lg text-[10px] font-bold border transition-colors ${
+                        prodMediaHeight === preset.val
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                <input
+                  type="range"
+                  min={120}
+                  max={480}
+                  step={10}
+                  value={prodMediaHeight || 200}
+                  onChange={(e) => setProdMediaHeight(Number(e.target.value))}
+                  className="w-full accent-blue-600"
+                />
               </div>
             </div>
 
@@ -1250,13 +1428,57 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {section === 'banners' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
-            <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-              Dynamic Showcase Slides & Banners (Photo/Video)
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+                {editingBannerId ? 'Edit Showcase Banner' : 'Hero Showcase Slides & Banners'}
+              </h3>
+              {editingBannerId && (
+                <button
+                  type="button"
+                  onClick={resetBannerForm}
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+
+            {/* Quick Pick Product for Banner Background + Buy Now */}
+            <div className="p-3 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 space-y-1.5">
+              <label className="block text-[11px] font-bold text-blue-800 dark:text-blue-300">
+                Link Product (Auto-fills Product Photo in Background + Buy Now Button)
+              </label>
+              <select
+                value={banProductId}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  setBanProductId(pid);
+                  const found = products.find((p) => p.id === pid);
+                  if (found) {
+                    setBanImage(found.image_url);
+                    setBanMediaType(found.media_type || 'image');
+                    setBanTitle(found.title.toUpperCase());
+                    setBanHighlight(found.badge || 'INSTANT UNLOCK');
+                    setBanSubtitle(found.notice_text || found.description);
+                    setBanTarget('product');
+                    setBanCta(`BUY NOW · ${formatPriceDisplay(found.price, liveSettings).primary}`);
+                  }
+                }}
+                className={inputCls}
+              >
+                <option value="">-- Choose Product Photo / Video (Optional) --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} ({formatPriceDisplay(p.price, liveSettings).primary})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
-                placeholder="Kicker (NEW RELEASES)"
+                placeholder="Kicker (FEATURED TOOLKIT)"
                 value={banKicker}
                 onChange={(e) => setBanKicker(e.target.value)}
                 className={inputCls}
@@ -1294,7 +1516,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
-                placeholder="Button Label"
+                placeholder="Button Label (BUY NOW)"
                 value={banCta}
                 onChange={(e) => setBanCta(e.target.value)}
                 className={inputCls}
@@ -1302,57 +1524,96 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <select
                 value={banTarget}
                 onChange={(e) =>
-                  setBanTarget(e.target.value as 'catalog' | 'channel' | 'wallet' | 'chat')
+                  setBanTarget(e.target.value as 'catalog' | 'channel' | 'wallet' | 'chat' | 'product')
                 }
                 className={inputCls}
               >
-                <option value="catalog">Open Catalog</option>
+                <option value="product">Buy Linked Product (Buy Now)</option>
+                <option value="catalog">Open Shop Catalog</option>
                 <option value="wallet">Open Wallet</option>
-                <option value="channel">Open Channel</option>
                 <option value="chat">Open Live Chat</option>
+                <option value="channel">Open Channel</option>
               </select>
             </div>
 
-            <div className="flex gap-2">
+            {/* Direct Gallery Photo & Video Buttons for Banner / Hero Diagram */}
+            <div className="space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+              <span className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                Banner Background Media (Direct from Gallery)
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  {uploadingField === 'banners_img' ? 'Uploading...' : 'Photo (Gallery)'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleUpload(file, 'banners_img', (url) => {
+                        setBanImage(url);
+                        setBanMediaType('image');
+                      });
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                <label className="h-10 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700 active:scale-95">
+                  <Video className="w-3.5 h-3.5 text-blue-400" />
+                  {uploadingField === 'banners_vid' ? 'Uploading...' : 'Video (Gallery)'}
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleUpload(file, 'banners_vid', (url) => {
+                        setBanImage(url);
+                        setBanMediaType('video');
+                      });
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
               <input
                 type="text"
-                placeholder="Banner Photo/Video URL"
+                placeholder="Or paste Banner Photo/Video URL"
                 value={banImage}
                 onChange={(e) => setBanImage(e.target.value)}
                 className={inputCls}
               />
-              <label className="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer shrink-0">
-                <Upload className="w-3.5 h-3.5" />
-                {uploadingField === 'banners' ? '...' : 'Photo/Video'}
-                <input
-                  type="file"
-                  accept="image/*,video/*"
-                  onChange={(e) =>
-                    handleUpload(e.target.files?.[0], 'banners', (url, kind) => {
-                      setBanImage(url);
-                      setBanMediaType(kind === 'video' ? 'video' : 'image');
-                    })
-                  }
-                  className="hidden"
-                />
-              </label>
-            </div>
 
-            <div className="grid grid-cols-2 gap-2 items-center">
-              <select
-                value={banMediaType}
-                onChange={(e) => setBanMediaType(e.target.value as MediaType)}
-                className={inputCls}
-              >
-                <option value="image">Image Slide</option>
-                <option value="video">Video Slide</option>
-              </select>
-              <div className="text-xs text-slate-600 dark:text-slate-300">
-                Height: <span className="font-mono font-bold">{banHeight}px</span>
+              {/* Banner & Video Size Increase/Decrease Controls */}
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
+                    Slide/Video Height: <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{banHeight}px</span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setBanHeight((h) => Math.max(160, h - 35))}
+                      className="h-7 px-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1"
+                    >
+                      <Minimize2 className="w-3 h-3" />
+                      -
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBanHeight((h) => Math.min(560, h + 35))}
+                      className="h-7 px-2.5 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center gap-1"
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                      + Increase Size
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="range"
                   min={160}
-                  max={440}
+                  max={560}
                   value={banHeight}
                   onChange={(e) => setBanHeight(Number(e.target.value))}
                   className="w-full accent-blue-600"
@@ -1364,27 +1625,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               type="button"
               onClick={async () => {
                 if (!banTitle.trim()) return;
-                await adminAddBanner({
-                  kicker: banKicker,
-                  title: banTitle,
-                  highlight: banHighlight,
-                  subtitle: banSubtitle,
-                  ctaLabel: banCta,
-                  ctaTarget: banTarget,
-                  placement: banPlacement,
-                  mediaUrl: banImage,
-                  mediaType: banMediaType,
-                  bannerHeight: banHeight,
-                  sortOrder: banners.length + 1,
-                });
-                setBanTitle('');
-                setBanHighlight('');
-                setBanSubtitle('');
-                setFeedback('Showcase slide added.');
+                if (editingBannerId) {
+                  const existing = banners.find((x) => x.id === editingBannerId);
+                  await adminUpdateBanner(editingBannerId, {
+                    kicker: banKicker,
+                    title: banTitle,
+                    highlight: banHighlight,
+                    subtitle: banSubtitle,
+                    ctaLabel: banCta || 'BUY NOW',
+                    ctaTarget: banTarget,
+                    productId: banProductId,
+                    placement: banPlacement,
+                    mediaUrl: banImage,
+                    mediaType: banMediaType,
+                    bannerHeight: banHeight,
+                    sortOrder: existing?.sort_order || 1,
+                  });
+                  setFeedback('Showcase banner updated.');
+                  resetBannerForm();
+                } else {
+                  await adminAddBanner({
+                    kicker: banKicker,
+                    title: banTitle,
+                    highlight: banHighlight,
+                    subtitle: banSubtitle,
+                    ctaLabel: banCta || 'BUY NOW',
+                    ctaTarget: banTarget,
+                    productId: banProductId,
+                    placement: banPlacement,
+                    mediaUrl: banImage,
+                    mediaType: banMediaType,
+                    bannerHeight: banHeight,
+                    sortOrder: banners.length + 1,
+                  });
+                  setFeedback('Showcase slide added.');
+                  resetBannerForm();
+                }
               }}
-              className="w-full h-10 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+              className="w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
             >
-              Add Showcase Slide / Banner
+              {editingBannerId ? 'Save Banner Changes' : 'Add Showcase Slide / Banner'}
             </button>
 
             <div className="space-y-2 pt-2">
@@ -1397,22 +1677,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <span className="truncate font-medium text-slate-900 dark:text-white">
                       [{b.placement}/{b.media_type || 'image'}] {b.title} {b.highlight}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => adminDeleteBanner(b.id)}
-                      className="text-rose-600 p-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditBanner(b)}
+                        className="text-blue-600 p-1"
+                        title="Edit banner"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => adminDeleteBanner(b.id)}
+                        className="text-rose-600 p-1"
+                        title="Delete banner"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 shrink-0">
-                      Resize ({b.banner_height || 250}px):
+                      Size ({b.banner_height || 250}px):
                     </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminUpdateBannerHeight(b, Math.max(160, (b.banner_height || 250) - 35))
+                      }
+                      className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold"
+                    >
+                      -
+                    </button>
                     <input
                       type="range"
                       min={160}
-                      max={440}
+                      max={560}
                       defaultValue={b.banner_height || 250}
                       onMouseUp={(e) =>
                         adminUpdateBannerHeight(b, Number((e.target as HTMLInputElement).value))
@@ -1422,6 +1722,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       }
                       className="flex-1 accent-blue-600"
                     />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminUpdateBannerHeight(b, Math.min(560, (b.banner_height || 250) + 35))
+                      }
+                      className="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
               ))}

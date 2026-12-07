@@ -158,7 +158,7 @@ service cloud.firestore {
         'purchaseMode', 'rating', 'salesCount', 'isFeatured', 'createdAt'
       ])
       && data.keys().hasOnly([
-        'title', 'mediaUrl', 'mediaType', 'mediaSize', 'price',
+        'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price',
         'categorySlug', 'badge', 'tags', 'description', 'noticeText',
         'purchaseMode', 'rating', 'salesCount', 'isFeatured', 'createdAt'
       ])
@@ -166,6 +166,7 @@ service cloud.firestore {
       && isOptionalStringMax(data.mediaUrl, 150000)
       && (data.mediaType == 'image' || data.mediaType == 'video')
       && (data.mediaSize == 'cover' || data.mediaSize == 'contain')
+      && (!data.keys().hasAny(['mediaHeight']) || (data.mediaHeight is number && data.mediaHeight >= 0 && data.mediaHeight <= 560))
       && data.price is number
       && data.price >= 0
       && data.price <= 100000
@@ -263,7 +264,7 @@ service cloud.firestore {
       ])
       && data.keys().hasOnly([
         'kicker', 'title', 'highlight', 'subtitle', 'ctaLabel',
-        'ctaTarget', 'mediaUrl', 'mediaType', 'bannerHeight',
+        'ctaTarget', 'productId', 'mediaUrl', 'mediaType', 'bannerHeight',
         'placement', 'isActive', 'sortOrder'
       ])
       && isOptionalStringMax(data.kicker, 40)
@@ -271,7 +272,8 @@ service cloud.firestore {
       && isOptionalStringMax(data.highlight, 80)
       && isOptionalStringMax(data.subtitle, 240)
       && isOptionalStringMax(data.ctaLabel, 30)
-      && (data.ctaTarget == 'catalog' || data.ctaTarget == 'channel' || data.ctaTarget == 'wallet' || data.ctaTarget == 'chat')
+      && (data.ctaTarget == 'catalog' || data.ctaTarget == 'channel' || data.ctaTarget == 'wallet' || data.ctaTarget == 'chat' || data.ctaTarget == 'product')
+      && (!data.keys().hasAny(['productId']) || isOptionalStringMax(data.productId, 128))
       && isOptionalStringMax(data.mediaUrl, 150000)
       && (data.mediaType == 'image' || data.mediaType == 'video')
       && data.bannerHeight is number
@@ -432,7 +434,7 @@ service cloud.firestore {
         && isValidProduct(incoming())
         && (
           (isAdmin() && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'mediaUrl', 'mediaType', 'mediaSize', 'price', 'categorySlug',
+            'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price', 'categorySlug',
             'badge', 'tags', 'description', 'noticeText', 'purchaseMode', 'rating', 'isFeatured'
           ])) ||
           (
@@ -532,7 +534,7 @@ service cloud.firestore {
       allow update: if isAdmin() && isValidId(bannerId) && isValidBanner(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'kicker', 'title', 'highlight', 'subtitle', 'ctaLabel',
-          'ctaTarget', 'mediaUrl', 'mediaType', 'bannerHeight', 'placement', 'isActive', 'sortOrder'
+          'ctaTarget', 'productId', 'mediaUrl', 'mediaType', 'bannerHeight', 'placement', 'isActive', 'sortOrder'
         ]);
       allow delete: if isAdmin() && isValidId(bannerId);
     }

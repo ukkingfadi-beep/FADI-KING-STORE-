@@ -12,6 +12,7 @@ import {
   LogIn,
   Smile,
   ImagePlus,
+  Video,
   Mic,
   Square,
   Lock,
@@ -484,15 +485,29 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               <Smile className="w-5 h-5" />
             </button>
 
-            {/* Photo / Video Upload */}
+            {/* Direct Gallery Photo Upload */}
             <label
-              title="Send Photo or Video"
-              className="min-h-[44px] min-w-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
+              title="Send Photo from Gallery"
+              className="min-h-[44px] min-w-[38px] sm:min-w-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
             >
               <ImagePlus className="w-5 h-5" />
               <input
                 type="file"
-                accept="image/*,video/*"
+                accept="image/*"
+                onChange={handleMediaUpload}
+                className="hidden"
+              />
+            </label>
+
+            {/* Direct Gallery Video Upload */}
+            <label
+              title="Send Video from Gallery"
+              className="min-h-[44px] min-w-[38px] sm:min-w-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <Video className="w-5 h-5" />
+              <input
+                type="file"
+                accept="video/*"
                 onChange={handleMediaUpload}
                 className="hidden"
               />
