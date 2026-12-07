@@ -1,8 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+} from 'firebase/firestore';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Search,
   SlidersHorizontal,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Shield,
   Smartphone,
   Terminal,
@@ -31,7 +45,41 @@ import type {
   SiteSettings,
   UserProfile,
 } from './types';
-import { apiFetch, formatPriceDisplay, formatTimeAgo } from './lib/api';
+import { formatPriceDisplay, formatTimeAgo } from './lib/api';
+import {
+  auth,
+  db,
+  handleFirestoreError,
+  OperationType,
+  signOutFirebase,
+} from './lib/firebase';
+import {
+  adminFetchAllUsers,
+  checkIsAdminUser,
+  DEFAULT_SITE_SETTINGS,
+  ensureUserProfile,
+  fetchDeliverableForOwnedProduct,
+  initializeStarterCatalogOnce,
+  mapAnnouncement,
+  mapBanner,
+  mapCategory,
+  mapChannelPost,
+  mapChatMessage,
+  mapDepositRequest,
+  mapNotification,
+  mapProduct,
+  mapPurchaseRecord,
+  mapStoreSettings,
+  mapUserProfile,
+  markUserNotificationsRead,
+  sortByCreatedDesc,
+  STARTER_ANNOUNCEMENTS,
+  STARTER_BANNERS,
+  STARTER_CATEGORIES,
+  STARTER_CHANNEL_POSTS,
+  STARTER_PRODUCTS,
+} from './lib/firestoreStore';
+import { isSoundMuted, playTikSound, setSoundMuted } from './lib/sound';
 import { HeaderAndNav, type ActiveTab } from './components/HeaderAndNav';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
@@ -51,38 +99,35 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Layers,
 };
 
-const DEFAULT_SETTINGS: SiteSettings = {
-  site_name: 'VAULTHUB',
-  site_tagline: 'TOOLKIT. UNLOCKED.',
-  currency_symbol: '$',
-  currency_mode: 'BOTH',
-  usd_to_pkr_rate: '278.5',
-  wallpaper_url: '',
-  audio_url: '',
-  audio_title: '',
-  telegram_channel_url: '',
-  discord_channel_url: '',
-  whatsapp_channel_url: '',
-  deposit_instructions: '',
-};
+const DARK_MODE_STORAGE_KEY = 'fkmd_dark_mode';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
-  const [userToken, setUserToken] = useState<string | null>(null);
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [banners, setBanners] = useState<Banner[]>([]);
-  const [channelPosts, setChannelPosts] = useState<ChannelPost[]>([]);
+  const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminUsersMap, setAdminUsersMap] = useState<Record<string, UserProfile>>({});
+  const [hasBootstrapped, setHasBootstrapped] = useState<boolean | null>(null);
+
+  // Theme & Sound state
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
+  });
+  const [soundMuted, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
+
+  // Firestore synced state
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [categories, setCategories] = useState<Category[]>(STARTER_CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(STARTER_PRODUCTS);
+  const [announcements, setAnnouncements] = useState<Announcement[]>(STARTER_ANNOUNCEMENTS);
+  const [banners, setBanners] = useState<Banner[]>(STARTER_BANNERS);
+  const [channelPosts, setChannelPosts] = useState<ChannelPost[]>(STARTER_CHANNEL_POSTS);
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
   const [depositRequests, setDepositRequests] = useState<DepositRequest[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [onlineClients, setOnlineClients] = useState(1);
+  const [hiddenMessageIds, setHiddenMessageIds] = useState<Set<string>>(new Set());
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -95,143 +140,324 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const wsRef = useRef<WebSocket | null>(null);
-  const userTokenRef = useRef<string | null>(null);
-  const adminTokenRef = useRef<string | null>(null);
-  userTokenRef.current = userToken;
-  adminTokenRef.current = adminToken;
+  const deliverablesCacheRef = useRef<Record<string, string>>({});
+  const pointerStartXRef = useRef<number | null>(null);
 
-  const loadBootstrap = useCallback(async (tok?: string | null) => {
-    const activeTok = tok !== undefined ? tok : userTokenRef.current;
-    const data = await apiFetch<{
-      settings: SiteSettings;
-      categories: Category[];
-      products: Product[];
-      announcements: Announcement[];
-      banners: Banner[];
-      channelPosts: ChannelPost[];
-      user: UserProfile | null;
-      purchases: PurchaseRecord[];
-      depositRequests: DepositRequest[];
-      notifications: AppNotification[];
-      onlineClients: number;
-    }>('/api/bootstrap', { token: activeTok });
+  // Sync Dark Mode class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+  }, [darkMode]);
 
-    setSettings(data.settings);
-    setCategories(data.categories);
-    setProducts(data.products);
-    setAnnouncements(data.announcements);
-    setBanners(data.banners);
-    setChannelPosts(data.channelPosts);
-    setUser(data.user);
-    setPurchases(data.purchases);
-    setDepositRequests(data.depositRequests);
-    setNotifications(data.notifications);
-    setOnlineClients(data.onlineClients || 1);
+  const handleToggleDarkMode = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      window.localStorage.setItem(DARK_MODE_STORAGE_KEY, next ? 'true' : 'false');
+      return next;
+    });
+  };
+
+  const handleToggleSoundMute = () => {
+    setSoundMutedState((prev) => {
+      const next = !prev;
+      setSoundMuted(next);
+      if (!next) {
+        setTimeout(() => playTikSound(), 10);
+      }
+      return next;
+    });
+  };
+
+  // Global subtle "tik-tik" click tone on interactive controls
+  useEffect(() => {
+    const onPointerDown = (ev: PointerEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (!target) return;
+      const interactive = target.closest('button, a, select, label, [role="button"], article');
+      if (interactive) {
+        playTikSound();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, []);
 
-  const loadChat = useCallback(async (tok?: string | null) => {
-    const activeTok = tok !== undefined ? tok : adminTokenRef.current || userTokenRef.current;
-    try {
-      const res = await apiFetch<{ messages: ChatMessage[] }>('/api/chat/messages', {
-        token: activeTok,
-      });
-      setChatMessages(res.messages);
-    } catch {
-      setChatMessages([]);
-    }
+  // Check bootstrap sentinel once
+  useEffect(() => {
+    getDoc(doc(db, 'meta', 'bootstrap'))
+      .then((snap) => setHasBootstrapped(snap.exists()))
+      .catch(() => setHasBootstrapped(false));
   }, []);
 
+  // Firebase Auth listener
   useEffect(() => {
-    Promise.all([loadBootstrap(null), loadChat(null)])
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [loadBootstrap, loadChat]);
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        setUser(null);
+        setIsAdmin(false);
+        setPurchases([]);
+        setDepositRequests([]);
+        setNotifications([]);
+        setHiddenMessageIds(new Set());
+        setAuthReady(true);
+        return;
+      }
 
-  // Real-time WebSocket connection
-  useEffect(() => {
-    let closed = false;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const connect = () => {
-      if (closed) return;
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        const tok = adminTokenRef.current || userTokenRef.current;
-        if (tok) {
-          ws.send(JSON.stringify({ type: 'auth', token: tok }));
+      try {
+        const [profile, adminFlag] = await Promise.all([
+          ensureUserProfile(fbUser),
+          checkIsAdminUser(fbUser),
+        ]);
+        setUser(profile);
+        setIsAdmin(adminFlag);
+        if (adminFlag) {
+          initializeStarterCatalogOnce(fbUser.uid)
+            .then((seeded) => {
+              if (seeded) setHasBootstrapped(true);
+            })
+            .catch(() => {});
+          adminFetchAllUsers()
+            .then((list) => {
+              const map: Record<string, UserProfile> = {};
+              for (const u of list) map[u.id] = u;
+              setAdminUsersMap(map);
+            })
+            .catch(() => {});
         }
-      };
+      } catch {
+        setUser(null);
+        setIsAdmin(false);
+      } finally {
+        setAuthReady(true);
+      }
+    });
+    return unsub;
+  }, []);
 
-      ws.onmessage = (event) => {
-        try {
-          const parsed = JSON.parse(event.data) as { event: string; payload: unknown };
-          if (parsed.event === 'presence:count') {
-            const p = parsed.payload as { count: number };
-            setOnlineClients(p.count);
-          } else if (parsed.event === 'chat:message') {
-            const msg = parsed.payload as ChatMessage;
-            setChatMessages((prev) =>
-              prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
-            );
-          } else if (parsed.event === 'chat:deleted') {
-            const p = parsed.payload as { id: string };
-            setChatMessages((prev) => prev.filter((m) => m.id !== p.id));
-          } else if (parsed.event === 'chat:pinned') {
-            const p = parsed.payload as { id: string; is_pinned: boolean };
-            setChatMessages((prev) =>
-              prev.map((m) => (m.id === p.id ? { ...m, is_pinned: p.is_pinned } : m))
-            );
-          } else if (parsed.event === 'chat:user_blocked') {
-            const p = parsed.payload as { is_chat_blocked: boolean };
-            setUser((prev) =>
-              prev ? { ...prev, is_chat_blocked: p.is_chat_blocked } : prev
-            );
-            if (!p.is_chat_blocked) {
-              loadChat().catch(() => {});
+  // Public Storefront Live Listeners (bounded with limit)
+  useEffect(() => {
+    const unsubs: (() => void)[] = [];
+
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'settings', 'store'),
+        (snap) => {
+          if (snap.exists()) {
+            const mapped = mapStoreSettings(snap.data());
+            setSettings(mapped);
+            if (window.localStorage.getItem(DARK_MODE_STORAGE_KEY) === null) {
+              setDarkMode(mapped.default_dark_mode);
             }
-          } else if (parsed.event === 'wallet:updated') {
-            const p = parsed.payload as { wallet_balance: number };
-            setUser((prev) => (prev ? { ...prev, wallet_balance: p.wallet_balance } : prev));
-            loadBootstrap().catch(() => {});
-          } else if (parsed.event === 'notification:new') {
-            const ntf = parsed.payload as AppNotification;
-            setNotifications((prev) =>
-              prev.some((n) => n.id === ntf.id) ? prev : [ntf, ...prev]
-            );
-          } else if (parsed.event === 'store:updated') {
-            loadBootstrap().catch(() => {});
           }
-        } catch {
-          // ignore malformed event
-        }
-      };
+        },
+        (err) => handleFirestoreError(err, OperationType.GET, 'settings/store')
+      )
+    );
 
-      ws.onclose = () => {
-        if (!closed) {
-          reconnectTimer = setTimeout(connect, 2500);
-        }
-      };
-    };
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'categories'), orderBy('sortOrder', 'asc'), limit(30)),
+        (snap) => {
+          if (!snap.empty || hasBootstrapped) {
+            setCategories(snap.docs.map((d) => mapCategory(d.id, d.data())));
+          }
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'categories')
+      )
+    );
 
-    connect();
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'products'), orderBy('createdAt', 'desc'), limit(60)),
+        (snap) => {
+          if (!snap.empty || hasBootstrapped) {
+            setProducts(snap.docs.map((d) => mapProduct(d.id, d.data())));
+          }
+          setLoading(false);
+        },
+        (err) => {
+          setLoading(false);
+          handleFirestoreError(err, OperationType.LIST, 'products');
+        }
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'banners'), orderBy('sortOrder', 'asc'), limit(20)),
+        (snap) => {
+          if (!snap.empty || hasBootstrapped) {
+            setBanners(snap.docs.map((d) => mapBanner(d.id, d.data())).filter((b) => b.is_active));
+          }
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'banners')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'announcements'), orderBy('createdAt', 'desc'), limit(20)),
+        (snap) => {
+          if (!snap.empty || hasBootstrapped) {
+            setAnnouncements(
+              snap.docs.map((d) => mapAnnouncement(d.id, d.data())).filter((a) => a.is_active)
+            );
+          }
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'announcements')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'channel_posts'), orderBy('createdAt', 'desc'), limit(30)),
+        (snap) => {
+          if (!snap.empty || hasBootstrapped) {
+            const posts = snap.docs.map((d) => mapChannelPost(d.id, d.data()));
+            posts.sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned));
+            setChannelPosts(posts);
+          }
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'channel_posts')
+      )
+    );
+
     return () => {
-      closed = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      wsRef.current?.close();
+      for (const u of unsubs) u();
     };
-  }, [loadBootstrap, loadChat]);
+  }, [hasBootstrapped]);
 
+  // Authenticated User Live Listeners (Wallet, Purchases, Deposits, Notifications, Hidden Chat)
+  const uid = user?.id;
   useEffect(() => {
-    const ws = wsRef.current;
-    const tok = adminToken || userToken;
-    if (ws && ws.readyState === WebSocket.OPEN && tok) {
-      ws.send(JSON.stringify({ type: 'auth', token: tok }));
+    if (!authReady || !uid) return;
+    const unsubs: (() => void)[] = [];
+
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'users', uid),
+        (snap) => {
+          if (snap.exists()) {
+            setUser((prev) => mapUserProfile(snap.id, snap.data(), prev?.role === 'admin' || isAdmin));
+          }
+        },
+        (err) => handleFirestoreError(err, OperationType.GET, `users/${uid}`)
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'purchases'), where('userId', '==', uid), limit(50)),
+        async (snap) => {
+          const raw = sortByCreatedDesc(
+            snap.docs.map((d) =>
+              mapPurchaseRecord(
+                d.id,
+                d.data(),
+                deliverablesCacheRef.current[String(d.data().productId || '')] || ''
+              )
+            )
+          );
+          setPurchases(raw);
+
+          // Resolve protected download URLs for newly loaded owned products
+          const missingIds = raw
+            .map((p) => p.product_id)
+            .filter((pid) => pid && !deliverablesCacheRef.current[pid]);
+          if (missingIds.length > 0) {
+            const resolved = await Promise.all(
+              missingIds.map(async (pid) => ({
+                pid,
+                url: await fetchDeliverableForOwnedProduct(pid).catch(() => ''),
+              }))
+            );
+            for (const r of resolved) {
+              if (r.url) deliverablesCacheRef.current[r.pid] = r.url;
+            }
+            setPurchases((prev) =>
+              prev.map((p) => ({
+                ...p,
+                delivery_url: deliverablesCacheRef.current[p.product_id] || p.delivery_url,
+              }))
+            );
+          }
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'purchases')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'deposit_requests'), where('userId', '==', uid), limit(30)),
+        (snap) => {
+          setDepositRequests(
+            sortByCreatedDesc(snap.docs.map((d) => mapDepositRequest(d.id, d.data())))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'deposit_requests')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'notifications'), where('userId', 'in', [uid, 'ALL']), limit(30)),
+        (snap) => {
+          setNotifications(
+            sortByCreatedDesc(snap.docs.map((d) => mapNotification(d.id, d.data())))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'users', uid, 'hidden_messages'), limit(100)),
+        (snap) => {
+          setHiddenMessageIds(new Set(snap.docs.map((d) => d.id)));
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, `users/${uid}/hidden_messages`)
+      )
+    );
+
+    return () => {
+      for (const u of unsubs) u();
+    };
+  }, [authReady, uid, isAdmin]);
+
+  // Live Chat Room Listener (Revoked immediately if email blocked or banned)
+  const isChatRevoked = Boolean(user && (user.is_chat_blocked || user.is_banned) && !isAdmin);
+  useEffect(() => {
+    if (!authReady) return;
+    if (isChatRevoked) {
+      setChatMessages([]);
+      return;
     }
-  }, [userToken, adminToken]);
+
+    const q = query(collection(db, 'chat_messages'), orderBy('createdAt', 'desc'), limit(60));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => mapChatMessage(d.id, d.data()))
+          .reverse();
+        setChatMessages(list);
+      },
+      (err) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.toLowerCase().includes('permission')) {
+          setChatMessages([]);
+          return;
+        }
+        handleFirestoreError(err, OperationType.LIST, 'chat_messages');
+      }
+    );
+    return unsub;
+  }, [authReady, isChatRevoked]);
+
+  const visibleChatMessages = useMemo(
+    () => chatMessages.filter((m) => !hiddenMessageIds.has(m.id)),
+    [chatMessages, hiddenMessageIds]
+  );
 
   const heroBanners = useMemo(
     () => banners.filter((b) => b.placement === 'hero'),
@@ -242,13 +468,15 @@ export default function App() {
     [banners]
   );
 
+  // Configurable Dynamic Hero Showcase Auto-Slide Timer
   useEffect(() => {
     if (heroBanners.length <= 1) return;
+    const ms = Math.max(2000, Math.min(60000, (settings.hero_auto_slide_seconds || 5) * 1000));
     const timer = setInterval(() => {
       setHeroIndex((i) => (i + 1) % heroBanners.length);
-    }, 6000);
+    }, ms);
     return () => clearInterval(timer);
-  }, [heroBanners.length]);
+  }, [heroBanners.length, settings.hero_auto_slide_seconds]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -281,33 +509,48 @@ export default function App() {
     setActiveTab(target);
   };
 
-  const handleAuthSuccess = async (token: string, authedUser: UserProfile) => {
-    setUserToken(token);
-    setUser(authedUser);
-    await Promise.all([loadBootstrap(token), loadChat(token)]);
+  const handleHeroPointerDown = (e: React.PointerEvent) => {
+    pointerStartXRef.current = e.clientX;
   };
 
-  const handleLogout = () => {
-    setUserToken(null);
-    setUser(null);
-    setPurchases([]);
-    setDepositRequests([]);
-    loadBootstrap(null).catch(() => {});
-    loadChat(null).catch(() => {});
-  };
-
-  const handleMarkNotificationsRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    if (userToken) {
-      apiFetch('/api/notifications/read', { method: 'POST', token: userToken }).catch(() => {});
+  const handleHeroPointerUp = (e: React.PointerEvent) => {
+    if (pointerStartXRef.current === null || heroBanners.length <= 1) return;
+    const dx = e.clientX - pointerStartXRef.current;
+    pointerStartXRef.current = null;
+    if (Math.abs(dx) > 40) {
+      if (dx < 0) {
+        setHeroIndex((i) => (i + 1) % heroBanners.length);
+      } else {
+        setHeroIndex((i) => (i - 1 + heroBanners.length) % heroBanners.length);
+      }
     }
   };
+
+  const handleLogout = async () => {
+    await signOutFirebase();
+    setUser(null);
+    setIsAdmin(false);
+    setPurchases([]);
+    setDepositRequests([]);
+  };
+
+  const handleMarkNotificationsRead = () => {
+    if (!user) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    markUserNotificationsRead(notifications, user.id).catch(() => {});
+  };
+
+  const handleUsersLoaded = useCallback((list: UserProfile[]) => {
+    const map: Record<string, UserProfile> = {};
+    for (const u of list) map[u.id] = u;
+    setAdminUsersMap(map);
+  }, []);
 
   const activeHero = heroBanners[heroIndex % Math.max(1, heroBanners.length)] || null;
   const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, settings) : null;
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 pb-24 md:pb-12 relative">
+    <div className="min-h-screen bg-white dark:bg-[#060B16] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
       {/* Custom Uploaded Wallpaper Layer */}
       {settings.wallpaper_url && (
         <div
@@ -317,9 +560,9 @@ export default function App() {
           <img
             src={settings.wallpaper_url}
             alt=""
-            className="w-full h-full object-cover opacity-20"
+            className="w-full h-full object-cover opacity-20 dark:opacity-15"
           />
-          <div className="absolute inset-0 bg-white/70 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-white/75 dark:bg-[#060B16]/80 backdrop-blur-[2px]" />
         </div>
       )}
 
@@ -331,6 +574,10 @@ export default function App() {
           user={user}
           purchasesCount={purchases.length}
           activeTab={activeTab}
+          darkMode={darkMode}
+          soundMuted={soundMuted}
+          onToggleDarkMode={handleToggleDarkMode}
+          onToggleSoundMute={handleToggleSoundMute}
           onSelectTab={setActiveTab}
           onOpenHiddenAdmin={() => setActiveTab('admin')}
           onOpenAuth={() => setAuthModalOpen(true)}
@@ -341,7 +588,12 @@ export default function App() {
         <main className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 space-y-6">
           {/* Search Bar + Filter Button */}
           {(activeTab === 'home' || activeTab === 'catalog') && (
-            <section className="space-y-2.5">
+            <motion.section
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="space-y-2.5"
+            >
               <div className="flex items-center gap-2.5">
                 <div className="relative flex-1">
                   <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -355,17 +607,17 @@ export default function App() {
                       }
                     }}
                     placeholder="Search apps, scripts, security tools, tags..."
-                    className="w-full h-11 pl-11 pr-4 rounded-full bg-white/95 border border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none text-sm text-slate-800 placeholder:text-slate-400 shadow-2xs"
+                    className="w-full h-11 pl-11 pr-4 rounded-full bg-white/95 dark:bg-[#0D1424]/95 border border-slate-200 dark:border-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 shadow-2xs transition-colors"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setFilterOpen((v) => !v)}
                   aria-label="Toggle filters"
-                  className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
+                  className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all active:scale-95 shrink-0 ${
                     filterOpen || modeFilter !== 'all' || sortBy !== 'featured'
                       ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      : 'bg-white dark:bg-[#0D1424] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   <SlidersHorizontal className="w-4 h-4" />
@@ -373,9 +625,9 @@ export default function App() {
               </div>
 
               {filterOpen && (
-                <div className="p-3.5 rounded-2xl bg-white/95 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div className="p-3.5 rounded-2xl bg-white/95 dark:bg-[#0D1424]/95 border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs font-semibold text-slate-500 mr-1">Access:</span>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Access:</span>
                     {(
                       [
                         ['all', 'All Modes'],
@@ -390,7 +642,7 @@ export default function App() {
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                           modeFilter === val
                             ? 'bg-blue-600 text-white'
-                            : 'bg-white text-slate-700 border border-slate-200'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
                         }`}
                       >
                         {label}
@@ -399,13 +651,13 @@ export default function App() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-500">Sort:</span>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Sort:</span>
                     <select
                       value={sortBy}
                       onChange={(e) =>
                         setSortBy(e.target.value as 'featured' | 'price_asc' | 'price_desc')
                       }
-                      className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                      className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200"
                     >
                       <option value="featured">Featured</option>
                       <option value="price_asc">Price: Low to High</option>
@@ -414,38 +666,57 @@ export default function App() {
                   </div>
                 </div>
               )}
-            </section>
+            </motion.section>
           )}
 
           {/* HOME STOREFRONT VIEW */}
           {activeTab === 'home' && (
             <div className="space-y-6">
-              {/* Live Media Hero Banner Carousel (Image or Video + Resizable) */}
+              {/* Dynamic Multi-Slide Hero Showcase (Photo + Video + Manual Swipe + Configurable Timer) */}
               {activeHero && (
                 <section
-                  style={{ minHeight: `${activeHero.banner_height || 240}px` }}
-                  className="relative rounded-3xl overflow-hidden bg-[#081022] text-white flex items-center shadow-sm"
+                  onPointerDown={handleHeroPointerDown}
+                  onPointerUp={handleHeroPointerUp}
+                  style={{ minHeight: `${activeHero.banner_height || 255}px` }}
+                  className="relative rounded-3xl overflow-hidden bg-[#081022] text-white flex items-center shadow-md select-none touch-pan-y border border-slate-800/60"
                 >
-                  {activeHero.media_type === 'video' ? (
-                    <video
-                      src={activeHero.image_url}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      className="absolute inset-0 w-full h-full object-cover opacity-80"
-                    />
-                  ) : (
-                    <img
-                      src={activeHero.image_url}
-                      alt={activeHero.title}
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-cover object-center opacity-75"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#060D1E]/95 via-[#091532]/85 to-[#091532]/30" />
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeHero.id}
+                      initial={{ opacity: 0.3, scale: 1.02 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0.3 }}
+                      transition={{ duration: 0.4 }}
+                      className="absolute inset-0"
+                    >
+                      {activeHero.media_type === 'video' ? (
+                        <video
+                          src={activeHero.image_url}
+                          autoPlay
+                          muted
+                          loop
+                          playsInline
+                          className="w-full h-full object-cover opacity-80"
+                        />
+                      ) : (
+                        <img
+                          src={activeHero.image_url}
+                          alt={activeHero.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover object-center opacity-75"
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#060D1E]/95 via-[#091532]/85 to-[#091532]/30" />
+                    </motion.div>
+                  </AnimatePresence>
 
-                  <div className="relative z-10 p-6 sm:p-10 max-w-xl space-y-2.5">
+                  <motion.div
+                    key={`copy-${activeHero.id}`}
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="relative z-10 p-6 sm:p-10 max-w-xl space-y-2.5"
+                  >
                     <div className="text-[11px] sm:text-xs font-bold tracking-[0.14em] uppercase text-blue-400">
                       {activeHero.kicker}
                     </div>
@@ -460,7 +731,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleBannerAction(activeHero.cta_target)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold tracking-wide transition-colors shadow-md shadow-blue-600/30"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold tracking-wide transition-all active:scale-95 shadow-md shadow-blue-600/35"
                       >
                         <span>{activeHero.cta_label}</span>
                         <span className="w-5 h-5 rounded-full bg-white text-blue-600 flex items-center justify-center">
@@ -468,24 +739,45 @@ export default function App() {
                         </span>
                       </button>
                     </div>
-                  </div>
+                  </motion.div>
 
+                  {/* Manual Swipe Arrow Controls & Dots */}
                   {heroBanners.length > 1 && (
-                    <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
-                      {heroBanners.map((b, idx) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          aria-label={`Slide ${idx + 1}`}
-                          onClick={() => setHeroIndex(idx)}
-                          className={`h-2 rounded-full transition-all ${
-                            idx === heroIndex % heroBanners.length
-                              ? 'w-5 bg-white'
-                              : 'w-2 bg-white/40'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous slide"
+                        onClick={() =>
+                          setHeroIndex((i) => (i - 1 + heroBanners.length) % heroBanners.length)
+                        }
+                        className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/35 hover:bg-black/60 text-white items-center justify-center backdrop-blur-xs transition-all active:scale-90"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next slide"
+                        onClick={() => setHeroIndex((i) => (i + 1) % heroBanners.length)}
+                        className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/35 hover:bg-black/60 text-white items-center justify-center backdrop-blur-xs transition-all active:scale-90"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                      <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
+                        {heroBanners.map((b, idx) => (
+                          <button
+                            key={b.id}
+                            type="button"
+                            aria-label={`Slide ${idx + 1}`}
+                            onClick={() => setHeroIndex(idx)}
+                            className={`h-2 rounded-full transition-all ${
+                              idx === heroIndex % heroBanners.length
+                                ? 'w-6 bg-blue-500'
+                                : 'w-2 bg-white/40 hover:bg-white/70'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
                   )}
                 </section>
               )}
@@ -496,20 +788,22 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setSelectedCategory('all')}
-                    className="flex flex-col items-center gap-1.5 shrink-0 w-16 group"
+                    className="flex flex-col items-center gap-1.5 shrink-0 w-16 group active:scale-95 transition-transform"
                   >
                     <div
                       className={`w-14 h-14 rounded-full flex items-center justify-center border transition-all ${
                         selectedCategory === 'all'
                           ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/25'
-                          : 'bg-slate-50 text-slate-700 border-slate-200/80 group-hover:border-blue-300'
+                          : 'bg-slate-50 dark:bg-[#0D1424] text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-800 group-hover:border-blue-400'
                       }`}
                     >
                       <Zap className="w-6 h-6" />
                     </div>
                     <span
                       className={`text-[11px] font-medium text-center leading-tight ${
-                        selectedCategory === 'all' ? 'text-blue-600 font-semibold' : 'text-slate-600'
+                        selectedCategory === 'all'
+                          ? 'text-blue-600 dark:text-blue-400 font-semibold'
+                          : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       All Tools
@@ -524,13 +818,13 @@ export default function App() {
                         key={cat.id}
                         type="button"
                         onClick={() => setSelectedCategory(cat.slug)}
-                        className="flex flex-col items-center gap-1.5 shrink-0 w-16 group"
+                        className="flex flex-col items-center gap-1.5 shrink-0 w-16 group active:scale-95 transition-transform"
                       >
                         <div
                           className={`w-14 h-14 rounded-full flex items-center justify-center border overflow-hidden transition-all ${
                             active
                               ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-blue-600/30 shadow-sm'
-                              : 'bg-slate-50 text-slate-700 border-slate-200/80 group-hover:border-blue-300'
+                              : 'bg-slate-50 dark:bg-[#0D1424] text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-800 group-hover:border-blue-400'
                           }`}
                         >
                           {cat.custom_icon_url ? (
@@ -545,7 +839,9 @@ export default function App() {
                         </div>
                         <span
                           className={`text-[11px] font-medium text-center leading-tight line-clamp-1 ${
-                            active ? 'text-blue-600 font-semibold' : 'text-slate-600'
+                            active
+                              ? 'text-blue-600 dark:text-blue-400 font-semibold'
+                              : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
                           {cat.name}
@@ -559,7 +855,7 @@ export default function App() {
               {/* Trending Digital Tools */}
               <section className="space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-display font-bold text-lg sm:text-xl text-slate-900">
+                  <h2 className="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">
                     {selectedCategory === 'all'
                       ? 'Trending Digital Tools'
                       : categories.find((c) => c.slug === selectedCategory)?.name || 'Tools'}
@@ -567,24 +863,24 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('catalog')}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-slate-700 hover:text-blue-600"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400"
                   >
                     View All
-                    <ArrowRight className="w-4 h-4 text-blue-600" />
+                    <ArrowRight className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   </button>
                 </div>
 
-                {loading ? (
+                {loading && products.length === 0 ? (
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                     {[1, 2, 3, 4].map((n) => (
                       <div
                         key={n}
-                        className="h-64 rounded-2xl bg-slate-100 animate-pulse"
+                        className="h-64 rounded-2xl bg-slate-100 dark:bg-slate-800/60 animate-pulse"
                       />
                     ))}
                   </div>
                 ) : filteredProducts.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white/95 p-8 text-center text-sm text-slate-500">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0D1424]/95 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                     No matching tools found in this category.
                   </div>
                 ) : (
@@ -604,9 +900,12 @@ export default function App() {
 
               {/* Secondary Media Promo Banner */}
               {secondaryBanner && (
-                <section
+                <motion.section
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
                   style={{ minHeight: `${secondaryBanner.banner_height || 190}px` }}
-                  className="relative rounded-3xl overflow-hidden bg-[#071127] text-white p-6 sm:p-8 flex items-center justify-between gap-4"
+                  className="relative rounded-3xl overflow-hidden bg-[#071127] text-white p-6 sm:p-8 flex items-center justify-between gap-4 border border-slate-800"
                 >
                   {secondaryBanner.media_type === 'video' ? (
                     <video
@@ -641,7 +940,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleBannerAction(secondaryBanner.cta_target)}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold active:scale-95 transition-transform"
                       >
                         <span>{secondaryBanner.cta_label}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -653,23 +952,23 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                </section>
+                </motion.section>
               )}
 
               {/* Official Channel Preview */}
               {channelPosts.length > 0 && (
-                <section className="bg-slate-50/90 rounded-3xl border border-slate-200/80 p-5 space-y-3">
+                <section className="bg-slate-50/90 dark:bg-[#0D1424]/80 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Radio className="w-4 h-4 text-blue-600" />
-                      <h3 className="font-display font-bold text-base text-slate-900">
+                      <Radio className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                         Official Channel Updates
                       </h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('channel')}
-                      className="text-xs font-semibold text-blue-600 hover:underline"
+                      className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                     >
                       Open Channel
                     </button>
@@ -680,16 +979,16 @@ export default function App() {
                       <div
                         key={post.id}
                         onClick={() => setActiveTab('channel')}
-                        className="bg-white rounded-2xl border border-slate-200/80 p-4 cursor-pointer hover:border-blue-300 transition-colors"
+                        className="bg-white dark:bg-[#090F1E] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 cursor-pointer hover:border-blue-300 dark:hover:border-blue-600 transition-colors"
                       >
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="font-bold text-blue-600 uppercase">{post.tag}</span>
+                          <span className="font-bold text-blue-600 dark:text-blue-400 uppercase">{post.tag}</span>
                           <span className="text-slate-400">{formatTimeAgo(post.created_at)}</span>
                         </div>
-                        <h4 className="font-display font-bold text-sm text-slate-900 line-clamp-1">
+                        <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white line-clamp-1">
                           {post.title}
                         </h4>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">{post.content}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{post.content}</p>
                       </div>
                     ))}
                   </div>
@@ -700,12 +999,16 @@ export default function App() {
 
           {/* FULL CATALOG VIEW */}
           {activeTab === 'catalog' && (
-            <section className="space-y-4">
+            <motion.section
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-4"
+            >
               <div className="flex items-center justify-between">
-                <h2 className="font-display font-bold text-xl text-slate-900">
+                <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
                   Complete Digital Catalog
                 </h2>
-                <span className="text-xs font-mono font-semibold text-slate-500 tabular-nums">
+                <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                   {filteredProducts.length} tools
                 </span>
               </div>
@@ -714,10 +1017,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setSelectedCategory('all')}
-                  className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 active:scale-95 ${
                     selectedCategory === 'all'
                       ? 'bg-blue-600 text-white'
-                      : 'bg-slate-100 text-slate-700'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   All
@@ -727,10 +1030,10 @@ export default function App() {
                     key={cat.id}
                     type="button"
                     onClick={() => setSelectedCategory(cat.slug)}
-                    className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 active:scale-95 ${
                       selectedCategory === cat.slug
                         ? 'bg-blue-600 text-white'
-                        : 'bg-slate-100 text-slate-700'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     {cat.name}
@@ -739,7 +1042,7 @@ export default function App() {
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div className="bg-white/95 rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+                <div className="bg-white/95 dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
                   No products match your search or filters.
                 </div>
               ) : (
@@ -755,7 +1058,7 @@ export default function App() {
                   ))}
                 </div>
               )}
-            </section>
+            </motion.section>
           )}
 
           {/* OFFICIAL CHANNEL */}
@@ -766,14 +1069,13 @@ export default function App() {
           {/* LIVE CHAT ROOM */}
           {activeTab === 'chat' && (
             <ChatRoom
-              messages={chatMessages}
-              onlineClients={onlineClients}
+              messages={visibleChatMessages}
               user={user}
-              userToken={userToken}
-              adminToken={adminToken}
+              isAdmin={isAdmin}
+              adminUsersMap={adminUsersMap}
               onOpenAuth={() => setAuthModalOpen(true)}
               onLocalHideMessage={(id) =>
-                setChatMessages((prev) => prev.filter((m) => m.id !== id))
+                setHiddenMessageIds((prev) => new Set([...prev, id]))
               }
             />
           )}
@@ -782,12 +1084,13 @@ export default function App() {
           {activeTab === 'wallet' && (
             <WalletView
               user={user}
-              token={userToken}
               settings={settings}
               depositRequests={depositRequests}
               onOpenAuth={() => setAuthModalOpen(true)}
               onDepositSubmitted={(dep) =>
-                setDepositRequests((prev) => [dep, ...prev])
+                setDepositRequests((prev) =>
+                  prev.some((d) => d.id === dep.id) ? prev : [dep, ...prev]
+                )
               }
             />
           )}
@@ -805,8 +1108,12 @@ export default function App() {
 
           {/* ACCOUNT HUB (No visible Admin button — Admin opens only via Brand Name) */}
           {activeTab === 'account' && (
-            <div className="space-y-4">
-              <div className="bg-[#0B1324] text-white rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-4"
+            >
+              <div className="bg-[#0B1324] dark:bg-[#0D162B] text-white rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
                 {user && walletDisplay ? (
                   <>
                     <div>
@@ -838,18 +1145,18 @@ export default function App() {
                 ) : (
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
                     <div>
-                      <h2 className="font-display font-bold text-xl">One-Tap Email Sign In</h2>
+                      <h2 className="font-display font-bold text-xl">One-Tap Device Email Sign In</h2>
                       <p className="text-xs text-slate-300 mt-1">
-                        Sign in with your device email to manage wallet deposits and downloads.
+                        Sign in with your Google email to manage wallet deposits and downloads.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setAuthModalOpen(true)}
-                      className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center justify-center gap-2"
+                      className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center justify-center gap-2 active:scale-95"
                     >
                       <LogIn className="w-4 h-4" />
-                      Continue with Email
+                      Continue with Google Email
                     </button>
                   </div>
                 )}
@@ -882,40 +1189,38 @@ export default function App() {
                       key={card.tab}
                       type="button"
                       onClick={() => setActiveTab(card.tab)}
-                      className="bg-white/95 rounded-2xl border border-slate-200/80 p-4 text-left hover:border-blue-300 transition-colors flex items-center gap-3.5"
+                      className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 text-left hover:border-blue-300 dark:hover:border-blue-600 transition-all active:scale-[0.98] flex items-center gap-3.5"
                     >
-                      <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-display font-bold text-sm text-slate-900">
+                        <div className="font-display font-bold text-sm text-slate-900 dark:text-white">
                           {card.title}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">{card.desc}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{card.desc}</div>
                       </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* HIDDEN ADMIN PANEL (Accessible ONLY via clicking Brand Name in header/menu) */}
           {activeTab === 'admin' && (
             <AdminPanel
-              adminToken={adminToken}
-              onAdminAuthenticated={(tok) => {
-                setAdminToken(tok);
-                loadChat(tok).catch(() => {});
-              }}
-              onAdminLogout={() => {
-                setAdminToken(null);
-                setActiveTab('home');
-              }}
+              user={user}
+              isAdmin={isAdmin}
+              products={products}
+              categories={categories}
+              banners={banners}
+              announcements={announcements}
+              channelPosts={channelPosts}
+              settings={settings}
+              onOpenAuth={() => setAuthModalOpen(true)}
               onBackToStore={() => setActiveTab('home')}
-              onRefreshStore={() => {
-                loadBootstrap().catch(() => {});
-              }}
+              onUsersLoaded={handleUsersLoaded}
             />
           )}
         </main>
@@ -925,7 +1230,6 @@ export default function App() {
           product={selectedProduct}
           settings={settings}
           user={user}
-          token={userToken}
           existingPurchase={
             selectedProduct ? ownedProductMap.get(selectedProduct.id) : undefined
           }
@@ -937,16 +1241,17 @@ export default function App() {
           onGoToWallet={() => setActiveTab('wallet')}
           onGoToPurchases={() => setActiveTab('purchases')}
           onPurchaseSuccess={(purchase, newBalance) => {
-            setPurchases((prev) => [purchase, ...prev]);
+            deliverablesCacheRef.current[purchase.product_id] = purchase.delivery_url;
+            setPurchases((prev) => [purchase, ...prev.filter((p) => p.id !== purchase.id)]);
             setUser((prev) => (prev ? { ...prev, wallet_balance: newBalance } : prev));
           }}
         />
 
-        {/* One-Tap Direct Email Auth Modal */}
+        {/* One-Tap Google Email Auth Modal */}
         <AuthModal
           open={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
-          onSuccess={handleAuthSuccess}
+          onSuccess={(authedUser) => setUser(authedUser)}
         />
       </div>
     </div>

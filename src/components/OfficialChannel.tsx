@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Radio, Pin, ExternalLink, Send, MessageCircle, Globe } from 'lucide-react';
 import type { ChannelPost, SiteSettings } from '../types';
 import { formatTimeAgo } from '../lib/api';
@@ -33,10 +34,17 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
     },
   ].filter((c) => Boolean(c.url));
 
+  const brandName = settings.site_name || 'FADI KING MD';
+
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="space-y-6"
+    >
       {/* Header Hero */}
-      <div className="rounded-3xl bg-[#0B1324] text-white p-6 relative overflow-hidden">
+      <div className="rounded-3xl bg-[#0B1324] dark:bg-[#0D162B] text-white p-6 relative overflow-hidden border border-slate-800">
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase text-blue-400 mb-2">
             <Radio className="w-4 h-4" />
@@ -46,7 +54,7 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
             Verified Updates & Releases
           </h2>
           <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
-            Follow official announcements, tool changelogs, and limited access keys published directly by the VaultHub team.
+            Follow official announcements, tool changelogs, and limited access keys published directly by the {brandName} team.
           </p>
         </div>
       </div>
@@ -62,17 +70,17 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
                 href={ch.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-300 hover:shadow-sm transition-all"
+                className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#0D1424] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-all active:scale-[0.98]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={`w-10 h-10 rounded-xl ${ch.accent} text-white flex items-center justify-center shrink-0`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="font-display font-bold text-sm text-slate-900 truncate">
+                    <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
                       {ch.name}
                     </div>
-                    <div className="text-xs text-slate-500 truncate">{ch.subtitle}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{ch.subtitle}</div>
                   </div>
                 </div>
                 <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
@@ -85,35 +93,38 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
       {/* Channel Feed Posts */}
       <div className="space-y-3">
         {posts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+          <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             No channel posts published yet.
           </div>
         ) : (
           posts.map((post) => (
-            <article
+            <motion.article
               key={post.id}
-              className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2.5"
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-2.5"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs">
                   {post.is_pinned && (
-                    <span className="inline-flex items-center gap-1 font-semibold text-blue-600">
+                    <span className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400">
                       <Pin className="w-3.5 h-3.5" />
                       Pinned
                     </span>
                   )}
-                  <span className="font-bold uppercase tracking-wider text-blue-700">
+                  <span className="font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
                     {post.tag}
                   </span>
                 </div>
                 <span className="text-xs text-slate-400">{formatTimeAgo(post.created_at)}</span>
               </div>
 
-              <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+              <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
                 {post.title}
               </h3>
 
-              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                 {post.content}
               </p>
 
@@ -123,17 +134,17 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
                     href={post.link_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-all active:scale-95"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     {post.link_label || 'Open Resource'}
                   </a>
                 </div>
               )}
-            </article>
+            </motion.article>
           ))
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Lock, Star, ShoppingCart, Shield, PlayCircle } from 'lucide-react';
 import type { Product, SiteSettings } from '../types';
 import { formatPriceDisplay } from '../lib/api';
@@ -23,20 +24,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     BESTSELLER: 'bg-blue-600 text-white',
     VIP: 'bg-indigo-600 text-white',
     POPULAR: 'bg-violet-600 text-white',
-    PRO: 'bg-slate-900 text-white',
+    PRO: 'bg-slate-900 dark:bg-blue-700 text-white',
     NEW: 'bg-sky-600 text-white',
   };
   const badgeClass = badgeColors[product.badge?.toUpperCase()] || 'bg-blue-600 text-white';
   const priceDisplay = formatPriceDisplay(product.price, settings);
 
   return (
-    <article
+    <motion.article
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.25 }}
+      whileTap={{ scale: 0.985 }}
       onClick={() => onSelect(product)}
-      className="group bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200/80 p-2.5 sm:p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
+      className="group bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
     >
       <div>
         {/* Studio Media Container (supports Photo or Video + Media Size) */}
-        <div className="relative aspect-[4/3] w-full rounded-xl bg-slate-50 overflow-hidden mb-2.5">
+        <div className="relative aspect-[4/3] w-full rounded-xl bg-slate-50 dark:bg-slate-900 overflow-hidden mb-2.5">
           {!imgError && product.image_url ? (
             product.media_type === 'video' ? (
               <video
@@ -62,9 +68,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               />
             )
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-slate-100 to-blue-50 flex flex-col items-center justify-center p-3 text-center">
-              <Shield className="w-8 h-8 text-blue-600/70 mb-1" />
-              <span className="text-[11px] font-semibold text-slate-600 line-clamp-1">
+            <div className="w-full h-full bg-gradient-to-br from-slate-100 to-blue-50 dark:from-slate-800 dark:to-blue-950 flex flex-col items-center justify-center p-3 text-center">
+              <Shield className="w-8 h-8 text-blue-600/70 dark:text-blue-400/70 mb-1" />
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 line-clamp-1">
                 {product.title}
               </span>
             </div>
@@ -97,26 +103,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Title */}
-        <h3 className="font-display font-semibold text-sm sm:text-[15px] text-slate-900 leading-snug line-clamp-1">
+        <h3 className="font-display font-semibold text-sm sm:text-[15px] text-slate-900 dark:text-white leading-snug line-clamp-1">
           {product.title}
         </h3>
 
-        {/* Tags (quiet inline typographic metadata) */}
+        {/* Tags */}
         {product.tags && (
-          <div className="text-[11px] text-blue-600/90 font-medium truncate mt-0.5">
+          <div className="text-[11px] text-blue-600/90 dark:text-blue-400 font-medium truncate mt-0.5">
             {product.tags}
           </div>
         )}
 
         {/* Description / Notice */}
-        <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
           {product.notice_text || product.description}
         </p>
 
         {/* Rating & Access Mode */}
-        <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-500">
+        <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-500 dark:text-slate-400">
           <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
-          <span className="font-semibold text-slate-700 tabular-nums">
+          <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
             {Number(product.rating || 4.8).toFixed(1)}
           </span>
           <span aria-hidden="true">·</span>
@@ -127,13 +133,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
 
       {/* Multi-Currency Price + Prominent Buy Button */}
-      <div className="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
+      <div className="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
         <div className="min-w-0">
-          <span className="font-mono font-bold text-sm sm:text-[15px] text-slate-900 tabular-nums block leading-tight">
+          <span className="font-mono font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white tabular-nums block leading-tight">
             {priceDisplay.primary}
           </span>
           {priceDisplay.secondary && (
-            <span className="font-mono text-[10px] text-slate-500 tabular-nums block">
+            <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 tabular-nums block">
               {priceDisplay.secondary}
             </span>
           )}
@@ -144,16 +150,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             e.stopPropagation();
             onSelect(product);
           }}
-          className={`min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 ${
+          className={`min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0 ${
             isOwned
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs shadow-blue-600/20'
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs shadow-blue-600/25'
           }`}
         >
           <ShoppingCart className="w-3.5 h-3.5" />
           <span>{isOwned ? 'Owned' : 'Buy'}</span>
         </button>
       </div>
-    </article>
+    </motion.article>
   );
 };

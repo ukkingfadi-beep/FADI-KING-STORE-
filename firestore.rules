@@ -1,0 +1,655 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'fahdiking4@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        (isEmailVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+      );
+    }
+
+    function isStringBetween(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStringMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUserProfileShape(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'username', 'email', 'walletBalance',
+        'isBanned', 'isMuted', 'isChatBlocked', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'username', 'email', 'walletBalance',
+        'isBanned', 'isMuted', 'isChatBlocked', 'lastPurchaseProductId', 'createdAt', 'updatedAt'
+      ])
+      && data.uid == userId
+      && isValidId(data.uid)
+      && isStringBetween(data.username, 1, 40)
+      && isStringBetween(data.email, 3, 120)
+      && data.walletBalance is number
+      && data.walletBalance >= 0
+      && data.walletBalance <= 1000000
+      && data.isBanned is bool
+      && data.isMuted is bool
+      && data.isChatBlocked is bool
+      && (!data.keys().hasAny(['lastPurchaseProductId']) || isValidId(data.lastPurchaseProductId))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfileCreate(data, userId) {
+      return isValidUserProfileShape(data, userId)
+        && data.uid == request.auth.uid
+        && data.walletBalance == 0
+        && data.isBanned == false
+        && data.isMuted == false
+        && data.isChatBlocked == false
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserSelfPurchaseUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['walletBalance', 'lastPurchaseProductId', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().email == existing().email
+        && incoming().isBanned == existing().isBanned
+        && incoming().isMuted == existing().isMuted
+        && incoming().isChatBlocked == existing().isChatBlocked
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().keys().hasAny(['lastPurchaseProductId'])
+        && isValidId(incoming().lastPurchaseProductId)
+        && incoming().walletBalance <= existing().walletBalance
+        && existsAfter(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + incoming().lastPurchaseProductId))
+        && getAfter(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + incoming().lastPurchaseProductId)).data.pricePaid >= (existing().walletBalance - incoming().walletBalance - 0.001)
+        && getAfter(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + incoming().lastPurchaseProductId)).data.pricePaid <= (existing().walletBalance - incoming().walletBalance + 0.001);
+    }
+
+    function isValidUserSelfProfileEdit() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['username', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().walletBalance == existing().walletBalance
+        && incoming().isBanned == existing().isBanned
+        && incoming().isMuted == existing().isMuted
+        && incoming().isChatBlocked == existing().isChatBlocked
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+    }
+
+    function isValidAdminRole(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isStringBetween(data.email, 3, 120)
+        && data.createdAt == request.time;
+    }
+
+    function isValidHiddenChatMessage(data, messageId) {
+      return data.keys().hasAll(['messageId', 'hiddenAt'])
+        && data.keys().hasOnly(['messageId', 'hiddenAt'])
+        && data.messageId == messageId
+        && isValidId(data.messageId)
+        && data.hiddenAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'icon', 'customIconUrl', 'sortOrder'])
+        && data.keys().hasOnly(['name', 'slug', 'icon', 'customIconUrl', 'sortOrder'])
+        && isStringBetween(data.name, 1, 40)
+        && isStringBetween(data.slug, 1, 60)
+        && isStringBetween(data.icon, 1, 30)
+        && isOptionalStringMax(data.customIconUrl, 150000)
+        && data.sortOrder is number
+        && data.sortOrder >= 0
+        && data.sortOrder <= 10000;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'title', 'mediaUrl', 'mediaType', 'mediaSize', 'price',
+        'categorySlug', 'badge', 'tags', 'description', 'noticeText',
+        'purchaseMode', 'rating', 'salesCount', 'isFeatured', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'mediaUrl', 'mediaType', 'mediaSize', 'price',
+        'categorySlug', 'badge', 'tags', 'description', 'noticeText',
+        'purchaseMode', 'rating', 'salesCount', 'isFeatured', 'createdAt'
+      ])
+      && isStringBetween(data.title, 1, 120)
+      && isOptionalStringMax(data.mediaUrl, 150000)
+      && (data.mediaType == 'image' || data.mediaType == 'video')
+      && (data.mediaSize == 'cover' || data.mediaSize == 'contain')
+      && data.price is number
+      && data.price >= 0
+      && data.price <= 100000
+      && isStringBetween(data.categorySlug, 1, 60)
+      && isOptionalStringMax(data.badge, 24)
+      && isOptionalStringMax(data.tags, 140)
+      && isStringBetween(data.description, 1, 1000)
+      && isOptionalStringMax(data.noticeText, 400)
+      && (data.purchaseMode == 'direct' || data.purchaseMode == 'password')
+      && data.rating is number
+      && data.rating >= 0
+      && data.rating <= 5
+      && data.salesCount is number
+      && data.salesCount >= 0
+      && data.isFeatured is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isValidProductDeliverable(data, productId) {
+      return data.keys().hasAll(['productId', 'deliveryUrl', 'licenseKeyTemplate', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'deliveryUrl', 'licenseKeyTemplate', 'updatedAt'])
+        && data.productId == productId
+        && isValidId(data.productId)
+        && isStringBetween(data.deliveryUrl, 1, 2000)
+        && isOptionalStringMax(data.licenseKeyTemplate, 80)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProductKey(data, productId) {
+      return data.keys().hasAll(['productId', 'keyHash', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'keyHash', 'updatedAt'])
+        && data.productId == productId
+        && isValidId(data.productId)
+        && isStringBetween(data.keyHash, 16, 128)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPurchase(data, purchaseId) {
+      return data.keys().hasAll([
+        'userId', 'productId', 'productTitle', 'productImage',
+        'pricePaid', 'purchaseMode', 'accessKeyHash', 'licenseKey', 'noticeText', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'productId', 'productTitle', 'productImage',
+        'pricePaid', 'purchaseMode', 'accessKeyHash', 'licenseKey', 'noticeText', 'createdAt'
+      ])
+      && data.userId == request.auth.uid
+      && isValidId(data.userId)
+      && isValidId(data.productId)
+      && purchaseId == (request.auth.uid + '_' + data.productId)
+      && isStringBetween(data.productTitle, 1, 120)
+      && isOptionalStringMax(data.productImage, 150000)
+      && data.pricePaid is number
+      && data.pricePaid >= 0
+      && (data.purchaseMode == 'direct' || data.purchaseMode == 'password')
+      && isOptionalStringMax(data.accessKeyHash, 128)
+      && isStringBetween(data.licenseKey, 1, 80)
+      && isOptionalStringMax(data.noticeText, 400)
+      && data.createdAt == request.time;
+    }
+
+    function isValidDepositShape(data) {
+      return data.keys().hasAll([
+        'userId', 'username', 'userEmail', 'amountSubmitted',
+        'amountApproved', 'paymentMethod', 'transactionRef',
+        'proofNote', 'proofImageUrl', 'status', 'adminNote', 'createdAt', 'reviewedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'username', 'userEmail', 'amountSubmitted',
+        'amountApproved', 'paymentMethod', 'transactionRef',
+        'proofNote', 'proofImageUrl', 'status', 'adminNote', 'createdAt', 'reviewedAt'
+      ])
+      && isValidId(data.userId)
+      && isStringBetween(data.username, 1, 40)
+      && isStringBetween(data.userEmail, 3, 120)
+      && data.amountSubmitted is number
+      && data.amountSubmitted > 0
+      && data.amountSubmitted <= 100000
+      && (data.amountApproved == null || (data.amountApproved is number && data.amountApproved >= 0 && data.amountApproved <= 100000))
+      && isStringBetween(data.paymentMethod, 1, 60)
+      && isStringBetween(data.transactionRef, 1, 120)
+      && isOptionalStringMax(data.proofNote, 400)
+      && isOptionalStringMax(data.proofImageUrl, 150000)
+      && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected')
+      && isOptionalStringMax(data.adminNote, 300)
+      && data.createdAt is timestamp
+      && (data.reviewedAt == null || data.reviewedAt is timestamp);
+    }
+
+    function isValidBanner(data) {
+      return data.keys().hasAll([
+        'kicker', 'title', 'highlight', 'subtitle', 'ctaLabel',
+        'ctaTarget', 'mediaUrl', 'mediaType', 'bannerHeight',
+        'placement', 'isActive', 'sortOrder'
+      ])
+      && data.keys().hasOnly([
+        'kicker', 'title', 'highlight', 'subtitle', 'ctaLabel',
+        'ctaTarget', 'mediaUrl', 'mediaType', 'bannerHeight',
+        'placement', 'isActive', 'sortOrder'
+      ])
+      && isOptionalStringMax(data.kicker, 40)
+      && isStringBetween(data.title, 1, 80)
+      && isOptionalStringMax(data.highlight, 80)
+      && isOptionalStringMax(data.subtitle, 240)
+      && isOptionalStringMax(data.ctaLabel, 30)
+      && (data.ctaTarget == 'catalog' || data.ctaTarget == 'channel' || data.ctaTarget == 'wallet' || data.ctaTarget == 'chat')
+      && isOptionalStringMax(data.mediaUrl, 150000)
+      && (data.mediaType == 'image' || data.mediaType == 'video')
+      && data.bannerHeight is number
+      && data.bannerHeight >= 140
+      && data.bannerHeight <= 600
+      && (data.placement == 'hero' || data.placement == 'secondary')
+      && data.isActive is bool
+      && data.sortOrder is number;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['text', 'linkUrl', 'isActive', 'createdAt'])
+        && data.keys().hasOnly(['text', 'linkUrl', 'isActive', 'createdAt'])
+        && isStringBetween(data.text, 1, 220)
+        && isOptionalStringMax(data.linkUrl, 2000)
+        && data.isActive is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChannelPost(data) {
+      return data.keys().hasAll(['title', 'content', 'tag', 'linkUrl', 'linkLabel', 'isPinned', 'createdAt'])
+        && data.keys().hasOnly(['title', 'content', 'tag', 'linkUrl', 'linkLabel', 'isPinned', 'createdAt'])
+        && isStringBetween(data.title, 1, 120)
+        && isStringBetween(data.content, 1, 1200)
+        && isOptionalStringMax(data.tag, 30)
+        && isOptionalStringMax(data.linkUrl, 2000)
+        && isOptionalStringMax(data.linkLabel, 40)
+        && data.isPinned is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll([
+        'userId', 'username', 'isAdminMsg',
+        'msgType', 'message', 'mediaUrl', 'isPinned', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'username', 'isAdminMsg',
+        'msgType', 'message', 'mediaUrl', 'isPinned', 'createdAt'
+      ])
+      && isValidId(data.userId)
+      && isStringBetween(data.username, 1, 40)
+      && data.isAdminMsg is bool
+      && (data.msgType == 'text' || data.msgType == 'image' || data.msgType == 'video' || data.msgType == 'audio')
+      && isOptionalStringMax(data.message, 800)
+      && isOptionalStringMax(data.mediaUrl, 150000)
+      && data.isPinned is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'body', 'type', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'type', 'isRead', 'createdAt'])
+        && isValidId(data.userId)
+        && isStringBetween(data.title, 1, 100)
+        && isStringBetween(data.body, 1, 300)
+        && (data.type == 'deposit' || data.type == 'purchase' || data.type == 'release' || data.type == 'system')
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+        'siteName', 'siteTagline', 'currencySymbol', 'currencyMode',
+        'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
+        'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
+        'discordUrl', 'whatsappUrl', 'depositInstructions', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'siteName', 'siteTagline', 'currencySymbol', 'currencyMode',
+        'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
+        'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
+        'discordUrl', 'whatsappUrl', 'depositInstructions', 'updatedAt'
+      ])
+      && isStringBetween(data.siteName, 1, 40)
+      && isOptionalStringMax(data.siteTagline, 60)
+      && isStringBetween(data.currencySymbol, 1, 6)
+      && (data.currencyMode == 'USD' || data.currencyMode == 'PKR' || data.currencyMode == 'BOTH')
+      && isStringBetween(data.usdToPkrRate, 1, 16)
+      && isOptionalStringMax(data.wallpaperUrl, 150000)
+      && isOptionalStringMax(data.audioUrl, 150000)
+      && isOptionalStringMax(data.audioTitle, 80)
+      && data.heroAutoSlideSeconds is number
+      && data.heroAutoSlideSeconds >= 2
+      && data.heroAutoSlideSeconds <= 60
+      && data.defaultDarkMode is bool
+      && isOptionalStringMax(data.telegramUrl, 300)
+      && isOptionalStringMax(data.discordUrl, 300)
+      && isOptionalStringMax(data.whatsappUrl, 300)
+      && isOptionalStringMax(data.depositInstructions, 600)
+      && data.updatedAt == request.time;
+    }
+
+    function isValidBootstrapMeta(data) {
+      return data.keys().hasAll(['seededBy', 'seededAt'])
+        && data.keys().hasOnly(['seededBy', 'seededAt'])
+        && data.seededBy == request.auth.uid
+        && isValidId(data.seededBy)
+        && data.seededAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Blocks
+    // -------------------------------------------------------------------------
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(userId)
+        && isOwner(userId) && isValidUserProfileCreate(incoming(), userId);
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(userId)
+        && isValidUserProfileShape(incoming(), userId)
+        && (
+          (isAdmin() && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'walletBalance', 'isBanned', 'isMuted', 'isChatBlocked', 'updatedAt'])) ||
+          isValidUserSelfPurchaseUpdate() ||
+          isValidUserSelfProfileEdit()
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /hidden_messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow create: if isSignedIn() && isEmailVerified() && isValidId(userId) && isValidId(messageId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidHiddenChatMessage(incoming(), messageId);
+        allow delete: if isSignedIn() && isEmailVerified() && isValidId(userId) && isValidId(messageId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
+      allow update: if isAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming());
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'icon', 'customIconUrl', 'sortOrder']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(productId)
+        && isValidProduct(incoming())
+        && (
+          (isAdmin() && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'mediaUrl', 'mediaType', 'mediaSize', 'price', 'categorySlug',
+            'badge', 'tags', 'description', 'noticeText', 'purchaseMode', 'rating', 'isFeatured'
+          ])) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['salesCount'])
+            && incoming().salesCount == existing().salesCount + 1
+            && existsAfter(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + productId))
+          )
+        );
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /product_deliverables/{productId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(productId)
+        && (
+          isAdmin() ||
+          exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + productId))
+        );
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidProductDeliverable(incoming(), productId);
+      allow update: if isAdmin() && isValidId(productId) && isValidProductDeliverable(incoming(), productId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['deliveryUrl', 'licenseKeyTemplate', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /product_keys/{productId} {
+      allow get: if isAdmin() && isValidId(productId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidProductKey(incoming(), productId);
+      allow update: if isAdmin() && isValidId(productId) && isValidProductKey(incoming(), productId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['keyHash', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /purchases/{purchaseId} {
+      allow get: if isSignedIn() && isValidId(purchaseId)
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(purchaseId)
+        && isValidPurchase(incoming(), purchaseId)
+        && exists(/databases/$(database)/documents/products/$(incoming().productId))
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned
+        && incoming().pricePaid == get(/databases/$(database)/documents/products/$(incoming().productId)).data.price
+        && incoming().purchaseMode == get(/databases/$(database)/documents/products/$(incoming().productId)).data.purchaseMode
+        && (
+          incoming().purchaseMode == 'direct' ||
+          (
+            exists(/databases/$(database)/documents/product_keys/$(incoming().productId))
+            && incoming().accessKeyHash == get(/databases/$(database)/documents/product_keys/$(incoming().productId)).data.keyHash
+          )
+        )
+        && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalance -
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalance
+        ) >= (incoming().pricePaid - 0.001);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(purchaseId);
+    }
+
+    match /deposit_requests/{depositId} {
+      allow get: if isSignedIn() && isValidId(depositId)
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(depositId)
+        && isValidDepositShape(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().amountApproved == null
+        && incoming().adminNote == ''
+        && incoming().reviewedAt == null
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned;
+      allow update: if isAdmin() && isValidId(depositId)
+        && isValidDepositShape(incoming())
+        && existing().status == 'pending'
+        && (
+          (incoming().status == 'approved' && incoming().amountApproved is number && incoming().amountApproved >= 0) ||
+          incoming().status == 'rejected'
+        )
+        && incoming().userId == existing().userId
+        && incoming().amountSubmitted == existing().amountSubmitted
+        && incoming().paymentMethod == existing().paymentMethod
+        && incoming().transactionRef == existing().transactionRef
+        && incoming().createdAt == existing().createdAt
+        && incoming().reviewedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'amountApproved', 'adminNote', 'reviewedAt']);
+      allow delete: if isAdmin() && isValidId(depositId);
+    }
+
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(bannerId) && isValidBanner(incoming());
+      allow update: if isAdmin() && isValidId(bannerId) && isValidBanner(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kicker', 'title', 'highlight', 'subtitle', 'ctaLabel',
+          'ctaTarget', 'mediaUrl', 'mediaType', 'bannerHeight', 'placement', 'isActive', 'sortOrder'
+        ]);
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    match /announcements/{annId} {
+      allow get: if isValidId(annId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(annId) && isValidAnnouncement(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(annId) && isValidAnnouncement(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'linkUrl', 'isActive']);
+      allow delete: if isAdmin() && isValidId(annId);
+    }
+
+    match /channel_posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(postId) && isValidChannelPost(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(postId) && isValidChannelPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'tag', 'linkUrl', 'linkLabel', 'isPinned']);
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /chat_messages/{messageId} {
+      allow get: if isValidId(messageId) && (
+        isAdmin() ||
+        !isSignedIn() ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isChatBlocked &&
+          !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned
+        )
+      );
+      allow list: if isAdmin() ||
+        !isSignedIn() ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isChatBlocked &&
+          !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned
+        );
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(messageId)
+        && isValidChatMessage(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().userId == request.auth.uid &&
+            incoming().isAdminMsg == false &&
+            incoming().isPinned == false &&
+            exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+            !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isChatBlocked &&
+            !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned &&
+            !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isMuted
+          )
+        );
+      allow update: if isAdmin() && isValidId(messageId)
+        && isValidChatMessage(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isPinned', 'message']);
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(messageId)
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId)
+        && (isAdmin() || resource.data.userId == request.auth.uid || resource.data.userId == 'ALL');
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.userId == request.auth.uid || resource.data.userId == 'ALL');
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(notifId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().userId == request.auth.uid && incoming().type == 'purchase' && incoming().isRead == false)
+        );
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(notifId)
+        && isValidNotification(incoming())
+        && (
+          isAdmin() ||
+          (
+            resource.data.userId == request.auth.uid &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    match /settings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(docId) && isValidStoreSettings(incoming());
+      allow update: if isAdmin() && isValidId(docId) && isValidStoreSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName', 'siteTagline', 'currencySymbol', 'currencyMode',
+          'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
+          'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
+          'discordUrl', 'whatsappUrl', 'depositInstructions', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /meta/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && isValidBootstrapMeta(incoming());
+      allow update, delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -15,8 +15,11 @@ import {
   LogOut,
   PackageCheck,
   Volume2,
+  VolumeX,
   Pause,
   Play,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import type {
   Announcement,
@@ -43,6 +46,10 @@ interface HeaderAndNavProps {
   user: UserProfile | null;
   purchasesCount: number;
   activeTab: ActiveTab;
+  darkMode: boolean;
+  soundMuted: boolean;
+  onToggleDarkMode: () => void;
+  onToggleSoundMute: () => void;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenHiddenAdmin: () => void;
   onOpenAuth: () => void;
@@ -57,6 +64,10 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   user,
   purchasesCount,
   activeTab,
+  darkMode,
+  soundMuted,
+  onToggleDarkMode,
+  onToggleSoundMute,
   onSelectTab,
   onOpenHiddenAdmin,
   onOpenAuth,
@@ -106,6 +117,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   ];
 
   const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, settings) : null;
+  const brandName = settings.site_name || 'FADI KING MD';
+  const brandTagline = settings.site_tagline || 'VIP TOOLKIT. UNLOCKED.';
 
   return (
     <>
@@ -115,7 +128,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
 
       {/* Top Scrolling Announcement Bar */}
       {announcements.length > 0 && (
-        <div className="bg-[#0B1324] text-white h-8 overflow-hidden flex items-center border-b border-slate-800/80 text-xs">
+        <div className="bg-[#0B1324] dark:bg-[#030712] text-white h-8 overflow-hidden flex items-center border-b border-slate-800/80 text-xs">
           <div className="animate-marquee flex items-center gap-12 whitespace-nowrap px-4">
             {[...announcements, ...announcements].map((ann, idx) => (
               <span key={`${ann.id}-${idx}`} className="inline-flex items-center gap-2 text-slate-200 font-medium">
@@ -139,15 +152,15 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
       )}
 
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#090F1E]/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 transition-colors">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-2">
           {/* Left: Hamburger + Desktop Brand (Brand name triggers Hidden Admin Panel) */}
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
+              className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -155,14 +168,14 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
-              className="hidden md:flex flex-col items-start text-left shrink-0 cursor-pointer"
+              className="hidden md:flex flex-col items-start text-left shrink-0 cursor-pointer active:scale-95 transition-transform"
             >
-              <span className="flex items-center gap-1.5 font-display font-extrabold text-lg tracking-tight text-slate-900 whitespace-nowrap">
-                <Zap className="w-5 h-5 text-blue-600 fill-blue-600" />
-                {settings.site_name || 'VAULTHUB'}
+              <span className="flex items-center gap-1.5 font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+                <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400" />
+                {brandName}
               </span>
-              <span className="text-[10px] font-semibold tracking-[0.16em] text-blue-600 uppercase whitespace-nowrap">
-                {settings.site_tagline || 'TOOLKIT. UNLOCKED.'}
+              <span className="text-[10px] font-semibold tracking-[0.16em] text-blue-600 dark:text-blue-400 uppercase whitespace-nowrap">
+                {brandTagline}
               </span>
             </button>
           </div>
@@ -171,28 +184,28 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           <button
             type="button"
             onClick={onOpenHiddenAdmin}
-            className="md:hidden flex flex-col items-center justify-center text-center shrink-0 cursor-pointer"
+            className="md:hidden flex flex-col items-center justify-center text-center shrink-0 cursor-pointer active:scale-95 transition-transform"
           >
-            <span className="flex items-center gap-1 font-display font-extrabold text-lg tracking-tight text-slate-900 whitespace-nowrap">
-              <Zap className="w-5 h-5 text-blue-600 fill-blue-600" />
-              {settings.site_name || 'VAULTHUB'}
+            <span className="flex items-center gap-1 font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+              <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400" />
+              {brandName}
             </span>
-            <span className="text-[9px] font-bold tracking-[0.18em] text-blue-600 uppercase whitespace-nowrap">
-              {settings.site_tagline || 'TOOLKIT. UNLOCKED.'}
+            <span className="text-[9px] font-bold tracking-[0.16em] text-blue-600 dark:text-blue-400 uppercase whitespace-nowrap">
+              {brandTagline}
             </span>
           </button>
 
           {/* Desktop Inline Nav (No visible Admin link) */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`whitespace-nowrap shrink-0 py-1.5 transition-colors border-b-2 ${
+                className={`whitespace-nowrap shrink-0 py-1.5 transition-colors border-b-2 active:scale-95 ${
                   activeTab === item.id
-                    ? 'text-blue-600 border-blue-600 font-semibold'
-                    : 'border-transparent hover:text-slate-900'
+                    ? 'text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400 font-semibold'
+                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {item.label}
@@ -200,22 +213,43 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             ))}
           </nav>
 
-          {/* Right: Audio Player, Wallet Balance, Notification Bell, Purchases */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0 relative">
+          {/* Right: Sound Toggle, Dark Mode Toggle, Audio Player, Wallet, Notifications, Bag */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
+            {/* Click Sound Mute / Unmute Toggle */}
+            <button
+              type="button"
+              onClick={onToggleSoundMute}
+              title={soundMuted ? 'Unmute Click Tone' : 'Mute Click Tone'}
+              aria-label={soundMuted ? 'Unmute click sound' : 'Mute click sound'}
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all"
+            >
+              {soundMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+            </button>
+
+            {/* Persistent Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={onToggleDarkMode}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle dark mode"
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
             {settings.audio_url && (
               <button
                 type="button"
                 onClick={toggleAudio}
                 title={settings.audio_title || 'Background Audio'}
                 aria-label="Toggle store audio"
-                className={`min-h-[40px] px-2.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[38px] px-2 rounded-full border text-xs font-semibold flex items-center gap-1 transition-all active:scale-95 ${
                   audioPlaying
                     ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
                 {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <Volume2 className="w-3.5 h-3.5 hidden sm:inline" />
               </button>
             )}
 
@@ -223,7 +257,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectTab('wallet')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono text-xs font-semibold tabular-nums transition-colors min-h-[38px]"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-mono text-xs font-semibold tabular-nums transition-all active:scale-95 min-h-[38px]"
                 title={walletDisplay.secondary ? `${walletDisplay.primary} (${walletDisplay.secondary})` : 'Wallet Balance'}
               >
                 <Wallet className="w-3.5 h-3.5" />
@@ -233,7 +267,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors min-h-[38px]"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-all active:scale-95 min-h-[38px]"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 Sign In
@@ -246,11 +280,11 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 type="button"
                 onClick={handleToggleNotif}
                 aria-label="Notifications"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors relative"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative"
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-2 right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -262,22 +296,22 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     className="fixed inset-0 z-40"
                     onClick={() => setNotifOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-                      <span className="font-display font-bold text-sm text-slate-900">
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#0D1424] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 z-50 overflow-hidden">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                      <span className="font-display font-bold text-sm text-slate-900 dark:text-white">
                         Alert Center
                       </span>
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
-                        className="text-slate-400 hover:text-slate-700 p-1"
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                       {notifications.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-slate-500">
+                        <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                           No notifications yet.
                         </div>
                       ) : (
@@ -285,18 +319,20 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                           <div
                             key={n.id}
                             className={`px-4 py-3 text-left ${
-                              n.is_read ? 'bg-white' : 'bg-blue-50/40'
+                              n.is_read
+                                ? 'bg-white dark:bg-[#0D1424]'
+                                : 'bg-blue-50/40 dark:bg-blue-950/30'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-xs text-slate-900">
+                              <span className="font-semibold text-xs text-slate-900 dark:text-white">
                                 {n.title}
                               </span>
                               <span className="text-[11px] text-slate-400 shrink-0">
                                 {formatTimeAgo(n.created_at)}
                               </span>
                             </div>
-                            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
                               {n.body}
                             </p>
                           </div>
@@ -313,11 +349,11 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               type="button"
               onClick={() => onSelectTab('purchases')}
               aria-label="My Purchases"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors relative"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative"
             >
               <ShoppingBag className="w-5 h-5" />
               {purchasesCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {purchasesCount}
                 </span>
               )}
@@ -333,44 +369,44 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+          <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-[#0D1424] h-full shadow-2xl flex flex-col z-10 border-r border-slate-100 dark:border-slate-800">
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => {
                   setDrawerOpen(false);
                   onOpenHiddenAdmin();
                 }}
-                className="flex items-center gap-2 text-left"
+                className="flex items-center gap-2 text-left active:scale-95 transition-transform"
               >
-                <Zap className="w-5 h-5 text-blue-600 fill-blue-600" />
-                <span className="font-display font-extrabold text-lg text-slate-900">
-                  {settings.site_name || 'VAULTHUB'}
+                <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400" />
+                <span className="font-display font-extrabold text-lg text-slate-900 dark:text-white">
+                  {brandName}
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {settings.audio_url && (
-              <div className="px-4 py-3 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between gap-2">
+              <div className="px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border-b border-blue-100 dark:border-blue-900/50 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block">
                     Store Audio
                   </span>
-                  <span className="text-xs font-semibold text-slate-800 truncate block">
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate block">
                     {settings.audio_title || 'Background Track'}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={toggleAudio}
-                  className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1 shrink-0"
+                  className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1 shrink-0 active:scale-95"
                 >
                   {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                   {audioPlaying ? 'Pause' : 'Play'}
@@ -378,14 +414,14 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               </div>
             )}
 
-            <div className="p-4 bg-slate-50 border-b border-slate-100">
+            <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800">
               {user && walletDisplay ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-900 truncate max-w-[140px]">
+                    <span className="text-xs font-semibold text-slate-900 dark:text-white truncate max-w-[140px]">
                       {user.email}
                     </span>
-                    <span className="text-xs font-mono font-bold text-blue-600 tabular-nums">
+                    <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
                       {walletDisplay.primary}
                     </span>
                   </div>
@@ -396,7 +432,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         onSelectTab('wallet');
                         setDrawerOpen(false);
                       }}
-                      className="flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+                      className="flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 active:scale-95"
                     >
                       Add Funds
                     </button>
@@ -406,7 +442,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         onLogout();
                         setDrawerOpen(false);
                       }}
-                      className="py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1"
+                      className="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Out
@@ -420,7 +456,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     onOpenAuth();
                     setDrawerOpen(false);
                   }}
-                  className="w-full py-2.5 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 flex items-center justify-center gap-2 active:scale-95"
                 >
                   <LogIn className="w-4 h-4" />
                   Continue with Email
@@ -450,8 +486,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     }}
                     className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-blue-50 text-blue-700 font-semibold'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 font-semibold'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -463,18 +499,38 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 );
               })}
             </div>
+
+            {/* Quick Controls Footer in Drawer */}
+            <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleDarkMode}
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+              >
+                {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
+                {darkMode ? 'Light' : 'Night'}
+              </button>
+              <button
+                type="button"
+                onClick={onToggleSoundMute}
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+              >
+                {soundMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-blue-500" />}
+                {soundMuted ? 'Muted' : 'Click FX'}
+              </button>
+            </div>
           </aside>
         </div>
       )}
 
       {/* Mobile Fixed Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 pb-[env(safe-area-inset-bottom)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#090F1E]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 pb-[env(safe-area-inset-bottom)] transition-colors">
         <div className="grid grid-cols-5 items-center h-16 px-1">
           <button
             type="button"
             onClick={() => onSelectTab('home')}
-            className={`flex flex-col items-center justify-center min-h-[44px] ${
-              activeTab === 'home' ? 'text-blue-600' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center min-h-[44px] active:scale-90 transition-transform ${
+              activeTab === 'home' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             <Home className={`w-5 h-5 ${activeTab === 'home' ? 'fill-blue-600/15' : ''}`} />
@@ -484,8 +540,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('channel')}
-            className={`flex flex-col items-center justify-center min-h-[44px] ${
-              activeTab === 'channel' ? 'text-blue-600' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center min-h-[44px] active:scale-90 transition-transform ${
+              activeTab === 'channel' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             <Radio className="w-5 h-5" />
@@ -497,13 +553,13 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               type="button"
               onClick={() => onSelectTab('catalog')}
               aria-label="Browse Shop"
-              className="w-13 h-13 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/30 flex flex-col items-center justify-center border-4 border-white active:scale-95 transition-transform"
+              className="w-13 h-13 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/35 flex flex-col items-center justify-center border-4 border-white dark:border-[#090F1E] active:scale-90 transition-transform"
             >
               <ShoppingBag className="w-5 h-5" />
             </button>
             <span
               className={`text-[10px] font-semibold mt-0.5 ${
-                activeTab === 'catalog' ? 'text-blue-600' : 'text-slate-600'
+                activeTab === 'catalog' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
               Shop
@@ -513,8 +569,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('chat')}
-            className={`flex flex-col items-center justify-center min-h-[44px] ${
-              activeTab === 'chat' ? 'text-blue-600' : 'text-slate-500'
+            className={`flex flex-col items-center justify-center min-h-[44px] active:scale-90 transition-transform ${
+              activeTab === 'chat' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             <MessageSquare className="w-5 h-5" />
@@ -524,10 +580,10 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('account')}
-            className={`flex flex-col items-center justify-center min-h-[44px] ${
+            className={`flex flex-col items-center justify-center min-h-[44px] active:scale-90 transition-transform ${
               activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
-                ? 'text-blue-600'
-                : 'text-slate-500'
+                ? 'text-blue-600 dark:text-blue-400'
+                : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             <User className="w-5 h-5" />

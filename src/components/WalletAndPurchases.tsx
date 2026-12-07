@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Wallet,
   PlusCircle,
@@ -20,15 +21,14 @@ import type {
   UserProfile,
 } from '../types';
 import {
-  apiFetch,
-  fileToCompressedDataUrl,
   formatPriceDisplay,
   formatTimeAgo,
+  uploadMediaFile,
 } from '../lib/api';
+import { submitDepositRequest } from '../lib/firestoreStore';
 
 interface WalletViewProps {
   user: UserProfile | null;
-  token: string | null;
   settings: SiteSettings;
   depositRequests: DepositRequest[];
   onOpenAuth: () => void;
@@ -37,7 +37,6 @@ interface WalletViewProps {
 
 export const WalletView: React.FC<WalletViewProps> = ({
   user,
-  token,
   settings,
   depositRequests,
   onOpenAuth,
@@ -48,29 +47,30 @@ export const WalletView: React.FC<WalletViewProps> = ({
   const [txRef, setTxRef] = useState('');
   const [note, setNote] = useState('');
   const [proofImage, setProofImage] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  if (!user || !token) {
+  if (!user) {
     return (
-      <div className="bg-white/95 rounded-3xl border border-slate-200 p-8 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+      <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
           <Wallet className="w-7 h-7" />
         </div>
-        <h2 className="font-display font-bold text-xl text-slate-900">
+        <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
           Sign In to Access Your Wallet
         </h2>
-        <p className="text-sm text-slate-500 max-w-md mx-auto">
+        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
           Top up your balance via EasyPaisa, JazzCash, or USDT and unlock tools instantly.
         </p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold active:scale-95 transition-transform"
         >
           <LogIn className="w-4 h-4" />
-          Continue with Email
+          Continue with Google Email
         </button>
       </div>
     );
@@ -81,11 +81,15 @@ export const WalletView: React.FC<WalletViewProps> = ({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError('');
+    setUploadingProof(true);
     try {
-      const dataUrl = await fileToCompressedDataUrl(file, 700);
-      setProofImage(dataUrl);
-    } catch {
-      setError('Could not read receipt screenshot.');
+      const uploaded = await uploadMediaFile(file, 'deposits');
+      setProofImage(uploaded.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not attach receipt screenshot.');
+    } finally {
+      setUploadingProof(false);
     }
   };
 
@@ -93,20 +97,22 @@ export const WalletView: React.FC<WalletViewProps> = ({
     e.preventDefault();
     setError('');
     setSuccessMsg('');
+    const numAmount = Number(amount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      setError('Enter a valid deposit amount.');
+      return;
+    }
     setLoading(true);
     try {
-      const res = await apiFetch<{ deposit: DepositRequest }>('/api/deposits', {
-        method: 'POST',
-        token,
-        body: {
-          amount_submitted: Number(amount),
-          payment_method: method,
-          transaction_ref: txRef,
-          proof_note: note,
-          proof_image: proofImage,
-        },
+      const deposit = await submitDepositRequest({
+        user,
+        amountSubmitted: numAmount,
+        paymentMethod: method,
+        transactionRef: txRef.trim(),
+        proofNote: note.trim(),
+        proofImageUrl: proofImage,
       });
-      onDepositSubmitted(res.deposit);
+      onDepositSubmitted(deposit);
       setAmount('');
       setTxRef('');
       setNote('');
@@ -120,9 +126,14 @@ export const WalletView: React.FC<WalletViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="space-y-6"
+    >
       {/* Wallet Balance Hero */}
-      <div className="rounded-3xl bg-[#0B1324] text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-3xl bg-[#0B1324] dark:bg-[#0D162B] text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">
             Available Wallet Balance
@@ -148,18 +159,18 @@ export const WalletView: React.FC<WalletViewProps> = ({
         {/* Top-Up Request Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white/95 rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-4 shadow-xs"
+          className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-xs"
         >
           <div className="flex items-center gap-2">
-            <PlusCircle className="w-5 h-5 text-blue-600" />
-            <h3 className="font-display font-bold text-lg text-slate-900">
+            <PlusCircle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Submit Deposit Request
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Amount Sent (USD Equivalent)
               </label>
               <input
@@ -170,18 +181,18 @@ export const WalletView: React.FC<WalletViewProps> = ({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="25.00"
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-mono"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Payment Method
               </label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm bg-white"
+                className="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-blue-600 outline-none text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
               >
                 <option value="EasyPaisa">EasyPaisa</option>
                 <option value="JazzCash">JazzCash</option>
@@ -193,7 +204,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Transaction ID / TID / Hash
             </label>
             <input
@@ -202,12 +213,12 @@ export const WalletView: React.FC<WalletViewProps> = ({
               value={txRef}
               onChange={(e) => setTxRef(e.target.value)}
               placeholder="TID 394810294 or TRC20 hash"
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-mono"
+              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Sender Number / Note (Optional)
             </label>
             <input
@@ -215,17 +226,23 @@ export const WalletView: React.FC<WalletViewProps> = ({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Sender account name or phone number"
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm"
+              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-blue-600 outline-none text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Payment Screenshot Proof (Optional)
             </label>
-            <label className="flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 cursor-pointer text-xs font-semibold text-slate-600">
-              <Upload className="w-4 h-4 text-blue-600" />
-              <span>{proofImage ? 'Screenshot Attached (Click to Replace)' : 'Upload Receipt Image'}</span>
+            <label className="flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 bg-slate-50 dark:bg-slate-900 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <Upload className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>
+                {uploadingProof
+                  ? 'Uploading screenshot...'
+                  : proofImage
+                  ? 'Screenshot Attached (Click to Replace)'
+                  : 'Upload Receipt Image'}
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -237,19 +254,19 @@ export const WalletView: React.FC<WalletViewProps> = ({
               <img
                 src={proofImage}
                 alt="Deposit proof preview"
-                className="mt-2 h-24 rounded-xl object-cover border border-slate-200"
+                className="mt-2 h-24 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
               />
             )}
           </div>
 
           {error && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
           {successMsg && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
@@ -257,16 +274,16 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm shadow-sm shadow-blue-600/20"
+            disabled={loading || uploadingProof}
+            className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm shadow-sm shadow-blue-600/20 active:scale-[0.98] transition-all"
           >
             {loading ? 'Submitting Request...' : 'Submit Deposit Request'}
           </button>
         </form>
 
         {/* Deposit History */}
-        <div className="bg-white/95 rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-4 shadow-xs">
-          <h3 className="font-display font-bold text-lg text-slate-900">
+        <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-xs">
+          <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
             Deposit Verification History
           </h3>
           {depositRequests.length === 0 ? (
@@ -280,13 +297,13 @@ export const WalletView: React.FC<WalletViewProps> = ({
                 return (
                   <div
                     key={dep.id}
-                    className="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-1.5"
+                    className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-sm text-slate-900 tabular-nums">
+                      <span className="font-mono font-bold text-sm text-slate-900 dark:text-white tabular-nums">
                         {subDisp.primary}
                         {dep.status === 'approved' && dep.amount_approved !== null && (
-                          <span className="text-emerald-600 ml-1.5">
+                          <span className="text-emerald-600 dark:text-emerald-400 ml-1.5">
                             (Credited {formatPriceDisplay(dep.amount_approved, settings).primary})
                           </span>
                         )}
@@ -294,10 +311,10 @@ export const WalletView: React.FC<WalletViewProps> = ({
                       <span
                         className={`inline-flex items-center gap-1 text-xs font-semibold ${
                           dep.status === 'approved'
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-400'
                             : dep.status === 'rejected'
-                            ? 'text-rose-700'
-                            : 'text-amber-700'
+                            ? 'text-rose-700 dark:text-rose-400'
+                            : 'text-amber-700 dark:text-amber-400'
                         }`}
                       >
                         {dep.status === 'approved' && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -306,11 +323,11 @@ export const WalletView: React.FC<WalletViewProps> = ({
                         {dep.status.charAt(0).toUpperCase() + dep.status.slice(1)}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-600">
+                    <div className="text-xs text-slate-600 dark:text-slate-300">
                       {dep.payment_method} · <code className="font-mono">{dep.transaction_ref}</code>
                     </div>
                     {dep.admin_note && (
-                      <div className="text-xs text-slate-500">Admin note: {dep.admin_note}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">Admin note: {dep.admin_note}</div>
                     )}
                     <div className="text-[11px] text-slate-400">{formatTimeAgo(dep.created_at)}</div>
                   </div>
@@ -320,7 +337,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
@@ -349,55 +366,60 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
   if (!user) {
     return (
-      <div className="bg-white/95 rounded-3xl border border-slate-200 p-8 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+      <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
           <PackageCheck className="w-7 h-7" />
         </div>
-        <h2 className="font-display font-bold text-xl text-slate-900">
+        <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
           My Purchases Vault
         </h2>
-        <p className="text-sm text-slate-500 max-w-md mx-auto">
-          Sign in with your email to access your unlocked apps, download links, and license keys.
+        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          Sign in with your Google email to access your unlocked apps, download links, and license keys.
         </p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold active:scale-95"
         >
           <LogIn className="w-4 h-4" />
-          Continue with Email
+          Continue with Google Email
         </button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="space-y-4"
+    >
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-display font-bold text-xl text-slate-900">
+          <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
             My Purchases Vault
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Unlocked digital tools, download URLs, and license keys
           </p>
         </div>
-        <span className="text-xs font-mono font-bold text-blue-600 tabular-nums">
+        <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
           {purchases.length} {purchases.length === 1 ? 'item' : 'items'}
         </span>
       </div>
 
       {purchases.length === 0 ? (
-        <div className="bg-white/95 rounded-3xl border border-slate-200 p-10 text-center space-y-3">
-          <PackageCheck className="w-10 h-10 text-slate-300 mx-auto" />
-          <p className="text-sm font-semibold text-slate-700">No unlocked items yet</p>
-          <p className="text-xs text-slate-500">
+        <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
+          <PackageCheck className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No unlocked items yet</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Purchase any tool using your wallet balance to reveal its download URL here.
           </p>
           <button
             type="button"
             onClick={onBrowseStore}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold active:scale-95"
           >
             Browse Storefront
           </button>
@@ -409,21 +431,21 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             return (
               <div
                 key={pur.id}
-                className="bg-white/95 rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col justify-between gap-4"
+                className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start gap-3.5">
                   <img
                     src={pur.product_image}
                     alt={pur.product_title}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-16 rounded-xl object-cover bg-slate-100 shrink-0"
+                    className="w-20 h-16 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 truncate">
+                      <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
                         {pur.product_title}
                       </h3>
-                      <span className="font-mono text-xs font-bold text-slate-700 tabular-nums shrink-0">
+                      <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums shrink-0">
                         {paid.primary}
                       </span>
                     </div>
@@ -431,27 +453,27 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                       Unlocked {formatTimeAgo(pur.created_at)}
                     </div>
                     {pur.notice_text && (
-                      <p className="text-xs text-slate-600 mt-1.5 line-clamp-2">
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 line-clamp-2">
                         {pur.notice_text}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                  <div className="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+                <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 rounded-xl px-3 py-2 border border-slate-200/70 dark:border-slate-800">
                     <div className="min-w-0">
                       <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
                         License Key
                       </span>
-                      <code className="font-mono text-xs font-semibold text-slate-900 break-all">
+                      <code className="font-mono text-xs font-semibold text-slate-900 dark:text-white break-all">
                         {pur.license_key}
                       </code>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopy(pur.id, pur.license_key)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1 shrink-0"
+                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1 shrink-0 active:scale-95"
                     >
                       {copiedId === pur.id ? (
                         <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -463,13 +485,13 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                   </div>
 
                   <a
-                    href={pur.delivery_url}
+                    href={pur.delivery_url || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2"
+                    className="w-full min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    Open Download / Resource Link
+                    {pur.delivery_url ? 'Open Download / Resource Link' : 'Loading Download Link...'}
                   </a>
                 </div>
               </div>
@@ -477,6 +499,6 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           })}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

@@ -1,0 +1,67 @@
+const MUTE_KEY = 'fkmd_sound_muted';
+
+let audioCtx: AudioContext | null = null;
+let mutedState =
+  typeof window !== 'undefined' ? window.localStorage.getItem(MUTE_KEY) === 'true' : false;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  if (!audioCtx) {
+    const Ctor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (Ctor) {
+      audioCtx = new Ctor();
+    }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+export function isSoundMuted(): boolean {
+  return mutedState;
+}
+
+export function setSoundMuted(next: boolean): void {
+  mutedState = next;
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(MUTE_KEY, next ? 'true' : 'false');
+  }
+}
+
+/**
+ * Synthesizes a subtle, low-volume tactile "tik-tik" click tone via Web Audio API.
+ */
+export function playTikSound(): void {
+  if (mutedState) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1650, now);
+    osc.frequency.exponentialRampToValueAtTime(720, now + 0.018);
+
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(600, now);
+
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.025);
+  } catch {
+    // Ignore audio context restrictions
+  }
+}

@@ -1,32 +1,5 @@
 import type { SiteSettings } from '../types';
-
-export async function apiFetch<T>(
-  url: string,
-  options: {
-    method?: string;
-    body?: unknown;
-    token?: string | null;
-  } = {}
-): Promise<T> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`;
-  }
-
-  const res = await fetch(url, {
-    method: options.method || 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
-
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
-  }
-  return data;
-}
+import { compressImageToDataUrl, uploadMediaAsset } from './firebase';
 
 export function formatMoney(amount: number, symbol = '$'): string {
   const safe = Number.isFinite(amount) ? amount : 0;
@@ -64,49 +37,13 @@ export function formatTimeAgo(iso: string): string {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-export function fileToCompressedDataUrl(file: File, maxDim = 900): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Could not process image.'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.onerror = () => reject(new Error('Invalid image file.'));
-      img.src = String(reader.result);
-    };
-    reader.onerror = () => reject(new Error('Failed to read file.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-export function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Failed to read media file.'));
-    reader.readAsDataURL(blob);
-  });
+export async function fileToCompressedDataUrl(file: File, maxDim = 700): Promise<string> {
+  return compressImageToDataUrl(file, maxDim, 0.78);
 }
 
 export async function uploadMediaFile(
   fileOrBlob: File | Blob,
-  token: string
+  folder = 'media'
 ): Promise<{ url: string; kind: 'image' | 'video' | 'audio' }> {
-  const dataUrl = await blobToDataUrl(fileOrBlob);
-  return apiFetch<{ url: string; kind: 'image' | 'video' | 'audio' }>('/api/upload', {
-    method: 'POST',
-    token,
-    body: { dataUrl },
-  });
+  return uploadMediaAsset(fileOrBlob, folder);
 }

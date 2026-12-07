@@ -40,7 +40,7 @@ export interface Product {
   sales_count: number;
   is_featured: boolean;
   created_at: string;
-  // Admin-only fields (omitted from public storefront responses)
+  // Admin-only fields (stored in protected /product_deliverables/{id})
   delivery_url?: string;
   license_key_template?: string;
 }
@@ -143,6 +143,8 @@ export interface SiteSettings {
   wallpaper_url: string;
   audio_url: string;
   audio_title: string;
+  hero_auto_slide_seconds: number;
+  default_dark_mode: boolean;
   telegram_channel_url: string;
   discord_channel_url: string;
   whatsapp_channel_url: string;

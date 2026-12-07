@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account with email, wallet balance, and moderation flags.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "walletBalance": { "type": "number" },
+        "isBanned": { "type": "boolean" },
+        "isMuted": { "type": "boolean" },
+        "isChatBlocked": { "type": "boolean" },
+        "lastPurchaseProductId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "email", "walletBalance", "isBanned", "isMuted", "isChatBlocked", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted administrator grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "HiddenChatMessage": {
+      "title": "HiddenChatMessage",
+      "description": "Per-user marker for messages deleted 'for me'.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "maxLength": 128 },
+        "hiddenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "hiddenAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Storefront product category with optional custom gallery icon.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 40 },
+        "slug": { "type": "string", "maxLength": 60 },
+        "icon": { "type": "string", "maxLength": 30 },
+        "customIconUrl": { "type": "string", "maxLength": 1000 },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["name", "slug", "icon", "customIconUrl", "sortOrder"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Public storefront product listing without hidden delivery URL.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "mediaSize": { "type": "string", "enum": ["cover", "contain"] },
+        "price": { "type": "number" },
+        "categorySlug": { "type": "string", "maxLength": 60 },
+        "badge": { "type": "string", "maxLength": 24 },
+        "tags": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "noticeText": { "type": "string", "maxLength": 400 },
+        "purchaseMode": { "type": "string", "enum": ["direct", "password"] },
+        "rating": { "type": "number" },
+        "salesCount": { "type": "number" },
+        "isFeatured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "mediaUrl", "mediaType", "mediaSize", "price", "categorySlug", "badge", "tags", "description", "noticeText", "purchaseMode", "rating", "salesCount", "isFeatured", "createdAt"]
+    },
+    "ProductDeliverable": {
+      "title": "ProductDeliverable",
+      "description": "Locked download URL and license template revealed only after purchase.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "deliveryUrl": { "type": "string", "maxLength": 1000 },
+        "licenseKeyTemplate": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "deliveryUrl", "licenseKeyTemplate", "updatedAt"]
+    },
+    "ProductKey": {
+      "title": "ProductKey",
+      "description": "Admin-only SHA-256 hashed unlock passcode for key-protected products.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "keyHash": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "keyHash", "updatedAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Permanent record of a user's unlocked digital product.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productTitle": { "type": "string", "maxLength": 120 },
+        "productImage": { "type": "string", "maxLength": 1000 },
+        "pricePaid": { "type": "number" },
+        "purchaseMode": { "type": "string", "enum": ["direct", "password"] },
+        "accessKeyHash": { "type": "string", "maxLength": 128 },
+        "licenseKey": { "type": "string", "maxLength": 80 },
+        "noticeText": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productTitle", "productImage", "pricePaid", "purchaseMode", "accessKeyHash", "licenseKey", "noticeText", "createdAt"]
+    },
+    "DepositRequest": {
+      "title": "DepositRequest",
+      "description": "Manual wallet top-up request submitted for admin verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 40 },
+        "userEmail": { "type": "string", "maxLength": 120 },
+        "amountSubmitted": { "type": "number" },
+        "amountApproved": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "transactionRef": { "type": "string", "maxLength": 120 },
+        "proofNote": { "type": "string", "maxLength": 400 },
+        "proofImageUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "userEmail", "amountSubmitted", "paymentMethod", "transactionRef", "proofNote", "proofImageUrl", "status", "adminNote", "createdAt"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Dynamic hero showcase slide or secondary promo banner supporting photo/video.",
+      "type": "object",
+      "properties": {
+        "kicker": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 80 },
+        "highlight": { "type": "string", "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "ctaLabel": { "type": "string", "maxLength": 30 },
+        "ctaTarget": { "type": "string", "enum": ["catalog", "channel", "wallet", "chat"] },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "bannerHeight": { "type": "number" },
+        "placement": { "type": "string", "enum": ["hero", "secondary"] },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["kicker", "title", "highlight", "subtitle", "ctaLabel", "ctaTarget", "mediaUrl", "mediaType", "bannerHeight", "placement", "isActive", "sortOrder"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Top sliding announcement bar item.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "maxLength": 220 },
+        "linkUrl": { "type": "string", "maxLength": 1000 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "linkUrl", "isActive", "createdAt"]
+    },
+    "ChannelPost": {
+      "title": "ChannelPost",
+      "description": "Official channel VIP release or update post.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "content": { "type": "string", "maxLength": 1200 },
+        "tag": { "type": "string", "maxLength": 30 },
+        "linkUrl": { "type": "string", "maxLength": 1000 },
+        "linkLabel": { "type": "string", "maxLength": 40 },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "tag", "linkUrl", "linkLabel", "isPinned", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Community chat message supporting text, image, video, and voice notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 40 },
+        "isAdminMsg": { "type": "boolean" },
+        "msgType": { "type": "string", "enum": ["text", "image", "video", "audio"] },
+        "message": { "type": "string", "maxLength": 800 },
+        "mediaUrl": { "type": "string", "maxLength": 150000 },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "isAdminMsg", "msgType", "message", "mediaUrl", "isPinned", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User or global store alert notification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 100 },
+        "body": { "type": "string", "maxLength": 300 },
+        "type": { "type": "string", "enum": ["deposit", "purchase", "release", "system"] },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "type", "isRead", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront theme, currency, audio, showcase timer, and channel settings.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 40 },
+        "siteTagline": { "type": "string", "maxLength": 60 },
+        "currencySymbol": { "type": "string", "maxLength": 6 },
+        "currencyMode": { "type": "string", "enum": ["USD", "PKR", "BOTH"] },
+        "usdToPkrRate": { "type": "string", "maxLength": 16 },
+        "wallpaperUrl": { "type": "string", "maxLength": 1000 },
+        "audioUrl": { "type": "string", "maxLength": 1000 },
+        "audioTitle": { "type": "string", "maxLength": 80 },
+        "heroAutoSlideSeconds": { "type": "number" },
+        "defaultDarkMode": { "type": "boolean" },
+        "telegramUrl": { "type": "string", "maxLength": 300 },
+        "discordUrl": { "type": "string", "maxLength": 300 },
+        "whatsappUrl": { "type": "string", "maxLength": 300 },
+        "depositInstructions": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "siteTagline", "currencySymbol", "currencyMode", "usdToPkrRate", "wallpaperUrl", "audioUrl", "audioTitle", "heroAutoSlideSeconds", "defaultDarkMode", "telegramUrl", "discordUrl", "whatsappUrl", "depositInstructions", "updatedAt"]
+    },
+    "BootstrapMeta": {
+      "title": "BootstrapMeta",
+      "description": "One-time bootstrap sentinel preventing redeploys from resetting live data.",
+      "type": "object",
+      "properties": {
+        "seededBy": { "type": "string", "maxLength": 128 },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and wallet balance."
+    },
+    "/users/{userId}/hidden_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/HiddenChatMessage" },
+      "description": "Messages hidden by this user via Delete for me."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Granted admin UIDs."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Storefront categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public storefront product catalog."
+    },
+    "/product_deliverables/{productId}": {
+      "schema": { "$ref": "#/entities/ProductDeliverable" },
+      "description": "Protected product download URLs unlocked upon purchase."
+    },
+    "/product_keys/{productId}": {
+      "schema": { "$ref": "#/entities/ProductKey" },
+      "description": "Admin-only SHA-256 key hashes for password-locked products."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Completed purchase records keyed as {uid}_{productId}."
+    },
+    "/deposit_requests/{depositId}": {
+      "schema": { "$ref": "#/entities/DepositRequest" },
+      "description": "Manual wallet deposit requests."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Dynamic showcase and promo banners."
+    },
+    "/announcements/{annId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Top announcement bar messages."
+    },
+    "/channel_posts/{postId}": {
+      "schema": { "$ref": "#/entities/ChannelPost" },
+      "description": "Official channel VIP updates."
+    },
+    "/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time community chat messages."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User and global store notifications."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Live store settings (store)."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/BootstrapMeta" },
+      "description": "Idempotent one-time catalog initialization sentinel."
+    }
+  }
+}

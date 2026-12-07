@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Send,
   Pin,
@@ -16,26 +17,31 @@ import {
   Lock,
 } from 'lucide-react';
 import type { ChatMessage, UserProfile } from '../types';
-import { apiFetch, formatTimeAgo, uploadMediaFile } from '../lib/api';
+import { formatTimeAgo, uploadMediaFile } from '../lib/api';
+import {
+  adminAdjustUserDoc,
+  deleteChatMessageForEveryone,
+  hideChatMessageForMe,
+  sendChatMessage,
+  togglePinChatMessage,
+} from '../lib/firestoreStore';
 
 const QUICK_EMOJIS = ['😀', '😂', '🔥', '🛡️', '💻', '🔑', '✅', '🚀', '⚡', '❤️', '🎉', '🤝'];
 
 interface ChatRoomProps {
   messages: ChatMessage[];
-  onlineClients: number;
   user: UserProfile | null;
-  userToken: string | null;
-  adminToken: string | null;
+  isAdmin: boolean;
+  adminUsersMap: Record<string, UserProfile>;
   onOpenAuth: () => void;
   onLocalHideMessage: (id: string) => void;
 }
 
 export const ChatRoom: React.FC<ChatRoomProps> = ({
   messages,
-  onlineClients,
   user,
-  userToken,
-  adminToken,
+  isAdmin,
+  adminUsersMap,
   onOpenAuth,
   onLocalHideMessage,
 }) => {
@@ -43,7 +49,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
-  const [replyAsAdmin, setReplyAsAdmin] = useState(false);
+  const [replyAsAdmin, setReplyAsAdmin] = useState(true);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [deleteMenuId, setDeleteMenuId] = useState<string | null>(null);
 
@@ -55,8 +61,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const pinnedMessages = messages.filter((m) => m.is_pinned);
-  const activeToken = adminToken && (replyAsAdmin || !userToken) ? adminToken : userToken;
-  const isBlocked = Boolean(user?.is_chat_blocked) && !adminToken;
+  const isBlocked = Boolean(user?.is_chat_blocked) && !isAdmin;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -67,17 +72,19 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
     message: string;
     media_url?: string;
   }) => {
-    if (!activeToken) {
+    if (!user) {
       onOpenAuth();
       return;
     }
     setError('');
     setSending(true);
     try {
-      await apiFetch('/api/chat/messages', {
-        method: 'POST',
-        token: activeToken,
-        body: payload,
+      await sendChatMessage({
+        user,
+        isAdminMode: isAdmin && replyAsAdmin,
+        msgType: payload.msg_type,
+        message: payload.message,
+        mediaUrl: payload.media_url,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send message.');
@@ -98,14 +105,14 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !activeToken) {
-      if (!activeToken) onOpenAuth();
+    if (!file || !user) {
+      if (!user) onOpenAuth();
       return;
     }
     setError('');
     setUploading(true);
     try {
-      const uploaded = await uploadMediaFile(file, activeToken);
+      const uploaded = await uploadMediaFile(file, 'chat');
       const msgType = uploaded.kind === 'video' ? 'video' : uploaded.kind === 'audio' ? 'audio' : 'image';
       await sendChatPayload({
         msg_type: msgType,
@@ -121,7 +128,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   };
 
   const toggleVoiceRecording = async () => {
-    if (!activeToken) {
+    if (!user) {
       onOpenAuth();
       return;
     }
@@ -148,7 +155,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         if (blob.size < 200) return;
         setUploading(true);
         try {
-          const uploaded = await uploadMediaFile(blob, activeToken);
+          const uploaded = await uploadMediaFile(blob, 'voice_notes');
           await sendChatPayload({
             msg_type: 'audio',
             message: 'Voice Note',
@@ -170,53 +177,45 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   };
 
   const handleDeleteForMe = async (id: string) => {
-    if (!activeToken) return;
+    if (!user) return;
     setDeleteMenuId(null);
-    await apiFetch(`/api/chat/messages/${id}/hide`, { method: 'POST', token: activeToken });
+    await hideChatMessageForMe(user.id, id);
     onLocalHideMessage(id);
   };
 
   const handleDeleteForEveryone = async (id: string) => {
-    const tok = adminToken || userToken;
-    if (!tok) return;
     setDeleteMenuId(null);
-    await apiFetch(`/api/chat/messages/${id}`, { method: 'DELETE', token: tok });
+    await deleteChatMessageForEveryone(id);
   };
 
-  const handlePin = async (id: string) => {
-    if (!adminToken) return;
-    await apiFetch(`/api/admin/chat/${id}/pin`, { method: 'PATCH', token: adminToken });
+  const handlePin = async (msg: ChatMessage) => {
+    if (!isAdmin) return;
+    await togglePinChatMessage(msg.id, !msg.is_pinned);
   };
 
   const handleMuteUser = async (userId: string) => {
-    if (!adminToken || userId === 'admin_root' || userId === 'system') return;
-    await apiFetch(`/api/admin/users/${userId}`, {
-      method: 'PATCH',
-      token: adminToken,
-      body: { is_muted: true },
-    });
+    const target = adminUsersMap[userId];
+    if (!isAdmin || !target) return;
+    await adminAdjustUserDoc({ targetUser: target, isMuted: !target.is_muted });
   };
 
   const handleBlockUserEmail = async (userId: string) => {
-    if (!adminToken || userId === 'admin_root' || userId === 'system') return;
-    await apiFetch(`/api/admin/users/${userId}`, {
-      method: 'PATCH',
-      token: adminToken,
-      body: { is_chat_blocked: true },
-    });
+    const target = adminUsersMap[userId];
+    if (!isAdmin || !target) return;
+    await adminAdjustUserDoc({ targetUser: target, isChatBlocked: !target.is_chat_blocked });
   };
 
   // Locked screen when user's email is blocked by Admin
   if (isBlocked) {
     return (
-      <section className="bg-white rounded-3xl border border-rose-200 p-8 sm:p-12 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+      <section className="bg-white dark:bg-[#0D1424] rounded-3xl border border-rose-200 dark:border-rose-900 p-8 sm:p-12 text-center space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
           <Lock className="w-7 h-7" />
         </div>
-        <h2 className="font-display font-bold text-xl text-slate-900">
+        <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
           Chat Access Revoked
         </h2>
-        <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+        <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
           Your signup email (<span className="font-mono font-semibold">{user?.email}</span>) has been blocked from the community chat room by an administrator.
         </p>
       </section>
@@ -224,61 +223,72 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   }
 
   return (
-    <section className="bg-white/95 backdrop-blur-xs rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col h-[calc(100vh-14.5rem)] min-h-[480px] max-h-[740px]">
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-xs rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col h-[calc(100vh-14.5rem)] min-h-[480px] max-h-[740px]"
+    >
       {/* Chat Header */}
-      <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70">
+      <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/60">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
             <MessageSquare className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="font-display font-bold text-sm sm:text-base text-slate-900">
+            <h2 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white">
               Live Community Chat
             </h2>
-            <p className="text-xs text-slate-500">
-              Text, photos, videos & voice notes
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Real-time Firestore sync · Text, photos, videos & voice
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {adminToken && (
+          {isAdmin && (
             <button
               type="button"
               onClick={() => setReplyAsAdmin((v) => !v)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
-                replyAsAdmin || !userToken
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-colors active:scale-95 ${
+                replyAsAdmin
                   ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-slate-700 border-slate-200'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              {replyAsAdmin || !userToken ? 'Replying as Admin' : 'Admin Mode'}
+              {replyAsAdmin ? 'Replying as Admin' : 'Admin Mode'}
             </button>
           )}
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 px-2.5 py-1 rounded-full tabular-nums">
-            <Users className="w-3.5 h-3.5 text-blue-600" />
-            {onlineClients} online
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-full tabular-nums">
+            <Users className="w-3.5 h-3.5 text-emerald-500" />
+            Live
           </span>
         </div>
       </div>
 
       {/* Pinned Banner */}
       {pinnedMessages.length > 0 && (
-        <div className="px-4 py-2.5 bg-blue-50/80 border-b border-blue-100 flex items-start gap-2 text-xs text-blue-900">
-          <Pin className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+        <div className="px-4 py-2.5 bg-blue-50/80 dark:bg-blue-950/40 border-b border-blue-100 dark:border-blue-900/60 flex items-start gap-2 text-xs text-blue-900 dark:text-blue-200">
+          <Pin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1">
             <span className="font-semibold">Pinned: </span>
-            <span className="text-blue-800">{pinnedMessages[pinnedMessages.length - 1].message}</span>
+            <span className="text-blue-800 dark:text-blue-300">{pinnedMessages[pinnedMessages.length - 1].message}</span>
           </div>
         </div>
       )}
 
       {/* Messages Feed */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-white">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-white dark:bg-[#090F1E]">
+        {messages.length === 0 && (
+          <div className="py-12 text-center text-xs text-slate-400">
+            No messages yet. Say hello to the community!
+          </div>
+        )}
         {messages.map((msg) => {
           const isMine = user && msg.user_id === user.id;
-          const canDeleteEveryone = Boolean(adminToken || isMine);
+          const canDeleteEveryone = Boolean(isAdmin || isMine);
+          const senderEmail = isAdmin ? adminUsersMap[msg.user_id]?.email : undefined;
 
           return (
             <div
@@ -286,12 +296,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
             >
               <div className="flex items-center gap-1.5 mb-1 px-1 flex-wrap">
-                <span className="text-xs font-semibold text-slate-800">
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   {msg.username}
                 </span>
-                {adminToken && msg.user_email && (
+                {senderEmail && (
                   <span className="text-[10px] font-mono text-slate-400">
-                    ({msg.user_email})
+                    ({senderEmail})
                   </span>
                 )}
                 {msg.is_admin && (
@@ -312,7 +322,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                       ? 'bg-[#0B1324] text-white border border-blue-500/40'
                       : isMine
                       ? 'bg-blue-600 text-white'
-                      : 'bg-slate-100 text-slate-900'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
                   }`}
                 >
                   {msg.msg_type === 'image' && msg.media_url && (
@@ -341,7 +351,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 </div>
 
                 {/* Message Actions: Delete For Me / Delete For Everyone + Admin Moderation */}
-                {(activeToken || adminToken) && (
+                {(user || isAdmin) && (
                   <div className="flex items-center gap-1 shrink-0 relative">
                     <button
                       type="button"
@@ -349,7 +359,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                         setDeleteMenuId((prev) => (prev === msg.id ? null : msg.id))
                       }
                       title="Delete message options"
-                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600"
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -358,13 +368,13 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                       <div
                         className={`absolute bottom-8 ${
                           isMine ? 'right-0' : 'left-0'
-                        } z-30 w-44 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 text-xs`}
+                        } z-30 w-44 bg-white dark:bg-[#0D1424] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 text-xs`}
                       >
-                        {activeToken && (
+                        {user && (
                           <button
                             type="button"
                             onClick={() => handleDeleteForMe(msg.id)}
-                            className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-100 text-slate-700 font-medium"
+                            className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium"
                           >
                             Delete for me
                           </button>
@@ -373,7 +383,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDeleteForEveryone(msg.id)}
-                            className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-rose-50 text-rose-600 font-semibold"
+                            className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-semibold"
                           >
                             Delete for everyone
                           </button>
@@ -381,27 +391,27 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                       </div>
                     )}
 
-                    {adminToken && (
+                    {isAdmin && (
                       <>
                         <button
                           type="button"
-                          onClick={() => handlePin(msg.id)}
+                          onClick={() => handlePin(msg)}
                           title={msg.is_pinned ? 'Unpin' : 'Pin message'}
                           className={`p-1.5 rounded-lg border text-xs ${
                             msg.is_pinned
-                              ? 'bg-blue-50 border-blue-200 text-blue-600'
-                              : 'bg-white border-slate-200 text-slate-500 hover:text-slate-900'
+                              ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-700 text-blue-600 dark:text-blue-400'
+                              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           <Pin className="w-3.5 h-3.5" />
                         </button>
-                        {!msg.is_admin && msg.user_id !== 'system' && (
+                        {!msg.is_admin && adminUsersMap[msg.user_id] && (
                           <>
                             <button
                               type="button"
                               onClick={() => handleMuteUser(msg.user_id)}
-                              title="Mute user"
-                              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-amber-600"
+                              title="Mute / Unmute user"
+                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-amber-600"
                             >
                               <VolumeX className="w-3.5 h-3.5" />
                             </button>
@@ -409,7 +419,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                               type="button"
                               onClick={() => handleBlockUserEmail(msg.user_id)}
                               title="Block user email from chat"
-                              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-700"
+                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-700"
                             >
                               <Ban className="w-3.5 h-3.5" />
                             </button>
@@ -427,17 +437,17 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
       </div>
 
       {/* Composer */}
-      <div className="p-3 sm:p-4 border-t border-slate-100 bg-slate-50/70 relative">
-        {error && <p className="text-xs text-rose-600 mb-2">{error}</p>}
+      <div className="p-3 sm:p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 relative">
+        {error && <p className="text-xs text-rose-600 dark:text-rose-400 mb-2">{error}</p>}
 
         {emojiOpen && (
-          <div className="mb-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-lg flex flex-wrap gap-1.5">
+          <div className="mb-2 p-2 rounded-2xl bg-white dark:bg-[#0D1424] border border-slate-200 dark:border-slate-700 shadow-lg flex flex-wrap gap-1.5">
             {QUICK_EMOJIS.map((em) => (
               <button
                 key={em}
                 type="button"
                 onClick={() => setInput((prev) => `${prev}${em}`)}
-                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center"
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-lg flex items-center justify-center"
               >
                 {em}
               </button>
@@ -445,15 +455,15 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           </div>
         )}
 
-        {user?.is_muted && !adminToken ? (
-          <div className="text-center text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl py-2.5">
+        {user?.is_muted && !isAdmin ? (
+          <div className="text-center text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl py-2.5">
             Your chat privileges are currently muted by an administrator.
           </div>
-        ) : !activeToken ? (
+        ) : !user ? (
           <button
             type="button"
             onClick={onOpenAuth}
-            className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98]"
           >
             <LogIn className="w-4 h-4" />
             Sign In with Email to Join Chat
@@ -467,8 +477,8 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               aria-label="Emoji picker"
               className={`min-h-[44px] min-w-[42px] rounded-xl border flex items-center justify-center transition-colors shrink-0 ${
                 emojiOpen
-                  ? 'bg-blue-50 border-blue-300 text-blue-600'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               <Smile className="w-5 h-5" />
@@ -477,7 +487,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             {/* Photo / Video Upload */}
             <label
               title="Send Photo or Video"
-              className="min-h-[44px] min-w-[42px] rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
             >
               <ImagePlus className="w-5 h-5" />
               <input
@@ -496,7 +506,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               className={`min-h-[44px] min-w-[42px] rounded-xl border flex items-center justify-center transition-colors shrink-0 ${
                 recording
                   ? 'bg-rose-600 border-rose-600 text-white animate-pulse'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               {recording ? <Square className="w-4 h-4 fill-white" /> : <Mic className="w-5 h-5" />}
@@ -511,22 +521,22 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                   ? 'Uploading media...'
                   : recording
                   ? 'Recording voice note... tap stop to send'
-                  : adminToken && (replyAsAdmin || !userToken)
+                  : isAdmin && replyAsAdmin
                   ? 'Send official Admin reply...'
                   : 'Type a message...'
               }
-              className="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white border border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm"
+              className="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm"
             />
             <button
               type="submit"
               disabled={sending || uploading || !input.trim()}
-              className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-1.5 shrink-0"
+              className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
             >
               <Send className="w-4 h-4" />
             </button>
           </form>
         )}
       </div>
-    </section>
+    </motion.section>
   );
 };

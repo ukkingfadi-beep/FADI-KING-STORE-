@@ -1,35 +1,37 @@
 import React, { useState } from 'react';
-import { X, Zap, AlertCircle, Mail, ArrowRight } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { motion } from 'motion/react';
+import { X, Zap, AlertCircle, ShieldCheck, ArrowRight } from 'lucide-react';
+import { signInWithGooglePopup } from '../lib/firebase';
+import { ensureUserProfile } from '../lib/firestoreStore';
 import type { UserProfile } from '../types';
 
 interface AuthModalProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: (token: string, user: UserProfile) => void;
+  onSuccess: (user: UserProfile) => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, onSuccess }) => {
-  const [email, setEmail] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   if (!open) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleSignIn = async () => {
     setError('');
     setLoading(true);
     try {
-      const res = await apiFetch<{ token: string; user: UserProfile }>('/api/auth/email', {
-        method: 'POST',
-        body: { email: email.trim(), display_name: displayName.trim() },
-      });
-      onSuccess(res.token, res.user);
+      const cred = await signInWithGooglePopup();
+      const profile = await ensureUserProfile(cred.user);
+      onSuccess(profile);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed.');
+      const raw = err instanceof Error ? err.message : 'Sign in failed.';
+      if (raw.includes('popup-closed-by-user')) {
+        setError('Sign-in popup was closed. Please try again.');
+      } else {
+        setError(raw);
+      }
     } finally {
       setLoading(false);
     }
@@ -38,78 +40,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, onSuccess }
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 p-6">
+      <motion.div
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.22 }}
+        className="relative z-10 w-full sm:max-w-md bg-white dark:bg-[#0D1424] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-blue-600 fill-blue-600" />
-            <h2 className="font-display font-bold text-lg text-slate-900">
-              One-Tap Email Sign In
+            <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400" />
+            <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+              One-Tap Device Email Sign In
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-          Enter the email associated with your device to sign in or create your VaultHub account instantly—no password reset steps needed.
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">
+          Sign in instantly using the Google email linked to your device. Your wallet balance, purchase vault, and real-time chat profile sync securely in Firebase.
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@gmail.com"
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm"
-              />
-            </div>
+        {error && (
+          <div className="flex items-start gap-2 p-3 mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span className="break-words">{error}</span>
           </div>
+        )}
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Display Name (Optional for new accounts)
-            </label>
-            <input
-              type="text"
-              autoComplete="name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="e.g. Ali_Tech"
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm"
-            />
-          </div>
-
-          {error && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm shadow-blue-600/20"
-          >
-            <span>{loading ? 'Signing in...' : 'Continue with Email'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
-      </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={handleGoogleSignIn}
+          className="w-full min-h-[50px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-md shadow-blue-600/25 active:scale-[0.98] transition-all"
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>{loading ? 'Connecting Account...' : 'Continue with Google Email'}</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </motion.div>
     </div>
   );
 };

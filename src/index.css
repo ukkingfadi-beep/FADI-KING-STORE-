@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -9,8 +10,6 @@
 
   body {
     font-family: var(--font-body);
-    background-color: #ffffff;
-    color: #0f172a;
     -webkit-tap-highlight-color: transparent;
   }
 

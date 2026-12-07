@@ -1,0 +1,1329 @@
+import type { User as FirebaseUser } from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
+import promoBannerImg from '../assets/images/promo_channel_banner_1796652854251.jpg';
+import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
+import suiteProImg from '../assets/images/tool_premium_suite_1796652854114.jpg';
+import autoScriptImg from '../assets/images/tool_automation_script_1796652854811.jpg';
+import osintRadarImg from '../assets/images/tool_osint_radar_1796652854641.jpg';
+import type {
+  Announcement,
+  AppNotification,
+  Banner,
+  Category,
+  ChannelPost,
+  ChatMessage,
+  CurrencyMode,
+  DepositRequest,
+  MediaType,
+  Product,
+  PurchaseMode,
+  PurchaseRecord,
+  SiteSettings,
+  UserProfile,
+} from '../types';
+import {
+  db,
+  handleFirestoreError,
+  OperationType,
+  sha256Hex,
+  toIsoString,
+} from './firebase';
+
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'fahdiking4@gmail.com';
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  site_name: 'FADI KING MD',
+  site_tagline: 'VIP TOOLKIT. UNLOCKED.',
+  currency_symbol: '$',
+  currency_mode: 'BOTH',
+  usd_to_pkr_rate: '278.5',
+  wallpaper_url: '',
+  audio_url: '',
+  audio_title: '',
+  hero_auto_slide_seconds: 5,
+  default_dark_mode: false,
+  telegram_channel_url: 'https://t.me/fadikingmd_official',
+  discord_channel_url: 'https://discord.gg/fadikingmd',
+  whatsapp_channel_url: 'https://whatsapp.com/channel/fadikingmd',
+  deposit_instructions:
+    'Send via EasyPaisa (0300-0000000), JazzCash (0301-0000000), or USDT TRC20, then submit your TID below for manual verification.',
+};
+
+export const STARTER_CATEGORIES: Category[] = [
+  { id: 'cat_apps', name: 'Pro Apps', slug: 'pro-apps', icon: 'Smartphone', custom_icon_url: '', sort_order: 1 },
+  { id: 'cat_security', name: 'Security', slug: 'security-tools', icon: 'Shield', custom_icon_url: '', sort_order: 2 },
+  { id: 'cat_scripts', name: 'Scripts', slug: 'scripts', icon: 'Terminal', custom_icon_url: '', sort_order: 3 },
+  { id: 'cat_osint', name: 'OSINT', slug: 'osint', icon: 'Radar', custom_icon_url: '', sort_order: 4 },
+  { id: 'cat_keys', name: 'VIP Keys', slug: 'vip-keys', icon: 'Key', custom_icon_url: '', sort_order: 5 },
+  { id: 'cat_dev', name: 'Dev Kits', slug: 'dev-kits', icon: 'Cpu', custom_icon_url: '', sort_order: 6 },
+];
+
+export const STARTER_BANNERS: Banner[] = [
+  {
+    id: 'ban_hero_1',
+    kicker: 'NEW RELEASES',
+    title: 'ELITE TOOLKITS.',
+    highlight: 'PRO UTILITIES.',
+    subtitle: 'Verified security suites, automation scripts, and pro apps with instant wallet delivery.',
+    cta_label: 'EXPLORE TOOLS',
+    cta_target: 'catalog',
+    image_url: heroBannerImg,
+    media_type: 'image',
+    banner_height: 255,
+    placement: 'hero',
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    id: 'ban_hero_2',
+    kicker: 'VIP ACCESS PASS',
+    title: 'FADI KING MD',
+    highlight: 'OFFICIAL CHANNEL',
+    subtitle: 'Join verified community updates, fresh zero-day drops, and instant wallet top-up support.',
+    cta_label: 'OPEN CHANNEL',
+    cta_target: 'channel',
+    image_url: promoBannerImg,
+    media_type: 'image',
+    banner_height: 255,
+    placement: 'hero',
+    is_active: true,
+    sort_order: 2,
+  },
+  {
+    id: 'ban_sec_1',
+    kicker: 'SPECIAL OFFER',
+    title: 'UPGRADE YOUR DIGITAL ARSENAL',
+    highlight: 'INSTANT UNLOCK',
+    subtitle: 'Top up via EasyPaisa, JazzCash, or USDT and unlock verified tools directly in your vault.',
+    cta_label: 'ADD FUNDS',
+    cta_target: 'wallet',
+    image_url: promoBannerImg,
+    media_type: 'image',
+    banner_height: 195,
+    placement: 'secondary',
+    is_active: true,
+    sort_order: 3,
+  },
+];
+
+export const STARTER_ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: 'ann_1',
+    text: 'Welcome to FADI KING MD — Instant digital toolkit delivery & verified wallet top-ups.',
+    link_url: '',
+    is_active: true,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 'ann_2',
+    text: 'EasyPaisa, JazzCash & USDT TRC20 deposits verified fast by Admin.',
+    link_url: '',
+    is_active: true,
+    created_at: new Date().toISOString(),
+  },
+];
+
+export const STARTER_CHANNEL_POSTS: ChannelPost[] = [
+  {
+    id: 'post_welcome',
+    title: 'FADI KING MD Official Storefront Live on Firebase',
+    content:
+      'All pro toolkits, ethical pentest labs, automation packs, and license keys are now synced in real time with protected download delivery.',
+    tag: 'OFFICIAL',
+    link_url: '',
+    link_label: '',
+    is_pinned: true,
+    created_at: new Date().toISOString(),
+  },
+];
+
+export const STARTER_PRODUCTS: (Product & { delivery_url: string; license_key_template: string })[] = [
+  {
+    id: 'prod_netprobe',
+    title: 'NetProbe Auditor Pro v4',
+    image_url: netProbeImg,
+    media_type: 'image',
+    media_size: 'cover',
+    price: 19.99,
+    category_slug: 'security-tools',
+    badge: 'BESTSELLER',
+    tags: 'Security, Pentest, Audit',
+    description:
+      'Authorized port mapping, TLS cipher auditing, and DNS hygiene diagnostics built for security researchers.',
+    notice_text: 'Instant encrypted archive + offline license key unlocked after purchase.',
+    purchase_mode: 'direct',
+    rating: 4.9,
+    sales_count: 142,
+    is_featured: true,
+    created_at: new Date().toISOString(),
+    delivery_url: 'https://releases.fadikingmd.example/netprobe-auditor-v4.zip',
+    license_key_template: 'FKMD-NET-{RAND}',
+  },
+  {
+    id: 'prod_suite',
+    title: 'Apex Mobile Pro App Bundle',
+    image_url: suiteProImg,
+    media_type: 'image',
+    media_size: 'cover',
+    price: 14.5,
+    category_slug: 'pro-apps',
+    badge: 'TRENDING',
+    tags: 'Android, Pro Apps, Utility',
+    description:
+      'Curated mobile productivity suite featuring ad-free media tools, firewall controller, and device tuner.',
+    notice_text: 'Includes APK pack + verification checksum inside Purchases Vault.',
+    purchase_mode: 'direct',
+    rating: 4.8,
+    sales_count: 215,
+    is_featured: true,
+    created_at: new Date().toISOString(),
+    delivery_url: 'https://releases.fadikingmd.example/apex-mobile-bundle.zip',
+    license_key_template: 'FKMD-APP-{RAND}',
+  },
+  {
+    id: 'prod_scripts',
+    title: 'PyRecon & DevOps Script Kit',
+    image_url: autoScriptImg,
+    media_type: 'image',
+    media_size: 'cover',
+    price: 24.0,
+    category_slug: 'scripts',
+    badge: 'POPULAR',
+    tags: 'Python, Automation, CLI',
+    description:
+      '45+ modular Python & Bash workflow scripts for automated recon labs, log parsing, and API testing.',
+    notice_text: 'Full source repository ZIP + CLI setup guide.',
+    purchase_mode: 'direct',
+    rating: 4.9,
+    sales_count: 98,
+    is_featured: true,
+    created_at: new Date().toISOString(),
+    delivery_url: 'https://releases.fadikingmd.example/pyrecon-script-kit.zip',
+    license_key_template: 'FKMD-PY-{RAND}',
+  },
+  {
+    id: 'prod_osint',
+    title: 'Sentinel OSINT Radar Edition',
+    image_url: osintRadarImg,
+    media_type: 'image',
+    media_size: 'cover',
+    price: 34.99,
+    category_slug: 'osint',
+    badge: 'VIP',
+    tags: 'OSINT, Threat Intel, VIP',
+    description:
+      'Multi-source open intelligence collector for domain enrichment, breach monitoring, and threat reports.',
+    notice_text: 'Requires valid VIP access key or contact Admin in Live Chat.',
+    purchase_mode: 'direct',
+    rating: 5.0,
+    sales_count: 64,
+    is_featured: true,
+    created_at: new Date().toISOString(),
+    delivery_url: 'https://releases.fadikingmd.example/sentinel-osint-vip.zip',
+    license_key_template: 'FKMD-VIP-{RAND}',
+  },
+];
+
+// -----------------------------------------------------------------------------
+// Document Mappers (Strict adherence to firebase-blueprint.json & constraints)
+// -----------------------------------------------------------------------------
+
+const clip = (val: string | undefined, max: number) => (val || '').trim().slice(0, max);
+
+export function mapUserProfile(id: string, data: Record<string, unknown>, isAdminRole = false): UserProfile {
+  return {
+    id,
+    username: String(data.username || 'Member'),
+    email: String(data.email || ''),
+    wallet_balance: Number(data.walletBalance ?? 0),
+    role: isAdminRole ? 'admin' : 'user',
+    is_banned: Boolean(data.isBanned),
+    is_muted: Boolean(data.isMuted),
+    is_chat_blocked: Boolean(data.isChatBlocked),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapCategory(id: string, data: Record<string, unknown>): Category {
+  return {
+    id,
+    name: String(data.name || ''),
+    slug: String(data.slug || id),
+    icon: String(data.icon || 'Shield'),
+    custom_icon_url: String(data.customIconUrl || ''),
+    sort_order: Number(data.sortOrder ?? 0),
+  };
+}
+
+export function mapProduct(id: string, data: Record<string, unknown>): Product {
+  return {
+    id,
+    title: String(data.title || ''),
+    image_url: String(data.mediaUrl || ''),
+    media_type: data.mediaType === 'video' ? 'video' : 'image',
+    media_size: data.mediaSize === 'contain' ? 'contain' : 'cover',
+    price: Number(data.price ?? 0),
+    category_slug: String(data.categorySlug || 'security-tools'),
+    badge: String(data.badge || 'TOOL'),
+    tags: String(data.tags || ''),
+    description: String(data.description || ''),
+    notice_text: String(data.noticeText || ''),
+    purchase_mode: data.purchaseMode === 'password' ? 'password' : 'direct',
+    rating: Number(data.rating ?? 4.8),
+    sales_count: Number(data.salesCount ?? 0),
+    is_featured: Boolean(data.isFeatured),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapBanner(id: string, data: Record<string, unknown>): Banner {
+  return {
+    id,
+    kicker: String(data.kicker || ''),
+    title: String(data.title || ''),
+    highlight: String(data.highlight || ''),
+    subtitle: String(data.subtitle || ''),
+    cta_label: String(data.ctaLabel || 'EXPLORE'),
+    cta_target: (data.ctaTarget as Banner['cta_target']) || 'catalog',
+    image_url: String(data.mediaUrl || ''),
+    media_type: data.mediaType === 'video' ? 'video' : 'image',
+    banner_height: Number(data.bannerHeight ?? 250),
+    placement: data.placement === 'secondary' ? 'secondary' : 'hero',
+    is_active: data.isActive !== false,
+    sort_order: Number(data.sortOrder ?? 0),
+  };
+}
+
+export function mapAnnouncement(id: string, data: Record<string, unknown>): Announcement {
+  return {
+    id,
+    text: String(data.text || ''),
+    link_url: String(data.linkUrl || ''),
+    is_active: data.isActive !== false,
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapChannelPost(id: string, data: Record<string, unknown>): ChannelPost {
+  return {
+    id,
+    title: String(data.title || ''),
+    content: String(data.content || ''),
+    tag: String(data.tag || 'UPDATE'),
+    link_url: String(data.linkUrl || ''),
+    link_label: String(data.linkLabel || ''),
+    is_pinned: Boolean(data.isPinned),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapChatMessage(id: string, data: Record<string, unknown>): ChatMessage {
+  return {
+    id,
+    user_id: String(data.userId || ''),
+    username: String(data.username || 'Member'),
+    is_admin: Boolean(data.isAdminMsg),
+    msg_type: (data.msgType as ChatMessage['msg_type']) || 'text',
+    message: String(data.message || ''),
+    media_url: String(data.mediaUrl || ''),
+    is_pinned: Boolean(data.isPinned),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapNotification(id: string, data: Record<string, unknown>): AppNotification {
+  return {
+    id,
+    user_id: data.userId === 'ALL' ? null : String(data.userId || ''),
+    title: String(data.title || ''),
+    body: String(data.body || ''),
+    type: (data.type as AppNotification['type']) || 'system',
+    is_read: Boolean(data.isRead),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapDepositRequest(id: string, data: Record<string, unknown>): DepositRequest {
+  return {
+    id,
+    user_id: String(data.userId || ''),
+    username: String(data.username || ''),
+    user_email: String(data.userEmail || ''),
+    amount_submitted: Number(data.amountSubmitted ?? 0),
+    amount_approved: data.amountApproved === null || data.amountApproved === undefined ? null : Number(data.amountApproved),
+    payment_method: String(data.paymentMethod || ''),
+    transaction_ref: String(data.transactionRef || ''),
+    proof_note: String(data.proofNote || ''),
+    proof_image: String(data.proofImageUrl || ''),
+    status: (data.status as DepositRequest['status']) || 'pending',
+    admin_note: String(data.adminNote || ''),
+    created_at: toIsoString(data.createdAt),
+    reviewed_at: data.reviewedAt ? toIsoString(data.reviewedAt) : null,
+  };
+}
+
+export function mapPurchaseRecord(
+  id: string,
+  data: Record<string, unknown>,
+  deliveryUrl = ''
+): PurchaseRecord {
+  return {
+    id,
+    user_id: String(data.userId || ''),
+    product_id: String(data.productId || ''),
+    product_title: String(data.productTitle || ''),
+    product_image: String(data.productImage || ''),
+    price_paid: Number(data.pricePaid ?? 0),
+    purchase_mode: data.purchaseMode === 'password' ? 'password' : 'direct',
+    delivery_url: deliveryUrl,
+    license_key: String(data.licenseKey || ''),
+    notice_text: String(data.noticeText || ''),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapStoreSettings(data: Record<string, unknown> | undefined): SiteSettings {
+  if (!data) return DEFAULT_SITE_SETTINGS;
+  return {
+    site_name: String(data.siteName || DEFAULT_SITE_SETTINGS.site_name),
+    site_tagline: String(data.siteTagline || DEFAULT_SITE_SETTINGS.site_tagline),
+    currency_symbol: String(data.currencySymbol || '$'),
+    currency_mode: (data.currencyMode as CurrencyMode) || 'BOTH',
+    usd_to_pkr_rate: String(data.usdToPkrRate || '278.5'),
+    wallpaper_url: String(data.wallpaperUrl || ''),
+    audio_url: String(data.audioUrl || ''),
+    audio_title: String(data.audioTitle || ''),
+    hero_auto_slide_seconds: Number(data.heroAutoSlideSeconds ?? 5),
+    default_dark_mode: Boolean(data.defaultDarkMode),
+    telegram_channel_url: String(data.telegramUrl || ''),
+    discord_channel_url: String(data.discordUrl || ''),
+    whatsapp_channel_url: String(data.whatsappUrl || ''),
+    deposit_instructions: String(data.depositInstructions || DEFAULT_SITE_SETTINGS.deposit_instructions),
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Auth & Admin Identity Helpers
+// -----------------------------------------------------------------------------
+
+export async function checkIsAdminUser(fbUser: FirebaseUser | null): Promise<boolean> {
+  if (!fbUser) return false;
+  if (fbUser.emailVerified && fbUser.email === BOOTSTRAPPED_ADMIN_EMAIL) {
+    return true;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'admins', fbUser.uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfile> {
+  const userPath = `users/${fbUser.uid}`;
+  const isAdminRole = await checkIsAdminUser(fbUser);
+  const userRef = doc(db, 'users', fbUser.uid);
+
+  try {
+    const snap = await getDoc(userRef);
+    if (snap.exists()) {
+      return mapUserProfile(snap.id, snap.data(), isAdminRole);
+    }
+
+    const fallbackName = (fbUser.displayName || fbUser.email?.split('@')[0] || 'Member')
+      .replace(/[^a-zA-Z0-9_.\-\s]/g, '')
+      .trim()
+      .slice(0, 40) || 'Member';
+
+    const payload = {
+      uid: fbUser.uid,
+      username: fallbackName,
+      email: clip(fbUser.email || '', 120),
+      walletBalance: 0,
+      isBanned: false,
+      isMuted: false,
+      isChatBlocked: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(userRef, payload);
+    const createdSnap = await getDoc(userRef);
+    if (createdSnap.exists()) {
+      return mapUserProfile(createdSnap.id, createdSnap.data(), isAdminRole);
+    }
+    return {
+      id: fbUser.uid,
+      username: fallbackName,
+      email: fbUser.email || '',
+      wallet_balance: 0,
+      role: isAdminRole ? 'admin' : 'user',
+      is_banned: false,
+      is_muted: false,
+      is_chat_blocked: false,
+      created_at: new Date().toISOString(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, userPath);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Idempotent One-Time Seeding (Never wipes live customer data on redeploy)
+// -----------------------------------------------------------------------------
+
+export async function initializeStarterCatalogOnce(adminUid: string): Promise<boolean> {
+  const metaRef = doc(db, 'meta', 'bootstrap');
+  try {
+    const metaSnap = await getDoc(metaRef);
+    if (metaSnap.exists()) {
+      return false;
+    }
+
+    const existingProds = await getDocs(query(collection(db, 'products'), limit(1)));
+    const batch = writeBatch(db);
+
+    if (existingProds.empty) {
+      for (const cat of STARTER_CATEGORIES) {
+        batch.set(doc(db, 'categories', cat.id), {
+          name: cat.name,
+          slug: cat.slug,
+          icon: cat.icon,
+          customIconUrl: cat.custom_icon_url || '',
+          sortOrder: cat.sort_order,
+        });
+      }
+
+      for (const prod of STARTER_PRODUCTS) {
+        batch.set(doc(db, 'products', prod.id), {
+          title: prod.title,
+          mediaUrl: prod.image_url,
+          mediaType: prod.media_type,
+          mediaSize: prod.media_size,
+          price: prod.price,
+          categorySlug: prod.category_slug,
+          badge: prod.badge,
+          tags: prod.tags,
+          description: prod.description,
+          noticeText: prod.notice_text,
+          purchaseMode: prod.purchase_mode,
+          rating: prod.rating,
+          salesCount: prod.sales_count,
+          isFeatured: prod.is_featured,
+          createdAt: serverTimestamp(),
+        });
+        batch.set(doc(db, 'product_deliverables', prod.id), {
+          productId: prod.id,
+          deliveryUrl: prod.delivery_url,
+          licenseKeyTemplate: prod.license_key_template,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      for (const ban of STARTER_BANNERS) {
+        batch.set(doc(db, 'banners', ban.id), {
+          kicker: ban.kicker,
+          title: ban.title,
+          highlight: ban.highlight,
+          subtitle: ban.subtitle,
+          ctaLabel: ban.cta_label,
+          ctaTarget: ban.cta_target,
+          mediaUrl: ban.image_url,
+          mediaType: ban.media_type,
+          bannerHeight: ban.banner_height,
+          placement: ban.placement,
+          isActive: ban.is_active,
+          sortOrder: ban.sort_order,
+        });
+      }
+
+      for (const ann of STARTER_ANNOUNCEMENTS) {
+        batch.set(doc(db, 'announcements', ann.id), {
+          text: ann.text,
+          linkUrl: ann.link_url,
+          isActive: ann.is_active,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      for (const post of STARTER_CHANNEL_POSTS) {
+        batch.set(doc(db, 'channel_posts', post.id), {
+          title: post.title,
+          content: post.content,
+          tag: post.tag,
+          linkUrl: post.link_url,
+          linkLabel: post.link_label,
+          isPinned: post.is_pinned,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      batch.set(doc(db, 'settings', 'store'), {
+        siteName: DEFAULT_SITE_SETTINGS.site_name,
+        siteTagline: DEFAULT_SITE_SETTINGS.site_tagline,
+        currencySymbol: DEFAULT_SITE_SETTINGS.currency_symbol,
+        currencyMode: DEFAULT_SITE_SETTINGS.currency_mode,
+        usdToPkrRate: DEFAULT_SITE_SETTINGS.usd_to_pkr_rate,
+        wallpaperUrl: '',
+        audioUrl: '',
+        audioTitle: '',
+        heroAutoSlideSeconds: DEFAULT_SITE_SETTINGS.hero_auto_slide_seconds,
+        defaultDarkMode: DEFAULT_SITE_SETTINGS.default_dark_mode,
+        telegramUrl: DEFAULT_SITE_SETTINGS.telegram_channel_url,
+        discordUrl: DEFAULT_SITE_SETTINGS.discord_channel_url,
+        whatsappUrl: DEFAULT_SITE_SETTINGS.whatsapp_channel_url,
+        depositInstructions: DEFAULT_SITE_SETTINGS.deposit_instructions,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(metaRef, {
+      seededBy: adminUid,
+      seededAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'meta/bootstrap');
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Content-Locked Purchase Flow (Atomic Batch)
+// -----------------------------------------------------------------------------
+
+export async function fetchDeliverableForOwnedProduct(productId: string): Promise<string> {
+  const path = `product_deliverables/${productId}`;
+  try {
+    const snap = await getDoc(doc(db, 'product_deliverables', productId));
+    if (!snap.exists()) return '';
+    return String(snap.data().deliveryUrl || '');
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function purchaseProductAtomic(params: {
+  user: UserProfile;
+  product: Product;
+  accessPassword?: string;
+}): Promise<{ purchase: PurchaseRecord; newBalance: number }> {
+  const { user, product, accessPassword } = params;
+
+  if (user.is_banned) {
+    throw new Error('Your account is currently suspended.');
+  }
+  if (user.wallet_balance < product.price) {
+    throw new Error('Insufficient wallet balance. Please top up your wallet first.');
+  }
+  if (product.purchase_mode === 'password' && !(accessPassword || '').trim()) {
+    throw new Error('Please enter the secret access key for this product.');
+  }
+
+  const purchaseId = `${user.id}_${product.id}`;
+  const purchaseRef = doc(db, 'purchases', purchaseId);
+
+  const existingSnap = await getDoc(purchaseRef).catch(() => null);
+  if (existingSnap && existingSnap.exists()) {
+    const delivUrl = await fetchDeliverableForOwnedProduct(product.id);
+    return {
+      purchase: mapPurchaseRecord(existingSnap.id, existingSnap.data(), delivUrl),
+      newBalance: user.wallet_balance,
+    };
+  }
+
+  const accessKeyHash =
+    product.purchase_mode === 'password'
+      ? await sha256Hex(`fkmd:${product.id}:${(accessPassword || '').trim()}`)
+      : '';
+
+  const randCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const licenseKey = `FKMD-${randCode}-${Date.now().toString(36).toUpperCase().slice(-4)}`;
+  const newBalance = Math.max(0, Number((user.wallet_balance - product.price).toFixed(2)));
+  const notifId = `pur_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+  const batch = writeBatch(db);
+  batch.set(purchaseRef, {
+    userId: user.id,
+    productId: product.id,
+    productTitle: clip(product.title, 120),
+    productImage: clip(product.image_url, 150000),
+    pricePaid: Number(product.price),
+    purchaseMode: product.purchase_mode,
+    accessKeyHash,
+    licenseKey: clip(licenseKey, 80),
+    noticeText: clip(product.notice_text, 400),
+    createdAt: serverTimestamp(),
+  });
+
+  batch.update(doc(db, 'users', user.id), {
+    walletBalance: newBalance,
+    lastPurchaseProductId: product.id,
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.update(doc(db, 'products', product.id), {
+    salesCount: increment(1),
+  });
+
+  batch.set(doc(db, 'notifications', notifId), {
+    userId: user.id,
+    title: 'Tool Unlocked',
+    body: clip(`Unlocked "${product.title}". Access link & license key are in My Purchases.`, 300),
+    type: 'purchase',
+    isRead: false,
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (product.purchase_mode === 'password' && msg.toLowerCase().includes('permission')) {
+      throw new Error('Incorrect secret access key or wallet verification failed.');
+    }
+    handleFirestoreError(err, OperationType.WRITE, `purchases/${purchaseId}`);
+  }
+
+  const deliveryUrl = await fetchDeliverableForOwnedProduct(product.id);
+  return {
+    purchase: {
+      id: purchaseId,
+      user_id: user.id,
+      product_id: product.id,
+      product_title: product.title,
+      product_image: product.image_url,
+      price_paid: product.price,
+      purchase_mode: product.purchase_mode,
+      delivery_url: deliveryUrl,
+      license_key: licenseKey,
+      notice_text: product.notice_text,
+      created_at: new Date().toISOString(),
+    },
+    newBalance,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Manual Wallet & Deposit Requests
+// -----------------------------------------------------------------------------
+
+export async function submitDepositRequest(params: {
+  user: UserProfile;
+  amountSubmitted: number;
+  paymentMethod: string;
+  transactionRef: string;
+  proofNote: string;
+  proofImageUrl: string;
+}): Promise<DepositRequest> {
+  const { user, amountSubmitted, paymentMethod, transactionRef, proofNote, proofImageUrl } = params;
+  const depId = `dep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const path = `deposit_requests/${depId}`;
+
+  const payload = {
+    userId: user.id,
+    username: clip(user.username, 40),
+    userEmail: clip(user.email, 120),
+    amountSubmitted: Number(amountSubmitted),
+    amountApproved: null,
+    paymentMethod: clip(paymentMethod, 60),
+    transactionRef: clip(transactionRef, 120),
+    proofNote: clip(proofNote, 400),
+    proofImageUrl: clip(proofImageUrl, 150000),
+    status: 'pending' as const,
+    adminNote: '',
+    createdAt: serverTimestamp(),
+    reviewedAt: null,
+  };
+
+  try {
+    await setDoc(doc(db, 'deposit_requests', depId), payload);
+    return {
+      id: depId,
+      user_id: user.id,
+      username: payload.username,
+      user_email: payload.userEmail,
+      amount_submitted: payload.amountSubmitted,
+      amount_approved: null,
+      payment_method: payload.paymentMethod,
+      transaction_ref: payload.transactionRef,
+      proof_note: payload.proofNote,
+      proof_image: payload.proofImageUrl,
+      status: 'pending',
+      admin_note: '',
+      created_at: new Date().toISOString(),
+      reviewed_at: null,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function approveDepositAtomic(params: {
+  deposit: DepositRequest;
+  amountApproved: number;
+  adminNote: string;
+}): Promise<void> {
+  const { deposit, amountApproved, adminNote } = params;
+  const safeCredit = Math.max(0, Number(amountApproved));
+  const depRef = doc(db, 'deposit_requests', deposit.id);
+  const userRef = doc(db, 'users', deposit.user_id);
+  const notifRef = doc(db, 'notifications', `dep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+
+  try {
+    const userSnap = await getDoc(userRef);
+    const currentBal = userSnap.exists() ? Number(userSnap.data().walletBalance ?? 0) : 0;
+    const nextBal = Number((currentBal + safeCredit).toFixed(2));
+
+    const batch = writeBatch(db);
+    batch.update(depRef, {
+      status: 'approved',
+      amountApproved: safeCredit,
+      adminNote: clip(adminNote, 300),
+      reviewedAt: serverTimestamp(),
+    });
+    batch.update(userRef, {
+      walletBalance: nextBal,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(notifRef, {
+      userId: deposit.user_id,
+      title: 'Wallet Top-Up Approved',
+      body: clip(`$${safeCredit.toFixed(2)} credited to your wallet (${deposit.payment_method}).`, 300),
+      type: 'deposit',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `deposit_requests/${deposit.id}`);
+  }
+}
+
+export async function rejectDepositRequest(depositId: string, adminNote: string, userId: string): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'deposit_requests', depositId), {
+      status: 'rejected',
+      amountApproved: null,
+      adminNote: clip(adminNote || 'Payment could not be verified.', 300),
+      reviewedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'notifications', `depr_${Date.now()}`), {
+      userId,
+      title: 'Deposit Request Rejected',
+      body: clip(adminNote || 'Your deposit proof could not be verified.', 300),
+      type: 'deposit',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `deposit_requests/${depositId}`);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Chat Operations (Rich Messaging, Delete for Me / Everyone, Pin, Moderation)
+// -----------------------------------------------------------------------------
+
+export async function sendChatMessage(params: {
+  user: UserProfile;
+  isAdminMode: boolean;
+  msgType: 'text' | 'image' | 'video' | 'audio';
+  message: string;
+  mediaUrl?: string;
+}): Promise<void> {
+  const msgId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const path = `chat_messages/${msgId}`;
+  try {
+    await setDoc(doc(db, 'chat_messages', msgId), {
+      userId: params.user.id,
+      username: clip(params.isAdminMode ? `${params.user.username}` : params.user.username, 40),
+      isAdminMsg: Boolean(params.isAdminMode),
+      msgType: params.msgType,
+      message: clip(params.message, 800),
+      mediaUrl: clip(params.mediaUrl || '', 150000),
+      isPinned: false,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function hideChatMessageForMe(userId: string, messageId: string): Promise<void> {
+  const path = `users/${userId}/hidden_messages/${messageId}`;
+  try {
+    await setDoc(doc(db, 'users', userId, 'hidden_messages', messageId), {
+      messageId,
+      hiddenAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteChatMessageForEveryone(messageId: string): Promise<void> {
+  const path = `chat_messages/${messageId}`;
+  try {
+    await deleteDoc(doc(db, 'chat_messages', messageId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function togglePinChatMessage(messageId: string, nextPinned: boolean): Promise<void> {
+  const path = `chat_messages/${messageId}`;
+  try {
+    await updateDoc(doc(db, 'chat_messages', messageId), {
+      isPinned: nextPinned,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Notifications
+// -----------------------------------------------------------------------------
+
+export async function markUserNotificationsRead(notifications: AppNotification[], uid: string): Promise<void> {
+  const unreadMine = notifications.filter((n) => !n.is_read && n.user_id === uid);
+  if (unreadMine.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    for (const n of unreadMine.slice(0, 25)) {
+      batch.update(doc(db, 'notifications', n.id), { isRead: true });
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, 'notifications');
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Admin CRUD Operations
+// -----------------------------------------------------------------------------
+
+export async function adminAdjustUserDoc(params: {
+  targetUser: UserProfile;
+  walletDelta?: number;
+  isChatBlocked?: boolean;
+  isBanned?: boolean;
+  isMuted?: boolean;
+}): Promise<void> {
+  const { targetUser, walletDelta, isChatBlocked, isBanned, isMuted } = params;
+  const path = `users/${targetUser.id}`;
+  try {
+    const updates: Record<string, unknown> = {
+      updatedAt: serverTimestamp(),
+    };
+    if (walletDelta !== undefined && Number.isFinite(walletDelta) && walletDelta !== 0) {
+      updates.walletBalance = Math.max(0, Number((targetUser.wallet_balance + walletDelta).toFixed(2)));
+    }
+    if (isChatBlocked !== undefined) updates.isChatBlocked = isChatBlocked;
+    if (isBanned !== undefined) updates.isBanned = isBanned;
+    if (isMuted !== undefined) updates.isMuted = isMuted;
+
+    await updateDoc(doc(db, 'users', targetUser.id), updates);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminSaveProduct(params: {
+  editingId: string | null;
+  title: string;
+  mediaUrl: string;
+  mediaType: MediaType;
+  mediaSize: 'cover' | 'contain';
+  price: number;
+  deliveryUrl: string;
+  licenseKeyTemplate: string;
+  categorySlug: string;
+  badge: string;
+  tags: string;
+  description: string;
+  noticeText: string;
+  purchaseMode: PurchaseMode;
+  accessPassword?: string;
+}): Promise<string> {
+  const productId = params.editingId || `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const batch = writeBatch(db);
+
+  const productData = {
+    title: clip(params.title, 120),
+    mediaUrl: clip(params.mediaUrl, 150000),
+    mediaType: params.mediaType,
+    mediaSize: params.mediaSize,
+    price: Math.max(0, Number(params.price)),
+    categorySlug: clip(params.categorySlug || 'security-tools', 60),
+    badge: clip(params.badge || 'NEW', 24),
+    tags: clip(params.tags, 140),
+    description: clip(params.description, 1000),
+    noticeText: clip(params.noticeText, 400),
+    purchaseMode: params.purchaseMode,
+    rating: 4.9,
+    isFeatured: true,
+  };
+
+  try {
+    if (params.editingId) {
+      batch.update(doc(db, 'products', productId), productData);
+      batch.set(
+        doc(db, 'product_deliverables', productId),
+        {
+          productId,
+          deliveryUrl: clip(params.deliveryUrl, 2000),
+          licenseKeyTemplate: clip(params.licenseKeyTemplate || 'FKMD-{RAND}', 80),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } else {
+      batch.set(doc(db, 'products', productId), {
+        ...productData,
+        salesCount: 0,
+        createdAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'product_deliverables', productId), {
+        productId,
+        deliveryUrl: clip(params.deliveryUrl, 2000),
+        licenseKeyTemplate: clip(params.licenseKeyTemplate || 'FKMD-{RAND}', 80),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    if (params.purchaseMode === 'password' && (params.accessPassword || '').trim()) {
+      const keyHash = await sha256Hex(`fkmd:${productId}:${params.accessPassword!.trim()}`);
+      batch.set(doc(db, 'product_keys', productId), {
+        productId,
+        keyHash,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+    return productId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `products/${productId}`);
+  }
+}
+
+export async function adminFetchProductDeliverable(productId: string): Promise<{
+  delivery_url: string;
+  license_key_template: string;
+}> {
+  try {
+    const snap = await getDoc(doc(db, 'product_deliverables', productId));
+    if (!snap.exists()) return { delivery_url: '', license_key_template: 'FKMD-{RAND}' };
+    const d = snap.data();
+    return {
+      delivery_url: String(d.deliveryUrl || ''),
+      license_key_template: String(d.licenseKeyTemplate || 'FKMD-{RAND}'),
+    };
+  } catch {
+    return { delivery_url: '', license_key_template: 'FKMD-{RAND}' };
+  }
+}
+
+export async function adminDeleteProduct(productId: string): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'products', productId));
+    batch.delete(doc(db, 'product_deliverables', productId));
+    batch.delete(doc(db, 'product_keys', productId));
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `products/${productId}`);
+  }
+}
+
+export async function adminAddChannelPost(params: {
+  title: string;
+  content: string;
+  tag: string;
+  linkUrl: string;
+  linkLabel: string;
+  isPinned: boolean;
+}): Promise<void> {
+  const id = `post_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'channel_posts', id), {
+      title: clip(params.title, 120),
+      content: clip(params.content, 1200),
+      tag: clip(params.tag || 'VIP UPDATE', 30),
+      linkUrl: clip(params.linkUrl, 2000),
+      linkLabel: clip(params.linkLabel, 40),
+      isPinned: Boolean(params.isPinned),
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'notifications', `rel_${Date.now()}`), {
+      userId: 'ALL',
+      title: clip(params.title, 100),
+      body: clip(params.content, 300),
+      type: 'release',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `channel_posts/${id}`);
+  }
+}
+
+export async function adminDeleteChannelPost(postId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'channel_posts', postId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `channel_posts/${postId}`);
+  }
+}
+
+export async function adminAddAnnouncement(text: string, linkUrl: string): Promise<void> {
+  const id = `ann_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  try {
+    await setDoc(doc(db, 'announcements', id), {
+      text: clip(text, 220),
+      linkUrl: clip(linkUrl, 2000),
+      isActive: true,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `announcements/${id}`);
+  }
+}
+
+export async function adminDeleteAnnouncement(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'announcements', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `announcements/${id}`);
+  }
+}
+
+export async function adminBroadcastNotification(title: string, body: string): Promise<void> {
+  const id = `sys_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  try {
+    await setDoc(doc(db, 'notifications', id), {
+      userId: 'ALL',
+      title: clip(title, 100),
+      body: clip(body, 300),
+      type: 'system',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `notifications/${id}`);
+  }
+}
+
+export async function adminAddBanner(params: {
+  kicker: string;
+  title: string;
+  highlight: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaTarget: 'catalog' | 'channel' | 'wallet' | 'chat';
+  placement: 'hero' | 'secondary';
+  mediaUrl: string;
+  mediaType: MediaType;
+  bannerHeight: number;
+  sortOrder: number;
+}): Promise<void> {
+  const id = `ban_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  try {
+    await setDoc(doc(db, 'banners', id), {
+      kicker: clip(params.kicker, 40),
+      title: clip(params.title, 80),
+      highlight: clip(params.highlight, 80),
+      subtitle: clip(params.subtitle, 240),
+      ctaLabel: clip(params.ctaLabel || 'EXPLORE', 30),
+      ctaTarget: params.ctaTarget,
+      mediaUrl: clip(params.mediaUrl, 150000),
+      mediaType: params.mediaType,
+      bannerHeight: Math.min(600, Math.max(140, Number(params.bannerHeight) || 250)),
+      placement: params.placement,
+      isActive: true,
+      sortOrder: Number(params.sortOrder || 0),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `banners/${id}`);
+  }
+}
+
+export async function adminUpdateBannerHeight(banner: Banner, bannerHeight: number): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'banners', banner.id), {
+      bannerHeight: Math.min(600, Math.max(140, Number(bannerHeight) || 250)),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `banners/${banner.id}`);
+  }
+}
+
+export async function adminDeleteBanner(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'banners', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `banners/${id}`);
+  }
+}
+
+export async function adminAddCategory(params: {
+  name: string;
+  icon: string;
+  customIconUrl: string;
+  sortOrder: number;
+}): Promise<void> {
+  const slug =
+    params.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 50) || `cat-${Date.now()}`;
+  const id = `cat_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  try {
+    await setDoc(doc(db, 'categories', id), {
+      name: clip(params.name, 40),
+      slug,
+      icon: clip(params.icon || 'Shield', 30),
+      customIconUrl: clip(params.customIconUrl, 150000),
+      sortOrder: Number(params.sortOrder || 10),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `categories/${id}`);
+  }
+}
+
+export async function adminUpdateCategoryIcon(categoryId: string, customIconUrl: string): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'categories', categoryId), {
+      customIconUrl: clip(customIconUrl, 150000),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `categories/${categoryId}`);
+  }
+}
+
+export async function adminDeleteCategory(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'categories', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `categories/${id}`);
+  }
+}
+
+export async function adminSaveStoreSettings(settings: SiteSettings): Promise<void> {
+  try {
+    await setDoc(doc(db, 'settings', 'store'), {
+      siteName: clip(settings.site_name || 'FADI KING MD', 40),
+      siteTagline: clip(settings.site_tagline || 'VIP TOOLKIT. UNLOCKED.', 60),
+      currencySymbol: clip(settings.currency_symbol || '$', 6),
+      currencyMode: settings.currency_mode || 'BOTH',
+      usdToPkrRate: clip(settings.usd_to_pkr_rate || '278.5', 16),
+      wallpaperUrl: clip(settings.wallpaper_url, 150000),
+      audioUrl: clip(settings.audio_url, 150000),
+      audioTitle: clip(settings.audio_title, 80),
+      heroAutoSlideSeconds: Math.min(60, Math.max(2, Number(settings.hero_auto_slide_seconds) || 5)),
+      defaultDarkMode: Boolean(settings.default_dark_mode),
+      telegramUrl: clip(settings.telegram_channel_url, 300),
+      discordUrl: clip(settings.discord_channel_url, 300),
+      whatsappUrl: clip(settings.whatsapp_channel_url, 300),
+      depositInstructions: clip(settings.deposit_instructions, 600),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'settings/store');
+  }
+}
+
+export async function adminGrantRole(uid: string, email: string): Promise<void> {
+  try {
+    await setDoc(doc(db, 'admins', uid), {
+      uid,
+      email: clip(email, 120),
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `admins/${uid}`);
+  }
+}
+
+export async function adminRevokeRole(uid: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'admins', uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `admins/${uid}`);
+  }
+}
+
+export async function adminFetchStatsAndAllPurchases(): Promise<{
+  totalPurchases: number;
+  totalRevenue: number;
+}> {
+  try {
+    const snap = await getDocs(query(collection(db, 'purchases'), limit(500)));
+    let revenue = 0;
+    snap.forEach((d) => {
+      revenue += Number(d.data().pricePaid ?? 0);
+    });
+    return {
+      totalPurchases: snap.size,
+      totalRevenue: Number(revenue.toFixed(2)),
+    };
+  } catch {
+    return { totalPurchases: 0, totalRevenue: 0 };
+  }
+}
+
+export async function adminFetchAllUsers(): Promise<UserProfile[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'users'), limit(200)));
+    return snap.docs.map((d) => mapUserProfile(d.id, d.data()));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'users');
+  }
+}
+
+export async function adminFetchAllDeposits(): Promise<DepositRequest[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'deposit_requests'), orderBy('createdAt', 'desc'), limit(150)));
+    return snap.docs.map((d) => mapDepositRequest(d.id, d.data()));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'deposit_requests');
+  }
+}
+
+export function sortByCreatedDesc<T extends { created_at: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+}
+
+export function checkHasPasswordKey(productId: string): Promise<boolean> {
+  return getDoc(doc(db, 'product_keys', productId))
+    .then((s) => s.exists())
+    .catch(() => false);
+}
+
+export function isValidWhereId(id: string | undefined | null): id is string {
+  return Boolean(id && /^[a-zA-Z0-9_-]{1,128}$/.test(id));
+}
