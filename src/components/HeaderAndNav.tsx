@@ -1,0 +1,540 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Menu,
+  Bell,
+  ShoppingBag,
+  Zap,
+  Wallet,
+  Home,
+  Radio,
+  MessageSquare,
+  User,
+  X,
+  ChevronRight,
+  LogIn,
+  LogOut,
+  PackageCheck,
+  Volume2,
+  Pause,
+  Play,
+} from 'lucide-react';
+import type {
+  Announcement,
+  AppNotification,
+  SiteSettings,
+  UserProfile,
+} from '../types';
+import { formatPriceDisplay, formatTimeAgo } from '../lib/api';
+
+export type ActiveTab =
+  | 'home'
+  | 'catalog'
+  | 'channel'
+  | 'chat'
+  | 'wallet'
+  | 'purchases'
+  | 'account'
+  | 'admin';
+
+interface HeaderAndNavProps {
+  settings: SiteSettings;
+  announcements: Announcement[];
+  notifications: AppNotification[];
+  user: UserProfile | null;
+  purchasesCount: number;
+  activeTab: ActiveTab;
+  onSelectTab: (tab: ActiveTab) => void;
+  onOpenHiddenAdmin: () => void;
+  onOpenAuth: () => void;
+  onLogout: () => void;
+  onMarkNotificationsRead: () => void;
+}
+
+export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
+  settings,
+  announcements,
+  notifications,
+  user,
+  purchasesCount,
+  activeTab,
+  onSelectTab,
+  onOpenHiddenAdmin,
+  onOpenAuth,
+  onLogout,
+  onMarkNotificationsRead,
+}) => {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    setAudioPlaying(false);
+    el.pause();
+    el.load();
+  }, [settings.audio_url]);
+
+  const toggleAudio = () => {
+    const el = audioRef.current;
+    if (!el || !settings.audio_url) return;
+    if (audioPlaying) {
+      el.pause();
+      setAudioPlaying(false);
+    } else {
+      el.play().then(() => setAudioPlaying(true)).catch(() => {});
+    }
+  };
+
+  const handleToggleNotif = () => {
+    const next = !notifOpen;
+    setNotifOpen(next);
+    if (next && unreadCount > 0 && user) {
+      onMarkNotificationsRead();
+    }
+  };
+
+  const navItems: { id: ActiveTab; label: string }[] = [
+    { id: 'home', label: 'Store' },
+    { id: 'catalog', label: 'Catalog' },
+    { id: 'channel', label: 'Channel' },
+    { id: 'chat', label: 'Live Chat' },
+    { id: 'wallet', label: 'Wallet' },
+  ];
+
+  const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, settings) : null;
+
+  return (
+    <>
+      {settings.audio_url && (
+        <audio ref={audioRef} src={settings.audio_url} loop preload="metadata" />
+      )}
+
+      {/* Top Scrolling Announcement Bar */}
+      {announcements.length > 0 && (
+        <div className="bg-[#0B1324] text-white h-8 overflow-hidden flex items-center border-b border-slate-800/80 text-xs">
+          <div className="animate-marquee flex items-center gap-12 whitespace-nowrap px-4">
+            {[...announcements, ...announcements].map((ann, idx) => (
+              <span key={`${ann.id}-${idx}`} className="inline-flex items-center gap-2 text-slate-200 font-medium">
+                <Zap className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                {ann.link_url ? (
+                  <a
+                    href={ann.link_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-blue-300 underline underline-offset-2"
+                  >
+                    {ann.text}
+                  </a>
+                ) : (
+                  <span>{ann.text}</span>
+                )}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sticky Top Header */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+          {/* Left: Hamburger + Desktop Brand (Brand name triggers Hidden Admin Panel) */}
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenHiddenAdmin}
+              className="hidden md:flex flex-col items-start text-left shrink-0 cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5 font-display font-extrabold text-lg tracking-tight text-slate-900 whitespace-nowrap">
+                <Zap className="w-5 h-5 text-blue-600 fill-blue-600" />
+                {settings.site_name || 'VAULTHUB'}
+              </span>
+              <span className="text-[10px] font-semibold tracking-[0.16em] text-blue-600 uppercase whitespace-nowrap">
+                {settings.site_tagline || 'TOOLKIT. UNLOCKED.'}
+              </span>
+            </button>
+          </div>
+
+          {/* Center: Mobile Brand Logo (Clicking brand name opens Hidden Admin Panel) */}
+          <button
+            type="button"
+            onClick={onOpenHiddenAdmin}
+            className="md:hidden flex flex-col items-center justify-center text-center shrink-0 cursor-pointer"
+          >
+            <span className="flex items-center gap-1 font-display font-extrabold text-lg tracking-tight text-slate-900 whitespace-nowrap">
+              <Zap className="w-5 h-5 text-blue-600 fill-blue-600" />
+              {settings.site_name || 'VAULTHUB'}
+            </span>
+            <span className="text-[9px] font-bold tracking-[0.18em] text-blue-600 uppercase whitespace-nowrap">
+              {settings.site_tagline || 'TOOLKIT. UNLOCKED.'}
+            </span>
+          </button>
+
+          {/* Desktop Inline Nav (No visible Admin link) */}
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectTab(item.id)}
+                className={`whitespace-nowrap shrink-0 py-1.5 transition-colors border-b-2 ${
+                  activeTab === item.id
+                    ? 'text-blue-600 border-blue-600 font-semibold'
+                    : 'border-transparent hover:text-slate-900'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          {/* Right: Audio Player, Wallet Balance, Notification Bell, Purchases */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 relative">
+            {settings.audio_url && (
+              <button
+                type="button"
+                onClick={toggleAudio}
+                title={settings.audio_title || 'Background Audio'}
+                aria-label="Toggle store audio"
+                className={`min-h-[40px] px-2.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                  audioPlaying
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <Volume2 className="w-3.5 h-3.5 hidden sm:inline" />
+              </button>
+            )}
+
+            {user && walletDisplay ? (
+              <button
+                type="button"
+                onClick={() => onSelectTab('wallet')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono text-xs font-semibold tabular-nums transition-colors min-h-[38px]"
+                title={walletDisplay.secondary ? `${walletDisplay.primary} (${walletDisplay.secondary})` : 'Wallet Balance'}
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                {walletDisplay.primary}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors min-h-[38px]"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                Sign In
+              </button>
+            )}
+
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={handleToggleNotif}
+                aria-label="Notifications"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors relative"
+              >
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-2 right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setNotifOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                      <span className="font-display font-bold text-sm text-slate-900">
+                        Alert Center
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-slate-400 hover:text-slate-700 p-1"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                      {notifications.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-slate-500">
+                          No notifications yet.
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            className={`px-4 py-3 text-left ${
+                              n.is_read ? 'bg-white' : 'bg-blue-50/40'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-xs text-slate-900">
+                                {n.title}
+                              </span>
+                              <span className="text-[11px] text-slate-400 shrink-0">
+                                {formatTimeAgo(n.created_at)}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                              {n.body}
+                            </p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Purchases / Bag Button */}
+            <button
+              type="button"
+              onClick={() => onSelectTab('purchases')}
+              aria-label="My Purchases"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors relative"
+            >
+              <ShoppingBag className="w-5 h-5" />
+              {purchasesCount > 0 && (
+                <span className="absolute top-2 right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {purchasesCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Slide-out Navigation Drawer (No visible Admin button — clicking Brand Name opens Admin) */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <aside className="relative w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  onOpenHiddenAdmin();
+                }}
+                className="flex items-center gap-2 text-left"
+              >
+                <Zap className="w-5 h-5 text-blue-600 fill-blue-600" />
+                <span className="font-display font-extrabold text-lg text-slate-900">
+                  {settings.site_name || 'VAULTHUB'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {settings.audio_url && (
+              <div className="px-4 py-3 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
+                    Store Audio
+                  </span>
+                  <span className="text-xs font-semibold text-slate-800 truncate block">
+                    {settings.audio_title || 'Background Track'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleAudio}
+                  className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1 shrink-0"
+                >
+                  {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  {audioPlaying ? 'Pause' : 'Play'}
+                </button>
+              </div>
+            )}
+
+            <div className="p-4 bg-slate-50 border-b border-slate-100">
+              {user && walletDisplay ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-900 truncate max-w-[140px]">
+                      {user.email}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-blue-600 tabular-nums">
+                      {walletDisplay.primary}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectTab('wallet');
+                        setDrawerOpen(false);
+                      }}
+                      className="flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+                    >
+                      Add Funds
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onLogout();
+                        setDrawerOpen(false);
+                      }}
+                      className="py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Out
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenAuth();
+                    setDrawerOpen(false);
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 flex items-center justify-center gap-2"
+                >
+                  <LogIn className="w-4 h-4" />
+                  Continue with Email
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-1">
+              {[
+                { id: 'home' as ActiveTab, label: 'Storefront Home', icon: Home },
+                { id: 'catalog' as ActiveTab, label: 'All Tools & Apps', icon: ShoppingBag },
+                { id: 'channel' as ActiveTab, label: 'Official Channel & Updates', icon: Radio },
+                { id: 'chat' as ActiveTab, label: 'Live Community Chat', icon: MessageSquare },
+                { id: 'wallet' as ActiveTab, label: 'Wallet & Top-Up', icon: Wallet },
+                { id: 'purchases' as ActiveTab, label: 'My Purchases Vault', icon: PackageCheck },
+                { id: 'account' as ActiveTab, label: 'Account Settings', icon: User },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectTab(item.id);
+                      setDrawerOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-blue-50 text-blue-700 font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="w-4 h-4" />
+                      {item.label}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Mobile Fixed Bottom Navigation Bar */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-5 items-center h-16 px-1">
+          <button
+            type="button"
+            onClick={() => onSelectTab('home')}
+            className={`flex flex-col items-center justify-center min-h-[44px] ${
+              activeTab === 'home' ? 'text-blue-600' : 'text-slate-500'
+            }`}
+          >
+            <Home className={`w-5 h-5 ${activeTab === 'home' ? 'fill-blue-600/15' : ''}`} />
+            <span className="text-[10px] font-semibold mt-0.5">Home</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectTab('channel')}
+            className={`flex flex-col items-center justify-center min-h-[44px] ${
+              activeTab === 'channel' ? 'text-blue-600' : 'text-slate-500'
+            }`}
+          >
+            <Radio className="w-5 h-5" />
+            <span className="text-[10px] font-semibold mt-0.5">Channel</span>
+          </button>
+
+          <div className="flex flex-col items-center justify-center -mt-4">
+            <button
+              type="button"
+              onClick={() => onSelectTab('catalog')}
+              aria-label="Browse Shop"
+              className="w-13 h-13 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/30 flex flex-col items-center justify-center border-4 border-white active:scale-95 transition-transform"
+            >
+              <ShoppingBag className="w-5 h-5" />
+            </button>
+            <span
+              className={`text-[10px] font-semibold mt-0.5 ${
+                activeTab === 'catalog' ? 'text-blue-600' : 'text-slate-600'
+              }`}
+            >
+              Shop
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onSelectTab('chat')}
+            className={`flex flex-col items-center justify-center min-h-[44px] ${
+              activeTab === 'chat' ? 'text-blue-600' : 'text-slate-500'
+            }`}
+          >
+            <MessageSquare className="w-5 h-5" />
+            <span className="text-[10px] font-semibold mt-0.5">Chat</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectTab('account')}
+            className={`flex flex-col items-center justify-center min-h-[44px] ${
+              activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
+                ? 'text-blue-600'
+                : 'text-slate-500'
+            }`}
+          >
+            <User className="w-5 h-5" />
+            <span className="text-[10px] font-semibold mt-0.5">Account</span>
+          </button>
+        </div>
+      </nav>
+    </>
+  );
+};

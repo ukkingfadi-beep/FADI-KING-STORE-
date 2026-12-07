@@ -1,0 +1,6 @@
+{
+  "name": "VaultHub — Digital Toolkit & Pro Apps Store",
+  "description": "Mobile-first digital toolkit, premium apps, and security utilities storefront with manual wallet, live chat room, official channel, and full-control admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1558 @@
+import 'dotenv/config';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
+import { WebSocketServer, WebSocket } from 'ws';
+import { db, UPLOADS_DIR, seedInitialData, generateId, generateLicenseKey } from './server/db.ts';
+import {
+  hashPassword,
+  verifyPassword,
+  verifyConstantTimeString,
+  signAuthToken,
+  verifyAuthToken,
+  isSafeUrl,
+  sanitizeText,
+} from './server/auth.ts';
+import type { AuthTokenPayload } from './server/auth.ts';
+
+seedInitialData();
+
+const app = express();
+app.use(express.json({ limit: '35mb' }));
+
+interface AuthenticatedRequest extends Request {
+  auth?: AuthTokenPayload;
+}
+
+function parseBearerToken(req: Request): AuthTokenPayload | null {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) return null;
+  return verifyAuthToken(header.slice(7).trim());
+}
+
+function attachOptionalAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction): void {
+  const token = parseBearerToken(req);
+  if (token) req.auth = token;
+  next();
+}
+
+function requireUserAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const token = parseBearerToken(req);
+  if (!token || token.role !== 'user') {
+    res.status(401).json({ error: 'Please sign in with your email first.' });
+    return;
+  }
+  const userRow = db
+    .prepare('SELECT id, username, is_banned FROM users WHERE id = ?')
+    .get(token.sub) as { id: string; username: string; is_banned: number } | undefined;
+  if (!userRow) {
+    res.status(401).json({ error: 'Account session expired. Please sign in again.' });
+    return;
+  }
+  if (userRow.is_banned) {
+    res.status(403).json({ error: 'Your account has been suspended by an administrator.' });
+    return;
+  }
+  req.auth = token;
+  next();
+}
+
+function requireAdminAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const token = parseBearerToken(req);
+  if (!token || token.role !== 'admin') {
+    res.status(403).json({ error: 'Admin authorization required.' });
+    return;
+  }
+  req.auth = token;
+  next();
+}
+
+function getSiteSettings(): Record<string, string> {
+  const rows = db.prepare('SELECT key, value FROM site_settings').all() as { key: string; value: string }[];
+  const out: Record<string, string> = {};
+  for (const r of rows) {
+    if (r.key === 'admin_password_hash') continue;
+    out[r.key] = r.value;
+  }
+  return out;
+}
+
+function getPublicProducts() {
+  const rows = db
+    .prepare(
+      `SELECT id, title, image_url, media_type, media_size, price, category_slug, badge, tags,
+              description, notice_text, purchase_mode, rating, sales_count, is_featured, created_at
+       FROM products
+       ORDER BY is_featured DESC, created_at DESC`
+    )
+    .all() as Record<string, unknown>[];
+  return rows.map((r) => ({
+    ...r,
+    is_featured: Boolean(r.is_featured),
+  }));
+}
+
+function getAdminProducts() {
+  const rows = db
+    .prepare(
+      `SELECT id, title, image_url, media_type, media_size, price, delivery_url, license_key_template,
+              category_slug, badge, tags, description, notice_text, purchase_mode,
+              rating, sales_count, is_featured, created_at
+       FROM products
+       ORDER BY created_at DESC`
+    )
+    .all() as Record<string, unknown>[];
+  return rows.map((r) => ({
+    ...r,
+    is_featured: Boolean(r.is_featured),
+  }));
+}
+
+function formatUserRow(row: Record<string, unknown> | undefined) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    username: row.username,
+    email: row.email,
+    wallet_balance: Number(row.wallet_balance || 0),
+    role: row.role,
+    is_banned: Boolean(row.is_banned),
+    is_muted: Boolean(row.is_muted),
+    is_chat_blocked: Boolean(row.is_chat_blocked),
+    created_at: row.created_at,
+  };
+}
+
+// ============================================================================
+// Safe Media Upload & Static Upload Serving (Images, Videos, Audio, Wallpapers)
+// ============================================================================
+const ALLOWED_MIME_EXT: Record<string, string> = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+  'audio/mpeg': '.mp3',
+  'audio/mp3': '.mp3',
+  'audio/wav': '.wav',
+  'audio/ogg': '.ogg',
+  'audio/webm': '.weba',
+  'audio/mp4': '.m4a',
+  'audio/aac': '.aac',
+};
+
+app.post('/api/upload', attachOptionalAuth, (req: AuthenticatedRequest, res) => {
+  if (!req.auth) {
+    res.status(401).json({ error: 'Sign in required to upload media.' });
+    return;
+  }
+
+  const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
+  const match = dataUrl.match(/^data:([a-zA-Z0-9.+/-]+)(?:;[^;,]+)*;base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) {
+    res.status(400).json({ error: 'Invalid media payload.' });
+    return;
+  }
+
+  const mime = match[1].toLowerCase();
+  const ext = ALLOWED_MIME_EXT[mime];
+  if (!ext) {
+    res.status(400).json({ error: `Unsupported media format (${mime}).` });
+    return;
+  }
+
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length === 0 || buffer.length > 25 * 1024 * 1024) {
+    res.status(400).json({ error: 'Media file must be under 25 MB.' });
+    return;
+  }
+
+  const filename = `${crypto.randomBytes(12).toString('hex')}${ext}`;
+  const targetPath = path.resolve(UPLOADS_DIR, filename);
+  if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+    res.status(400).json({ error: 'Invalid target path.' });
+    return;
+  }
+
+  fs.writeFileSync(targetPath, buffer);
+  const kind = mime.startsWith('video/')
+    ? 'video'
+    : mime.startsWith('audio/')
+    ? 'audio'
+    : 'image';
+
+  res.status(201).json({
+    url: `/uploads/${filename}`,
+    kind,
+  });
+});
+
+app.get('/uploads/:filename', (req, res) => {
+  const rawName = sanitizeText(req.params.filename, 120);
+  if (!/^[a-zA-Z0-9._-]+$/.test(rawName)) {
+    res.status(400).end();
+    return;
+  }
+  const resolved = path.resolve(UPLOADS_DIR, rawName);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
+    res.status(404).end();
+    return;
+  }
+  res.sendFile(resolved);
+});
+
+// ============================================================================
+// WebSocket Setup for Real-Time Chat, Wallet, User Blocking & Notifications
+// ============================================================================
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws' });
+
+interface ClientMeta {
+  ws: WebSocket;
+  userId?: string;
+  role?: 'user' | 'admin';
+}
+
+const clients = new Set<ClientMeta>();
+
+function broadcastAll(event: string, payload: unknown): void {
+  const msg = JSON.stringify({ event, payload });
+  for (const client of clients) {
+    if (client.ws.readyState === WebSocket.OPEN) {
+      client.ws.send(msg);
+    }
+  }
+}
+
+function broadcastToUser(userId: string, event: string, payload: unknown): void {
+  const msg = JSON.stringify({ event, payload });
+  for (const client of clients) {
+    if (client.ws.readyState === WebSocket.OPEN && client.userId === userId) {
+      client.ws.send(msg);
+    }
+  }
+}
+
+function broadcastPresence(): void {
+  broadcastAll('presence:count', { count: clients.size });
+}
+
+wss.on('connection', (ws) => {
+  const meta: ClientMeta = { ws };
+  clients.add(meta);
+  broadcastPresence();
+
+  ws.on('message', (raw) => {
+    try {
+      const data = JSON.parse(raw.toString()) as { type?: string; token?: string };
+      if (data.type === 'auth' && typeof data.token === 'string') {
+        const verified = verifyAuthToken(data.token);
+        if (verified) {
+          meta.userId = verified.sub;
+          meta.role = verified.role;
+        }
+      }
+    } catch {
+      // Ignore malformed WS payloads
+    }
+  });
+
+  ws.on('close', () => {
+    clients.delete(meta);
+    broadcastPresence();
+  });
+});
+
+// ============================================================================
+// Public Storefront & One-Tap / Direct Email Auth Routes
+// ============================================================================
+app.get('/api/bootstrap', attachOptionalAuth, (req: AuthenticatedRequest, res) => {
+  const categories = db.prepare('SELECT * FROM categories ORDER BY sort_order ASC').all();
+  const products = getPublicProducts();
+  const announcements = db
+    .prepare('SELECT * FROM announcements WHERE is_active = 1 ORDER BY created_at DESC')
+    .all()
+    .map((a: Record<string, unknown>) => ({ ...a, is_active: Boolean(a.is_active) }));
+  const banners = db
+    .prepare('SELECT * FROM banners WHERE is_active = 1 ORDER BY sort_order ASC')
+    .all()
+    .map((b: Record<string, unknown>) => ({ ...b, is_active: Boolean(b.is_active) }));
+  const channelPosts = db
+    .prepare('SELECT * FROM channel_posts ORDER BY is_pinned DESC, created_at DESC')
+    .all()
+    .map((p: Record<string, unknown>) => ({ ...p, is_pinned: Boolean(p.is_pinned) }));
+
+  let user: ReturnType<typeof formatUserRow> = null;
+  let purchases: unknown[] = [];
+  let depositRequests: unknown[] = [];
+  let notifications: unknown[] = [];
+
+  if (req.auth?.role === 'user') {
+    const userRow = db
+      .prepare(
+        'SELECT id, username, email, wallet_balance, role, is_banned, is_muted, is_chat_blocked, created_at FROM users WHERE id = ?'
+      )
+      .get(req.auth.sub) as Record<string, unknown> | undefined;
+    if (userRow && !userRow.is_banned) {
+      user = formatUserRow(userRow);
+      purchases = db
+        .prepare('SELECT * FROM purchases WHERE user_id = ? ORDER BY created_at DESC')
+        .all(req.auth.sub);
+      depositRequests = db
+        .prepare('SELECT * FROM deposit_requests WHERE user_id = ? ORDER BY created_at DESC')
+        .all(req.auth.sub);
+      notifications = db
+        .prepare(
+          'SELECT * FROM notifications WHERE user_id = ? OR user_id IS NULL ORDER BY created_at DESC LIMIT 40'
+        )
+        .all(req.auth.sub)
+        .map((n: Record<string, unknown>) => ({ ...n, is_read: Boolean(n.is_read) }));
+    }
+  } else {
+    notifications = db
+      .prepare('SELECT * FROM notifications WHERE user_id IS NULL ORDER BY created_at DESC LIMIT 20')
+      .all()
+      .map((n: Record<string, unknown>) => ({ ...n, is_read: Boolean(n.is_read) }));
+  }
+
+  res.json({
+    settings: getSiteSettings(),
+    categories,
+    products,
+    announcements,
+    banners,
+    channelPosts,
+    user,
+    purchases,
+    depositRequests,
+    notifications,
+    onlineClients: clients.size,
+  });
+});
+
+// Direct One-Tap Email Onboarding (Sign Up or Login seamlessly with device email)
+app.post('/api/auth/email', (req, res) => {
+  const email = sanitizeText(req.body?.email, 120).toLowerCase();
+  const displayName = sanitizeText(req.body?.display_name, 32);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    res.status(400).json({ error: 'Please enter a valid email address.' });
+    return;
+  }
+
+  const existing = db
+    .prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)')
+    .get(email) as Record<string, unknown> | undefined;
+
+  if (existing) {
+    if (existing.is_banned) {
+      res.status(403).json({ error: 'This account has been suspended by an administrator.' });
+      return;
+    }
+    const token = signAuthToken({
+      sub: String(existing.id),
+      username: String(existing.username),
+      role: 'user',
+    });
+    res.json({ token, user: formatUserRow(existing), isNew: false });
+    return;
+  }
+
+  // Create new account automatically for this device email
+  const baseName = (displayName || email.split('@')[0] || 'member')
+    .replace(/[^a-zA-Z0-9_.-]/g, '')
+    .slice(0, 22) || 'member';
+  let username = baseName;
+  let suffix = 1;
+  while (db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').get(username)) {
+    username = `${baseName}${suffix++}`;
+  }
+
+  const id = generateId('usr');
+  const now = new Date().toISOString();
+  const internalHash = hashPassword(crypto.randomBytes(24).toString('hex'));
+
+  db.prepare(
+    `INSERT INTO users (id, username, email, password_hash, wallet_balance, role, is_banned, is_muted, is_chat_blocked, created_at)
+     VALUES (?, ?, ?, ?, 0, 'user', 0, 0, 0, ?)`
+  ).run(id, username, email, internalHash, now);
+
+  db.prepare(
+    'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+  ).run(
+    generateId('ntf'),
+    id,
+    'Welcome to VaultHub',
+    'Signed in with your email. Visit Wallet to submit an EasyPaisa, JazzCash, or USDT deposit request.',
+    'system',
+    now
+  );
+
+  const token = signAuthToken({ sub: id, username, role: 'user' });
+  const user = formatUserRow(
+    db
+      .prepare(
+        'SELECT id, username, email, wallet_balance, role, is_banned, is_muted, is_chat_blocked, created_at FROM users WHERE id = ?'
+      )
+      .get(id) as Record<string, unknown>
+  );
+
+  broadcastAll('store:updated', { reason: 'user_registered' });
+  res.status(201).json({ token, user, isNew: true });
+});
+
+app.post('/api/notifications/read', requireUserAuth, (req: AuthenticatedRequest, res) => {
+  db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').run(req.auth!.sub);
+  res.json({ ok: true });
+});
+
+// ============================================================================
+// Wallet Deposit Requests & Content-Locked Purchasing
+// ============================================================================
+app.post('/api/deposits', requireUserAuth, (req: AuthenticatedRequest, res) => {
+  const amount = Number(req.body?.amount_submitted);
+  const paymentMethod = sanitizeText(req.body?.payment_method, 60);
+  const transactionRef = sanitizeText(req.body?.transaction_ref, 120);
+  const proofNote = sanitizeText(req.body?.proof_note, 400);
+  const proofImage = typeof req.body?.proof_image === 'string' ? req.body.proof_image.trim() : '';
+
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) {
+    res.status(400).json({ error: 'Please enter a valid deposit amount.' });
+    return;
+  }
+  if (!paymentMethod || !transactionRef) {
+    res.status(400).json({ error: 'Payment method and Transaction ID / reference are required.' });
+    return;
+  }
+  if (proofImage && !isSafeUrl(proofImage, true)) {
+    res.status(400).json({ error: 'Invalid proof image format.' });
+    return;
+  }
+
+  const id = generateId('dep');
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `INSERT INTO deposit_requests (
+      id, user_id, username, amount_submitted, payment_method, transaction_ref,
+      proof_note, proof_image, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
+  ).run(
+    id,
+    req.auth!.sub,
+    req.auth!.username,
+    Math.round(amount * 100) / 100,
+    paymentMethod,
+    transactionRef,
+    proofNote,
+    proofImage,
+    now
+  );
+
+  const created = db.prepare('SELECT * FROM deposit_requests WHERE id = ?').get(id);
+  broadcastAll('admin:deposit_new', created);
+  res.status(201).json({ deposit: created });
+});
+
+app.post('/api/products/:id/buy', requireUserAuth, (req: AuthenticatedRequest, res) => {
+  const productId = sanitizeText(req.params.id, 64);
+  const accessPassword = typeof req.body?.access_password === 'string' ? req.body.access_password : '';
+
+  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(productId) as
+    | Record<string, unknown>
+    | undefined;
+  if (!product) {
+    res.status(404).json({ error: 'Product not found.' });
+    return;
+  }
+
+  if (product.purchase_mode === 'password') {
+    const storedHash = product.access_password_hash ? String(product.access_password_hash) : '';
+    if (!storedHash || !accessPassword || !verifyPassword(accessPassword, storedHash)) {
+      res.status(403).json({
+        error: 'Valid secret access key / password is required to unlock this product.',
+        requiresPassword: true,
+      });
+      return;
+    }
+  }
+
+  const price = Math.round(Number(product.price) * 100) / 100;
+  const userId = req.auth!.sub;
+
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    const userRow = db
+      .prepare('SELECT wallet_balance, is_banned FROM users WHERE id = ?')
+      .get(userId) as { wallet_balance: number; is_banned: number } | undefined;
+
+    if (!userRow || userRow.is_banned) {
+      db.exec('ROLLBACK');
+      res.status(403).json({ error: 'Account unavailable.' });
+      return;
+    }
+
+    if (Number(userRow.wallet_balance) < price) {
+      db.exec('ROLLBACK');
+      res.status(400).json({
+        error: `Insufficient wallet balance. Required: $${price.toFixed(2)}, Available: $${Number(userRow.wallet_balance).toFixed(2)}.`,
+        insufficientBalance: true,
+      });
+      return;
+    }
+
+    const updateResult = db
+      .prepare(
+        'UPDATE users SET wallet_balance = ROUND(wallet_balance - ?, 2) WHERE id = ? AND wallet_balance >= ?'
+      )
+      .run(price, userId, price);
+
+    if (updateResult.changes === 0) {
+      db.exec('ROLLBACK');
+      res.status(400).json({ error: 'Insufficient wallet balance.' });
+      return;
+    }
+
+    db.prepare('UPDATE products SET sales_count = sales_count + 1 WHERE id = ?').run(productId);
+
+    const purchaseId = generateId('pur');
+    const now = new Date().toISOString();
+    const licenseKey = generateLicenseKey(String(product.license_key_template || ''));
+
+    db.prepare(
+      `INSERT INTO purchases (
+        id, user_id, product_id, product_title, product_image, price_paid,
+        purchase_mode, delivery_url, license_key, notice_text, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      purchaseId,
+      userId,
+      productId,
+      String(product.title),
+      String(product.image_url),
+      price,
+      String(product.purchase_mode),
+      String(product.delivery_url),
+      licenseKey,
+      String(product.notice_text || ''),
+      now
+    );
+
+    const notifId = generateId('ntf');
+    const notifTitle = `Unlocked: ${String(product.title)}`;
+    const notifBody = `Your download link and license key (${licenseKey}) are ready in My Purchases.`;
+    db.prepare(
+      'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+    ).run(notifId, userId, notifTitle, notifBody, 'purchase', now);
+
+    db.exec('COMMIT');
+
+    const updatedUser = db
+      .prepare('SELECT wallet_balance FROM users WHERE id = ?')
+      .get(userId) as { wallet_balance: number };
+    const purchase = db.prepare('SELECT * FROM purchases WHERE id = ?').get(purchaseId);
+    const notif = db.prepare('SELECT * FROM notifications WHERE id = ?').get(notifId);
+
+    broadcastToUser(userId, 'wallet:updated', { wallet_balance: updatedUser.wallet_balance });
+    broadcastToUser(userId, 'notification:new', { ...notif, is_read: false });
+    broadcastAll('store:updated', { reason: 'product_purchased' });
+
+    res.status(201).json({
+      purchase,
+      wallet_balance: updatedUser.wallet_balance,
+    });
+  } catch {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore
+    }
+    res.status(500).json({ error: 'Purchase could not be completed. Please try again.' });
+  }
+});
+
+// ============================================================================
+// Live Community Chat Room (Rich Media, Delete For Me / Everyone, Email Block)
+// ============================================================================
+app.get('/api/chat/messages', attachOptionalAuth, (req: AuthenticatedRequest, res) => {
+  const viewerId = req.auth?.sub || '';
+  const isAdminViewer = req.auth?.role === 'admin';
+
+  if (req.auth?.role === 'user') {
+    const userCheck = db
+      .prepare('SELECT is_banned, is_chat_blocked FROM users WHERE id = ?')
+      .get(req.auth.sub) as { is_banned: number; is_chat_blocked: number } | undefined;
+    if (userCheck?.is_banned || userCheck?.is_chat_blocked) {
+      res.status(403).json({
+        error: 'Your email has been blocked from accessing the chat room.',
+        chatBlocked: true,
+      });
+      return;
+    }
+  }
+
+  const rows = db
+    .prepare(
+      `SELECT m.*, u.email as user_email
+       FROM chat_messages m
+       LEFT JOIN users u ON u.id = m.user_id
+       WHERE m.id NOT IN (
+         SELECT message_id FROM chat_hidden_messages WHERE user_id = ?
+       )
+       ORDER BY m.created_at ASC
+       LIMIT 150`
+    )
+    .all(viewerId) as Record<string, unknown>[];
+
+  res.json({
+    messages: rows.map((m) => ({
+      id: m.id,
+      user_id: m.user_id,
+      username: m.username,
+      user_email: isAdminViewer ? m.user_email : undefined,
+      is_admin: Boolean(m.is_admin),
+      msg_type: m.msg_type || 'text',
+      message: m.message,
+      media_url: m.media_url || '',
+      is_pinned: Boolean(m.is_pinned),
+      created_at: m.created_at,
+    })),
+  });
+});
+
+app.post('/api/chat/messages', attachOptionalAuth, (req: AuthenticatedRequest, res) => {
+  if (!req.auth) {
+    res.status(401).json({ error: 'Sign in with your email to send messages.' });
+    return;
+  }
+
+  const msgType = ['text', 'image', 'video', 'audio'].includes(req.body?.msg_type)
+    ? (req.body.msg_type as 'text' | 'image' | 'video' | 'audio')
+    : 'text';
+  const text = sanitizeText(req.body?.message, 800);
+  const mediaUrl = typeof req.body?.media_url === 'string' ? req.body.media_url.trim() : '';
+
+  if (msgType === 'text' && !text) {
+    res.status(400).json({ error: 'Message cannot be empty.' });
+    return;
+  }
+  if (msgType !== 'text' && (!mediaUrl || !isSafeUrl(mediaUrl, true))) {
+    res.status(400).json({ error: 'Valid media attachment is required.' });
+    return;
+  }
+
+  const isAdmin = req.auth.role === 'admin';
+  let username = req.auth.username;
+
+  if (!isAdmin) {
+    const userRow = db
+      .prepare('SELECT username, is_banned, is_muted, is_chat_blocked FROM users WHERE id = ?')
+      .get(req.auth.sub) as
+      | { username: string; is_banned: number; is_muted: number; is_chat_blocked: number }
+      | undefined;
+    if (!userRow || userRow.is_banned) {
+      res.status(403).json({ error: 'Your account is suspended.' });
+      return;
+    }
+    if (userRow.is_chat_blocked) {
+      res.status(403).json({ error: 'Your email has been blocked from the chat room.' });
+      return;
+    }
+    if (userRow.is_muted) {
+      res.status(403).json({ error: 'You are currently muted in the community chat.' });
+      return;
+    }
+    username = userRow.username;
+  } else {
+    username = 'Admin';
+  }
+
+  const id = generateId('msg');
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `INSERT INTO chat_messages (id, user_id, username, is_admin, msg_type, message, media_url, is_pinned, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`
+  ).run(id, req.auth.sub, username, isAdmin ? 1 : 0, msgType, text, mediaUrl, now);
+
+  const msg = {
+    id,
+    user_id: req.auth.sub,
+    username,
+    is_admin: isAdmin,
+    msg_type: msgType,
+    message: text,
+    media_url: mediaUrl,
+    is_pinned: false,
+    created_at: now,
+  };
+
+  broadcastAll('chat:message', msg);
+  res.status(201).json({ message: msg });
+});
+
+// Delete message "For Me"
+app.post('/api/chat/messages/:id/hide', attachOptionalAuth, (req: AuthenticatedRequest, res) => {
+  if (!req.auth) {
+    res.status(401).json({ error: 'Sign in required.' });
+    return;
+  }
+  const msgId = sanitizeText(req.params.id, 64);
+  db.prepare('INSERT OR IGNORE INTO chat_hidden_messages (user_id, message_id) VALUES (?, ?)').run(
+    req.auth.sub,
+    msgId
+  );
+  res.json({ ok: true });
+});
+
+// Delete message "For Everyone" (Message Owner OR Admin)
+app.delete('/api/chat/messages/:id', attachOptionalAuth, (req: AuthenticatedRequest, res) => {
+  if (!req.auth) {
+    res.status(401).json({ error: 'Sign in required.' });
+    return;
+  }
+  const msgId = sanitizeText(req.params.id, 64);
+  const existing = db.prepare('SELECT id, user_id FROM chat_messages WHERE id = ?').get(msgId) as
+    | { id: string; user_id: string }
+    | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Message not found.' });
+    return;
+  }
+  if (req.auth.role !== 'admin' && existing.user_id !== req.auth.sub) {
+    res.status(403).json({ error: 'You can only delete your own messages for everyone.' });
+    return;
+  }
+  db.prepare('DELETE FROM chat_messages WHERE id = ?').run(msgId);
+  db.prepare('DELETE FROM chat_hidden_messages WHERE message_id = ?').run(msgId);
+  broadcastAll('chat:deleted', { id: msgId });
+  res.json({ ok: true });
+});
+
+// ============================================================================
+// Admin Authentication (First-Run Claim or Server Env Passcode)
+// ============================================================================
+function getAdminConfigState() {
+  const envPass = process.env.ADMIN_PASSWORD?.trim() || '';
+  const storedRow = db
+    .prepare("SELECT value FROM site_settings WHERE key = 'admin_password_hash'")
+    .get() as { value: string } | undefined;
+  return {
+    envConfigured: envPass.length > 0,
+    isClaimed: Boolean(storedRow?.value),
+    envPass,
+    storedHash: storedRow?.value || '',
+  };
+}
+
+app.get('/api/admin/status', (_req, res) => {
+  const state = getAdminConfigState();
+  res.json({
+    envConfigured: state.envConfigured,
+    isClaimed: state.isClaimed,
+  });
+});
+
+app.post('/api/admin/claim', (req, res) => {
+  const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+  if (password.length < 6) {
+    res.status(400).json({ error: 'Admin passcode must be at least 6 characters.' });
+    return;
+  }
+
+  const state = getAdminConfigState();
+  if (state.envConfigured || state.isClaimed) {
+    res.status(409).json({ error: 'Admin passcode is already configured. Please sign in.' });
+    return;
+  }
+
+  const hashed = hashPassword(password);
+  const insertResult = db
+    .prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('admin_password_hash', ?)")
+    .run(hashed);
+
+  if (insertResult.changes === 0) {
+    res.status(409).json({ error: 'Admin passcode was already claimed.' });
+    return;
+  }
+
+  const token = signAuthToken({ sub: 'admin_root', username: 'Admin', role: 'admin' });
+  res.status(201).json({ token });
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+  if (!password) {
+    res.status(400).json({ error: 'Please enter the Admin Panel password.' });
+    return;
+  }
+
+  const state = getAdminConfigState();
+  if (!state.envConfigured && !state.isClaimed) {
+    res.status(409).json({ error: 'Admin passcode has not been initialized yet.', needsClaim: true });
+    return;
+  }
+
+  let valid = false;
+  if (state.envConfigured) {
+    valid = verifyConstantTimeString(password, state.envPass);
+  } else if (state.storedHash) {
+    valid = verifyPassword(password, state.storedHash);
+  }
+
+  if (!valid) {
+    res.status(401).json({ error: 'Incorrect Admin Panel password.' });
+    return;
+  }
+
+  const token = signAuthToken({ sub: 'admin_root', username: 'Admin', role: 'admin' });
+  res.json({ token });
+});
+
+app.post('/api/admin/change-password', requireAdminAuth, (req, res) => {
+  const state = getAdminConfigState();
+  if (state.envConfigured) {
+    res.status(400).json({ error: 'Admin password is managed via environment secrets.' });
+    return;
+  }
+  const newPassword = typeof req.body?.new_password === 'string' ? req.body.new_password.trim() : '';
+  if (newPassword.length < 6) {
+    res.status(400).json({ error: 'New passcode must be at least 6 characters.' });
+    return;
+  }
+  const hashed = hashPassword(newPassword);
+  db.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('admin_password_hash', ?)").run(
+    hashed
+  );
+  res.json({ ok: true });
+});
+
+// ============================================================================
+// Admin Full-Control Management Routes
+// ============================================================================
+app.get('/api/admin/overview', requireAdminAuth, (_req, res) => {
+  const users = (
+    db
+      .prepare(
+        'SELECT id, username, email, wallet_balance, role, is_banned, is_muted, is_chat_blocked, created_at FROM users ORDER BY created_at DESC'
+      )
+      .all() as Record<string, unknown>[]
+  ).map(formatUserRow);
+
+  const deposits = db
+    .prepare(
+      `SELECT d.*, u.email as user_email
+       FROM deposit_requests d
+       LEFT JOIN users u ON u.id = d.user_id
+       ORDER BY d.created_at DESC`
+    )
+    .all();
+  const products = getAdminProducts();
+  const purchases = db.prepare('SELECT * FROM purchases ORDER BY created_at DESC LIMIT 100').all();
+  const announcements = db
+    .prepare('SELECT * FROM announcements ORDER BY created_at DESC')
+    .all()
+    .map((a: Record<string, unknown>) => ({ ...a, is_active: Boolean(a.is_active) }));
+  const banners = db
+    .prepare('SELECT * FROM banners ORDER BY sort_order ASC')
+    .all()
+    .map((b: Record<string, unknown>) => ({ ...b, is_active: Boolean(b.is_active) }));
+  const categories = db.prepare('SELECT * FROM categories ORDER BY sort_order ASC').all();
+  const channelPosts = db
+    .prepare('SELECT * FROM channel_posts ORDER BY is_pinned DESC, created_at DESC')
+    .all()
+    .map((p: Record<string, unknown>) => ({ ...p, is_pinned: Boolean(p.is_pinned) }));
+
+  const revRow = db.prepare('SELECT COALESCE(SUM(price_paid), 0) as total FROM purchases').get() as {
+    total: number;
+  };
+  const pendingRow = db
+    .prepare("SELECT COUNT(*) as c FROM deposit_requests WHERE status = 'pending'")
+    .get() as { c: number };
+
+  res.json({
+    stats: {
+      total_users: users.length,
+      total_products: products.length,
+      total_purchases: purchases.length,
+      total_revenue: Number(revRow.total || 0),
+      pending_deposits: pendingRow.c,
+      online_clients: clients.size,
+    },
+    users,
+    deposits,
+    products,
+    purchases,
+    announcements,
+    banners,
+    categories,
+    channelPosts,
+    settings: getSiteSettings(),
+  });
+});
+
+// Users management (email chat block/unblock, ban, mute, wallet adjust)
+app.patch('/api/admin/users/:id', requireAdminAuth, (req, res) => {
+  const userId = sanitizeText(req.params.id, 64);
+  const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as
+    | Record<string, unknown>
+    | undefined;
+  if (!userRow) {
+    res.status(404).json({ error: 'User not found.' });
+    return;
+  }
+
+  if (typeof req.body?.is_banned === 'boolean') {
+    db.prepare('UPDATE users SET is_banned = ? WHERE id = ?').run(req.body.is_banned ? 1 : 0, userId);
+  }
+  if (typeof req.body?.is_muted === 'boolean') {
+    db.prepare('UPDATE users SET is_muted = ? WHERE id = ?').run(req.body.is_muted ? 1 : 0, userId);
+    broadcastAll('chat:user_moderated', { user_id: userId, is_muted: req.body.is_muted });
+  }
+  if (typeof req.body?.is_chat_blocked === 'boolean') {
+    db.prepare('UPDATE users SET is_chat_blocked = ? WHERE id = ?').run(
+      req.body.is_chat_blocked ? 1 : 0,
+      userId
+    );
+    broadcastToUser(userId, 'chat:user_blocked', {
+      user_id: userId,
+      email: String(userRow.email),
+      is_chat_blocked: req.body.is_chat_blocked,
+    });
+    broadcastAll('store:updated', { reason: 'chat_access_changed' });
+  }
+
+  if (typeof req.body?.wallet_delta === 'number' && Number.isFinite(req.body.wallet_delta)) {
+    const delta = Math.round(req.body.wallet_delta * 100) / 100;
+    const nextBalance = Math.max(0, Math.round((Number(userRow.wallet_balance) + delta) * 100) / 100);
+    db.prepare('UPDATE users SET wallet_balance = ? WHERE id = ?').run(nextBalance, userId);
+
+    const now = new Date().toISOString();
+    const ntfId = generateId('ntf');
+    const title = delta >= 0 ? 'Wallet Credited by Admin' : 'Wallet Adjusted by Admin';
+    const body =
+      delta >= 0
+        ? `+$${delta.toFixed(2)} was added to your wallet balance.`
+        : `-$${Math.abs(delta).toFixed(2)} was deducted from your wallet balance.`;
+    db.prepare(
+      'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+    ).run(ntfId, userId, title, body, 'deposit', now);
+
+    broadcastToUser(userId, 'wallet:updated', { wallet_balance: nextBalance });
+    broadcastToUser(userId, 'notification:new', {
+      id: ntfId,
+      user_id: userId,
+      title,
+      body,
+      type: 'deposit',
+      is_read: false,
+      created_at: now,
+    });
+  }
+
+  const updated = formatUserRow(
+    db
+      .prepare(
+        'SELECT id, username, email, wallet_balance, role, is_banned, is_muted, is_chat_blocked, created_at FROM users WHERE id = ?'
+      )
+      .get(userId) as Record<string, unknown>
+  );
+  res.json({ user: updated });
+});
+
+// Deposit verification & approval
+app.post('/api/admin/deposits/:id/approve', requireAdminAuth, (req, res) => {
+  const depId = sanitizeText(req.params.id, 64);
+  const amountApproved = Number(req.body?.amount_approved);
+  const adminNote = sanitizeText(req.body?.admin_note, 300);
+
+  if (!Number.isFinite(amountApproved) || amountApproved <= 0 || amountApproved > 10000000) {
+    res.status(400).json({ error: 'Enter a valid approved credit amount greater than 0.' });
+    return;
+  }
+
+  const credit = Math.round(amountApproved * 100) / 100;
+  const now = new Date().toISOString();
+
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    const dep = db.prepare('SELECT * FROM deposit_requests WHERE id = ?').get(depId) as
+      | Record<string, unknown>
+      | undefined;
+    if (!dep) {
+      db.exec('ROLLBACK');
+      res.status(404).json({ error: 'Deposit request not found.' });
+      return;
+    }
+    if (dep.status !== 'pending') {
+      db.exec('ROLLBACK');
+      res.status(409).json({ error: 'Deposit request has already been processed.' });
+      return;
+    }
+
+    db.prepare(
+      `UPDATE deposit_requests
+       SET status = 'approved', amount_approved = ?, admin_note = ?, reviewed_at = ?
+       WHERE id = ?`
+    ).run(credit, adminNote, now, depId);
+
+    const targetUserId = String(dep.user_id);
+    db.prepare('UPDATE users SET wallet_balance = ROUND(wallet_balance + ?, 2) WHERE id = ?').run(
+      credit,
+      targetUserId
+    );
+
+    const ntfId = generateId('ntf');
+    const ntfTitle = `Deposit Approved (+$${credit.toFixed(2)})`;
+    const ntfBody = `Your ${String(dep.payment_method)} deposit (${String(dep.transaction_ref)}) has been credited to your wallet.`;
+    db.prepare(
+      'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+    ).run(ntfId, targetUserId, ntfTitle, ntfBody, 'deposit', now);
+
+    db.exec('COMMIT');
+
+    const userBal = db
+      .prepare('SELECT wallet_balance FROM users WHERE id = ?')
+      .get(targetUserId) as { wallet_balance: number };
+    const updatedDep = db.prepare('SELECT * FROM deposit_requests WHERE id = ?').get(depId);
+
+    broadcastToUser(targetUserId, 'wallet:updated', { wallet_balance: userBal.wallet_balance });
+    broadcastToUser(targetUserId, 'notification:new', {
+      id: ntfId,
+      user_id: targetUserId,
+      title: ntfTitle,
+      body: ntfBody,
+      type: 'deposit',
+      is_read: false,
+      created_at: now,
+    });
+    broadcastAll('store:updated', { reason: 'deposit_approved' });
+
+    res.json({ deposit: updatedDep, wallet_balance: userBal.wallet_balance });
+  } catch {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore
+    }
+    res.status(500).json({ error: 'Failed to approve deposit.' });
+  }
+});
+
+app.post('/api/admin/deposits/:id/reject', requireAdminAuth, (req, res) => {
+  const depId = sanitizeText(req.params.id, 64);
+  const adminNote = sanitizeText(req.body?.admin_note, 300) || 'Payment verification failed.';
+  const now = new Date().toISOString();
+
+  const dep = db.prepare('SELECT * FROM deposit_requests WHERE id = ?').get(depId) as
+    | Record<string, unknown>
+    | undefined;
+  if (!dep) {
+    res.status(404).json({ error: 'Deposit request not found.' });
+    return;
+  }
+  if (dep.status !== 'pending') {
+    res.status(409).json({ error: 'Deposit request has already been processed.' });
+    return;
+  }
+
+  db.prepare(
+    "UPDATE deposit_requests SET status = 'rejected', admin_note = ?, reviewed_at = ? WHERE id = ?"
+  ).run(adminNote, now, depId);
+
+  const targetUserId = String(dep.user_id);
+  const ntfId = generateId('ntf');
+  db.prepare(
+    'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+  ).run(ntfId, targetUserId, 'Deposit Request Rejected', adminNote, 'deposit', now);
+
+  broadcastToUser(targetUserId, 'notification:new', {
+    id: ntfId,
+    user_id: targetUserId,
+    title: 'Deposit Request Rejected',
+    body: adminNote,
+    type: 'deposit',
+    is_read: false,
+    created_at: now,
+  });
+
+  res.json({ deposit: db.prepare('SELECT * FROM deposit_requests WHERE id = ?').get(depId) });
+});
+
+// Products CRUD (supports Photo/Video, Media Size, Tags, Dual Currency base price)
+app.post('/api/admin/products', requireAdminAuth, (req, res) => {
+  const title = sanitizeText(req.body?.title, 120);
+  const imageUrl = typeof req.body?.image_url === 'string' ? req.body.image_url.trim() : '';
+  const mediaType = req.body?.media_type === 'video' ? 'video' : 'image';
+  const mediaSize = req.body?.media_size === 'contain' ? 'contain' : 'cover';
+  const price = Number(req.body?.price);
+  const deliveryUrl = typeof req.body?.delivery_url === 'string' ? req.body.delivery_url.trim() : '';
+  const licenseKeyTemplate = sanitizeText(req.body?.license_key_template, 80);
+  const categorySlug = sanitizeText(req.body?.category_slug, 60) || 'security-tools';
+  const badge = sanitizeText(req.body?.badge, 24) || 'NEW';
+  const tags = sanitizeText(req.body?.tags, 140);
+  const description = sanitizeText(req.body?.description, 1000);
+  const noticeText = sanitizeText(req.body?.notice_text, 400);
+  const purchaseMode = req.body?.purchase_mode === 'password' ? 'password' : 'direct';
+  const accessPassword = typeof req.body?.access_password === 'string' ? req.body.access_password.trim() : '';
+  const isFeatured = req.body?.is_featured !== false ? 1 : 0;
+
+  if (!title || !deliveryUrl || !description) {
+    res.status(400).json({ error: 'Title, description, and delivery URL are required.' });
+    return;
+  }
+  if (!Number.isFinite(price) || price < 0) {
+    res.status(400).json({ error: 'Price must be 0 or greater.' });
+    return;
+  }
+  if (!isSafeUrl(deliveryUrl, false)) {
+    res.status(400).json({ error: 'Delivery URL must be a valid http(s) link.' });
+    return;
+  }
+  const finalImage = imageUrl || '/src/assets/images/tool_network_scanner_1796652854179.jpg';
+  if (!isSafeUrl(finalImage, true)) {
+    res.status(400).json({ error: 'Invalid product media URL.' });
+    return;
+  }
+  if (purchaseMode === 'password' && accessPassword.length < 3) {
+    res.status(400).json({ error: 'Password-protected products require a secret key (min 3 chars).' });
+    return;
+  }
+
+  const id = generateId('prod');
+  const now = new Date().toISOString();
+  const passwordHash = purchaseMode === 'password' ? hashPassword(accessPassword) : null;
+
+  db.prepare(
+    `INSERT INTO products (
+      id, title, image_url, media_type, media_size, price, delivery_url, license_key_template,
+      category_slug, badge, tags, description, notice_text, purchase_mode,
+      access_password_hash, rating, sales_count, is_featured, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 4.9, 0, ?, ?)`
+  ).run(
+    id,
+    title,
+    finalImage,
+    mediaType,
+    mediaSize,
+    Math.round(price * 100) / 100,
+    deliveryUrl,
+    licenseKeyTemplate,
+    categorySlug,
+    badge.toUpperCase(),
+    tags,
+    description,
+    noticeText,
+    purchaseMode,
+    passwordHash,
+    isFeatured,
+    now
+  );
+
+  const ntfId = generateId('ntf');
+  db.prepare(
+    'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, NULL, ?, ?, ?, 0, ?)'
+  ).run(ntfId, `New Release: ${title}`, `${badge.toUpperCase()} · Available now for $${price.toFixed(2)}.`, 'release', now);
+
+  broadcastAll('notification:new', {
+    id: ntfId,
+    user_id: null,
+    title: `New Release: ${title}`,
+    body: `${badge.toUpperCase()} · Available now for $${price.toFixed(2)}.`,
+    type: 'release',
+    is_read: false,
+    created_at: now,
+  });
+  broadcastAll('store:updated', { reason: 'product_created' });
+
+  res.status(201).json({ ok: true, id });
+});
+
+app.put('/api/admin/products/:id', requireAdminAuth, (req, res) => {
+  const id = sanitizeText(req.params.id, 64);
+  const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id) as
+    | Record<string, unknown>
+    | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Product not found.' });
+    return;
+  }
+
+  const title = sanitizeText(req.body?.title, 120) || String(existing.title);
+  const imageUrl =
+    typeof req.body?.image_url === 'string' && req.body.image_url.trim()
+      ? req.body.image_url.trim()
+      : String(existing.image_url);
+  const mediaType = req.body?.media_type === 'video' ? 'video' : 'image';
+  const mediaSize = req.body?.media_size === 'contain' ? 'contain' : 'cover';
+  const price =
+    req.body?.price !== undefined ? Number(req.body.price) : Number(existing.price);
+  const deliveryUrl =
+    typeof req.body?.delivery_url === 'string' && req.body.delivery_url.trim()
+      ? req.body.delivery_url.trim()
+      : String(existing.delivery_url);
+  const licenseKeyTemplate =
+    req.body?.license_key_template !== undefined
+      ? sanitizeText(req.body.license_key_template, 80)
+      : String(existing.license_key_template);
+  const categorySlug =
+    sanitizeText(req.body?.category_slug, 60) || String(existing.category_slug);
+  const badge = sanitizeText(req.body?.badge, 24) || String(existing.badge);
+  const tags =
+    req.body?.tags !== undefined ? sanitizeText(req.body.tags, 140) : String(existing.tags || '');
+  const description = sanitizeText(req.body?.description, 1000) || String(existing.description);
+  const noticeText =
+    req.body?.notice_text !== undefined
+      ? sanitizeText(req.body.notice_text, 400)
+      : String(existing.notice_text);
+  const purchaseMode = req.body?.purchase_mode === 'password' ? 'password' : 'direct';
+  const accessPassword =
+    typeof req.body?.access_password === 'string' ? req.body.access_password.trim() : '';
+  const isFeatured =
+    req.body?.is_featured !== undefined ? (req.body.is_featured ? 1 : 0) : Number(existing.is_featured);
+
+  if (!Number.isFinite(price) || price < 0) {
+    res.status(400).json({ error: 'Invalid price.' });
+    return;
+  }
+  if (!isSafeUrl(deliveryUrl, false) || !isSafeUrl(imageUrl, true)) {
+    res.status(400).json({ error: 'Invalid media or delivery URL.' });
+    return;
+  }
+
+  let nextPasswordHash: string | null = existing.access_password_hash
+    ? String(existing.access_password_hash)
+    : null;
+  if (purchaseMode === 'direct') {
+    nextPasswordHash = null;
+  } else if (accessPassword.length > 0) {
+    if (accessPassword.length < 3) {
+      res.status(400).json({ error: 'Access key must be at least 3 characters.' });
+      return;
+    }
+    nextPasswordHash = hashPassword(accessPassword);
+  } else if (!nextPasswordHash) {
+    res.status(400).json({ error: 'Enter a secret access key for Password-Protected mode.' });
+    return;
+  }
+
+  db.prepare(
+    `UPDATE products SET
+      title = ?, image_url = ?, media_type = ?, media_size = ?, price = ?, delivery_url = ?,
+      license_key_template = ?, category_slug = ?, badge = ?, tags = ?, description = ?,
+      notice_text = ?, purchase_mode = ?, access_password_hash = ?, is_featured = ?
+     WHERE id = ?`
+  ).run(
+    title,
+    imageUrl,
+    mediaType,
+    mediaSize,
+    Math.round(price * 100) / 100,
+    deliveryUrl,
+    licenseKeyTemplate,
+    categorySlug,
+    badge.toUpperCase(),
+    tags,
+    description,
+    noticeText,
+    purchaseMode,
+    nextPasswordHash,
+    isFeatured,
+    id
+  );
+
+  broadcastAll('store:updated', { reason: 'product_updated' });
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/products/:id', requireAdminAuth, (req, res) => {
+  db.prepare('DELETE FROM products WHERE id = ?').run(sanitizeText(req.params.id, 64));
+  broadcastAll('store:updated', { reason: 'product_deleted' });
+  res.json({ ok: true });
+});
+
+// Categories CRUD (supports custom uploaded category icon image)
+app.post('/api/admin/categories', requireAdminAuth, (req, res) => {
+  const name = sanitizeText(req.body?.name, 40);
+  const icon = sanitizeText(req.body?.icon, 30) || 'Layers';
+  const customIconUrl =
+    typeof req.body?.custom_icon_url === 'string' ? req.body.custom_icon_url.trim() : '';
+  if (!name) {
+    res.status(400).json({ error: 'Category name is required.' });
+    return;
+  }
+  if (customIconUrl && !isSafeUrl(customIconUrl, true)) {
+    res.status(400).json({ error: 'Invalid category icon URL.' });
+    return;
+  }
+  const slug =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || generateId('cat');
+  const id = generateId('cat');
+  const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) as m FROM categories').get() as { m: number }).m;
+  db.prepare(
+    'INSERT INTO categories (id, name, slug, icon, custom_icon_url, sort_order) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(id, name, slug, icon, customIconUrl, maxOrder + 1);
+  broadcastAll('store:updated', { reason: 'category_created' });
+  res.status(201).json({ ok: true });
+});
+
+app.patch('/api/admin/categories/:id', requireAdminAuth, (req, res) => {
+  const id = sanitizeText(req.params.id, 64);
+  const customIconUrl =
+    typeof req.body?.custom_icon_url === 'string' ? req.body.custom_icon_url.trim() : undefined;
+  if (customIconUrl !== undefined) {
+    if (customIconUrl && !isSafeUrl(customIconUrl, true)) {
+      res.status(400).json({ error: 'Invalid category icon URL.' });
+      return;
+    }
+    db.prepare('UPDATE categories SET custom_icon_url = ? WHERE id = ?').run(customIconUrl, id);
+  }
+  broadcastAll('store:updated', { reason: 'category_updated' });
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/categories/:id', requireAdminAuth, (req, res) => {
+  db.prepare('DELETE FROM categories WHERE id = ?').run(sanitizeText(req.params.id, 64));
+  broadcastAll('store:updated', { reason: 'category_deleted' });
+  res.json({ ok: true });
+});
+
+// Announcements CRUD
+app.post('/api/admin/announcements', requireAdminAuth, (req, res) => {
+  const text = sanitizeText(req.body?.text, 220);
+  const linkUrl = typeof req.body?.link_url === 'string' ? req.body.link_url.trim() : '';
+  if (!text || !isSafeUrl(linkUrl, false)) {
+    res.status(400).json({ error: 'Valid announcement text and link URL are required.' });
+    return;
+  }
+  const id = generateId('ann');
+  const now = new Date().toISOString();
+  db.prepare('INSERT INTO announcements (id, text, link_url, is_active, created_at) VALUES (?, ?, ?, 1, ?)').run(
+    id,
+    text,
+    linkUrl,
+    now
+  );
+  broadcastAll('store:updated', { reason: 'announcement_created' });
+  res.status(201).json({ ok: true });
+});
+
+app.delete('/api/admin/announcements/:id', requireAdminAuth, (req, res) => {
+  db.prepare('DELETE FROM announcements WHERE id = ?').run(sanitizeText(req.params.id, 64));
+  broadcastAll('store:updated', { reason: 'announcement_deleted' });
+  res.json({ ok: true });
+});
+
+// Banners CRUD (supports Image/Video + Resizable Height)
+app.post('/api/admin/banners', requireAdminAuth, (req, res) => {
+  const kicker = sanitizeText(req.body?.kicker, 40) || 'FEATURED';
+  const title = sanitizeText(req.body?.title, 80);
+  const highlight = sanitizeText(req.body?.highlight, 80);
+  const subtitle = sanitizeText(req.body?.subtitle, 240);
+  const ctaLabel = sanitizeText(req.body?.cta_label, 30) || 'EXPLORE';
+  const ctaTarget = ['catalog', 'channel', 'wallet', 'chat'].includes(req.body?.cta_target)
+    ? req.body.cta_target
+    : 'catalog';
+  const placement = req.body?.placement === 'secondary' ? 'secondary' : 'hero';
+  const mediaType = req.body?.media_type === 'video' ? 'video' : 'image';
+  const bannerHeight = Math.min(480, Math.max(160, Number(req.body?.banner_height) || 250));
+  const imageUrl =
+    typeof req.body?.image_url === 'string' && req.body.image_url.trim()
+      ? req.body.image_url.trim()
+      : '/src/assets/images/hero_toolkit_banner_1796652854962.jpg';
+
+  if (!title || !isSafeUrl(imageUrl, true)) {
+    res.status(400).json({ error: 'Banner title and valid media URL are required.' });
+    return;
+  }
+
+  const id = generateId('ban');
+  const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) as m FROM banners').get() as { m: number }).m;
+  db.prepare(
+    `INSERT INTO banners (id, kicker, title, highlight, subtitle, cta_label, cta_target, image_url, media_type, banner_height, placement, is_active, sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+  ).run(id, kicker, title, highlight, subtitle, ctaLabel, ctaTarget, imageUrl, mediaType, bannerHeight, placement, maxOrder + 1);
+
+  broadcastAll('store:updated', { reason: 'banner_created' });
+  res.status(201).json({ ok: true });
+});
+
+app.patch('/api/admin/banners/:id', requireAdminAuth, (req, res) => {
+  const id = sanitizeText(req.params.id, 64);
+  if (req.body?.banner_height !== undefined) {
+    const h = Math.min(480, Math.max(160, Number(req.body.banner_height) || 250));
+    db.prepare('UPDATE banners SET banner_height = ? WHERE id = ?').run(h, id);
+  }
+  broadcastAll('store:updated', { reason: 'banner_updated' });
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/banners/:id', requireAdminAuth, (req, res) => {
+  db.prepare('DELETE FROM banners WHERE id = ?').run(sanitizeText(req.params.id, 64));
+  broadcastAll('store:updated', { reason: 'banner_deleted' });
+  res.json({ ok: true });
+});
+
+// Official Channel Posts CRUD
+app.post('/api/admin/channel-posts', requireAdminAuth, (req, res) => {
+  const title = sanitizeText(req.body?.title, 120);
+  const content = sanitizeText(req.body?.content, 1200);
+  const tag = sanitizeText(req.body?.tag, 30) || 'VIP UPDATE';
+  const linkUrl = typeof req.body?.link_url === 'string' ? req.body.link_url.trim() : '';
+  const linkLabel = sanitizeText(req.body?.link_label, 40);
+  const isPinned = req.body?.is_pinned ? 1 : 0;
+
+  if (!title || !content || !isSafeUrl(linkUrl, false)) {
+    res.status(400).json({ error: 'Post title, content, and valid optional link URL are required.' });
+    return;
+  }
+
+  const id = generateId('post');
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO channel_posts (id, title, content, tag, link_url, link_label, is_pinned, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, title, content, tag.toUpperCase(), linkUrl, linkLabel, isPinned, now);
+
+  const ntfId = generateId('ntf');
+  db.prepare(
+    'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, NULL, ?, ?, ?, 0, ?)'
+  ).run(ntfId, `Channel Update: ${title}`, content.slice(0, 120), 'release', now);
+
+  broadcastAll('notification:new', {
+    id: ntfId,
+    user_id: null,
+    title: `Channel Update: ${title}`,
+    body: content.slice(0, 120),
+    type: 'release',
+    is_read: false,
+    created_at: now,
+  });
+  broadcastAll('store:updated', { reason: 'channel_post_created' });
+  res.status(201).json({ ok: true });
+});
+
+app.delete('/api/admin/channel-posts/:id', requireAdminAuth, (req, res) => {
+  db.prepare('DELETE FROM channel_posts WHERE id = ?').run(sanitizeText(req.params.id, 64));
+  broadcastAll('store:updated', { reason: 'channel_post_deleted' });
+  res.json({ ok: true });
+});
+
+// Chat Pin & Delete (Admin)
+app.patch('/api/admin/chat/:id/pin', requireAdminAuth, (req, res) => {
+  const id = sanitizeText(req.params.id, 64);
+  const row = db.prepare('SELECT is_pinned FROM chat_messages WHERE id = ?').get(id) as
+    | { is_pinned: number }
+    | undefined;
+  if (!row) {
+    res.status(404).json({ error: 'Message not found.' });
+    return;
+  }
+  const nextPin = row.is_pinned ? 0 : 1;
+  db.prepare('UPDATE chat_messages SET is_pinned = ? WHERE id = ?').run(nextPin, id);
+  broadcastAll('chat:pinned', { id, is_pinned: Boolean(nextPin) });
+  res.json({ ok: true, is_pinned: Boolean(nextPin) });
+});
+
+app.delete('/api/admin/chat/:id', requireAdminAuth, (req, res) => {
+  const id = sanitizeText(req.params.id, 64);
+  db.prepare('DELETE FROM chat_messages WHERE id = ?').run(id);
+  db.prepare('DELETE FROM chat_hidden_messages WHERE message_id = ?').run(id);
+  broadcastAll('chat:deleted', { id });
+  res.json({ ok: true });
+});
+
+// Site Settings (including Multi-Currency, Wallpaper, Background Audio) & Broadcast
+app.put('/api/admin/settings', requireAdminAuth, (req, res) => {
+  const allowedKeys = [
+    'site_name',
+    'site_tagline',
+    'currency_symbol',
+    'currency_mode',
+    'usd_to_pkr_rate',
+    'wallpaper_url',
+    'audio_url',
+    'audio_title',
+    'telegram_channel_url',
+    'discord_channel_url',
+    'whatsapp_channel_url',
+    'deposit_instructions',
+  ];
+  const upsert = db.prepare('INSERT OR REPLACE INTO site_settings (key, value) VALUES (?, ?)');
+  for (const key of allowedKeys) {
+    if (typeof req.body?.[key] === 'string') {
+      const val = req.body[key].trim();
+      if ((key.endsWith('_url') || key === 'wallpaper_url' || key === 'audio_url') && val && !isSafeUrl(val, true)) {
+        res.status(400).json({ error: `Invalid URL for ${key}.` });
+        return;
+      }
+      upsert.run(key, val.slice(0, 600));
+    }
+  }
+  broadcastAll('store:updated', { reason: 'settings_updated' });
+  res.json({ settings: getSiteSettings() });
+});
+
+app.post('/api/admin/notifications/broadcast', requireAdminAuth, (req, res) => {
+  const title = sanitizeText(req.body?.title, 100);
+  const body = sanitizeText(req.body?.body, 300);
+  if (!title || !body) {
+    res.status(400).json({ error: 'Title and message are required.' });
+    return;
+  }
+  const id = generateId('ntf');
+  const now = new Date().toISOString();
+  db.prepare(
+    'INSERT INTO notifications (id, user_id, title, body, type, is_read, created_at) VALUES (?, NULL, ?, ?, ?, 0, ?)'
+  ).run(id, title, body, 'system', now);
+  broadcastAll('notification:new', {
+    id,
+    user_id: null,
+    title,
+    body,
+    type: 'system',
+    is_read: false,
+    created_at: now,
+  });
+  res.status(201).json({ ok: true });
+});
+
+// ============================================================================
+// Vite Dev Middleware / Static Prod Serving
+// ============================================================================
+const PORT = Number(process.env.PORT) || 3000;
+
+async function startServer(): Promise<void> {
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`VaultHub server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

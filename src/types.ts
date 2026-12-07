@@ -1,0 +1,159 @@
+export type PurchaseMode = 'direct' | 'password';
+export type MediaType = 'image' | 'video';
+export type CurrencyMode = 'USD' | 'PKR' | 'BOTH';
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  email: string;
+  wallet_balance: number;
+  role: 'user' | 'admin';
+  is_banned: boolean;
+  is_muted: boolean;
+  is_chat_blocked: boolean;
+  created_at: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string;
+  custom_icon_url?: string;
+  sort_order: number;
+}
+
+export interface Product {
+  id: string;
+  title: string;
+  image_url: string;
+  media_type: MediaType;
+  media_size: 'cover' | 'contain';
+  price: number;
+  category_slug: string;
+  badge: string;
+  tags: string;
+  description: string;
+  notice_text: string;
+  purchase_mode: PurchaseMode;
+  rating: number;
+  sales_count: number;
+  is_featured: boolean;
+  created_at: string;
+  // Admin-only fields (omitted from public storefront responses)
+  delivery_url?: string;
+  license_key_template?: string;
+}
+
+export interface PurchaseRecord {
+  id: string;
+  user_id: string;
+  product_id: string;
+  product_title: string;
+  product_image: string;
+  price_paid: number;
+  purchase_mode: PurchaseMode;
+  delivery_url: string;
+  license_key: string;
+  notice_text: string;
+  created_at: string;
+}
+
+export interface DepositRequest {
+  id: string;
+  user_id: string;
+  username: string;
+  user_email?: string;
+  amount_submitted: number;
+  amount_approved: number | null;
+  payment_method: string;
+  transaction_ref: string;
+  proof_note: string;
+  proof_image: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note: string;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export interface Announcement {
+  id: string;
+  text: string;
+  link_url: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Banner {
+  id: string;
+  kicker: string;
+  title: string;
+  highlight: string;
+  subtitle: string;
+  cta_label: string;
+  cta_target: 'catalog' | 'channel' | 'wallet' | 'chat';
+  image_url: string;
+  media_type: MediaType;
+  banner_height: number;
+  placement: 'hero' | 'secondary';
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface ChannelPost {
+  id: string;
+  title: string;
+  content: string;
+  tag: string;
+  link_url: string;
+  link_label: string;
+  is_pinned: boolean;
+  created_at: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  user_id: string;
+  username: string;
+  user_email?: string;
+  is_admin: boolean;
+  msg_type: 'text' | 'image' | 'video' | 'audio';
+  message: string;
+  media_url: string;
+  is_pinned: boolean;
+  created_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  user_id: string | null;
+  title: string;
+  body: string;
+  type: 'deposit' | 'purchase' | 'release' | 'system';
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface SiteSettings {
+  site_name: string;
+  site_tagline: string;
+  currency_symbol: string;
+  currency_mode: CurrencyMode;
+  usd_to_pkr_rate: string;
+  wallpaper_url: string;
+  audio_url: string;
+  audio_title: string;
+  telegram_channel_url: string;
+  discord_channel_url: string;
+  whatsapp_channel_url: string;
+  deposit_instructions: string;
+}
+
+export interface AdminStats {
+  total_users: number;
+  total_products: number;
+  total_purchases: number;
+  total_revenue: number;
+  pending_deposits: number;
+  online_clients: number;
+}
