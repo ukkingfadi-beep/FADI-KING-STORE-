@@ -20,14 +20,23 @@ import {
   Play,
   Moon,
   Sun,
+  Trash2,
+  Coins,
+  Headphones,
 } from 'lucide-react';
 import type {
   Announcement,
   AppNotification,
+  CurrencyMode,
   SiteSettings,
   UserProfile,
 } from '../types';
-import { formatPriceDisplay, formatTimeAgo } from '../lib/api';
+import {
+  formatOwnerWhatsAppHref,
+  formatPriceDisplay,
+  formatTimeAgo,
+  isValidOwnerContactNumber,
+} from '../lib/api';
 import { useResolvedMediaUrl } from './ResolvedMedia';
 import { PWAInstallButton } from './PWAInstallPrompt';
 
@@ -52,11 +61,14 @@ interface HeaderAndNavProps {
   soundMuted: boolean;
   onToggleDarkMode: () => void;
   onToggleSoundMute: () => void;
+  onSelectCurrencyMode: (mode: CurrencyMode) => void;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenHiddenAdmin: () => void;
   onOpenAuth: () => void;
   onLogout: () => void;
   onMarkNotificationsRead: () => void;
+  onDeleteNotification: (notif: AppNotification) => void;
+  onClearAllNotifications: () => void;
 }
 
 export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
@@ -70,11 +82,14 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   soundMuted,
   onToggleDarkMode,
   onToggleSoundMute,
+  onSelectCurrencyMode,
   onSelectTab,
   onOpenHiddenAdmin,
   onOpenAuth,
   onLogout,
   onMarkNotificationsRead,
+  onDeleteNotification,
+  onClearAllNotifications,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -216,14 +231,27 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             ))}
           </nav>
 
-          {/* Right: Sound Toggle, Dark Mode Toggle, Audio Player, Wallet, Notifications, Bag */}
+          {/* Right: Currency Toggle, Sound Toggle, Dark Mode Toggle, Audio Player, Wallet, Notifications, Bag */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
+            {/* Compact USD / PKR Currency Switcher */}
+            <button
+              type="button"
+              onClick={() =>
+                onSelectCurrencyMode(settings.currency_mode === 'PKR' ? 'USD' : 'PKR')
+              }
+              title="Switch Display Currency (USD / PKR)"
+              className="h-8 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 flex items-center gap-1 active:scale-95 transition-all"
+            >
+              <Coins className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>{settings.currency_mode === 'PKR' ? 'PKR' : 'USD'}</span>
+            </button>
+
             {/* Click Sound Mute / Unmute Toggle */}
             <button
               type="button"
               onClick={onToggleSoundMute}
-              title={soundMuted ? 'Unmute Click Tone' : 'Mute Click Tone'}
-              aria-label={soundMuted ? 'Unmute click sound' : 'Mute click sound'}
+              title={soundMuted ? 'Unmute Sound & Message Tones' : 'Mute Sound & Message Tones'}
+              aria-label={soundMuted ? 'Unmute sound' : 'Mute sound'}
               className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all"
             >
               {soundMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
@@ -281,18 +309,25 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               </button>
             )}
 
-            {/* Notification Bell */}
+            {/* Notification Bell with Blinking/Pulse Animation when unread alerts exist */}
             <div className="relative">
               <button
                 type="button"
                 onClick={handleToggleNotif}
                 aria-label="Notifications"
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative"
+                className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative ${
+                  unreadCount > 0
+                    ? 'text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/50 animate-pulse'
+                    : 'text-slate-700 dark:text-slate-200'
+                }`}
               >
-                <Bell className="w-5 h-5" />
+                <Bell className={`w-5 h-5 ${unreadCount > 0 ? 'animate-bounce' : ''}`} />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                    {unreadCount > 9 ? '9+' : unreadCount}
+                  <span className="absolute top-1 right-1 flex h-4 min-w-[16px]">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80" />
+                    <span className="relative inline-flex items-center justify-center rounded-full h-4 min-w-[16px] px-1 bg-rose-600 text-white text-[10px] font-bold tabular-nums">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
                   </span>
                 )}
               </button>
@@ -304,17 +339,29 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     onClick={() => setNotifOpen(false)}
                   />
                   <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#0D1424] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 z-50 overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 gap-2">
                       <span className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                        Alert Center
+                        Alert Center ({notifications.length})
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setNotifOpen(false)}
-                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {notifications.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={onClearAllNotifications}
+                            className="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-[11px] font-semibold flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            Clear All
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setNotifOpen(false)}
+                          className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                     <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                       {notifications.length === 0 ? (
@@ -325,23 +372,34 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         notifications.map((n) => (
                           <div
                             key={n.id}
-                            className={`px-4 py-3 text-left ${
+                            className={`px-4 py-3 text-left flex items-start justify-between gap-2.5 ${
                               n.is_read
                                 ? 'bg-white dark:bg-[#0D1424]'
                                 : 'bg-blue-50/40 dark:bg-blue-950/30'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-xs text-slate-900 dark:text-white">
-                                {n.title}
-                              </span>
-                              <span className="text-[11px] text-slate-400 shrink-0">
-                                {formatTimeAgo(n.created_at)}
-                              </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-xs text-slate-900 dark:text-white truncate">
+                                  {n.title}
+                                </span>
+                                <span className="text-[11px] text-slate-400 shrink-0">
+                                  {formatTimeAgo(n.created_at)}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                                {n.body}
+                              </p>
                             </div>
-                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
-                              {n.body}
-                            </p>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteNotification(n)}
+                              title="Delete notification"
+                              aria-label="Delete notification"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         ))
                       )}
@@ -424,11 +482,24 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800">
               {user && walletDisplay ? (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-900 dark:text-white truncate max-w-[140px]">
-                      {user.email}
-                    </span>
-                    <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {user.avatar_url ? (
+                        <img
+                          src={user.avatar_url}
+                          alt={user.username}
+                          className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        />
+                      ) : (
+                        <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                          {user.username.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white truncate max-w-[130px]">
+                        @{user.username}
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums shrink-0">
                       {walletDisplay.primary}
                     </span>
                   </div>
@@ -509,6 +580,44 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
 
             {/* Quick Controls Footer in Drawer */}
             <div className="p-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              {isValidOwnerContactNumber(settings.owner_contact_number) ? (
+                <a
+                  href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <Headphones className="w-3.5 h-3.5" />
+                  Owner Support ({settings.owner_contact_number})
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 text-slate-400 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
+                >
+                  <Headphones className="w-3.5 h-3.5" />
+                  Owner Support (Not Set)
+                </button>
+              )}
+
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900">
+                {(['USD', 'PKR', 'BOTH'] as CurrencyMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => onSelectCurrencyMode(mode)}
+                    className={`py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                      settings.currency_mode === mode
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+
               <PWAInstallButton />
               <div className="flex items-center gap-2">
                 <button

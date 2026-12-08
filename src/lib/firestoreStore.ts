@@ -45,7 +45,18 @@ import {
   toIsoString,
 } from './firebase';
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'ukkingfadi@gmail.com';
+export const OWNER_EMAIL = 'fahdiking4@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAIL = OWNER_EMAIL;
+export const SECONDARY_ADMIN_EMAIL = 'ukkingfadi@gmail.com';
+
+export function isOwnerEmail(email?: string | null): boolean {
+  return (email || '').trim().toLowerCase() === OWNER_EMAIL;
+}
+
+export function isBootstrappedAdminEmail(email?: string | null): boolean {
+  const normalized = (email || '').trim().toLowerCase();
+  return normalized === OWNER_EMAIL || normalized === SECONDARY_ADMIN_EMAIL;
+}
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   site_name: 'FADI KING MD',
@@ -61,6 +72,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   telegram_channel_url: 'https://t.me/fadikingmd_official',
   discord_channel_url: 'https://discord.gg/fadikingmd',
   whatsapp_channel_url: 'https://whatsapp.com/channel/fadikingmd',
+  owner_contact_number: '',
+  owner_contact_label: 'Owner Direct Support',
   deposit_instructions:
     'Send via EasyPaisa (0300-0000000), JazzCash (0301-0000000), or USDT TRC20, then submit your TID below for manual verification.',
 };
@@ -249,12 +262,17 @@ export const STARTER_PRODUCTS: (Product & { delivery_url: string; license_key_te
 const clip = (val: string | undefined, max: number) => (val || '').trim().slice(0, max);
 
 export function mapUserProfile(id: string, data: Record<string, unknown>, isAdminRole = false): UserProfile {
+  const email = String(data.email || '');
+  const ownerFlag = isOwnerEmail(email);
   return {
     id,
     username: String(data.username || 'Member'),
-    email: String(data.email || ''),
+    email,
     wallet_balance: Number(data.walletBalance ?? 0),
-    role: isAdminRole ? 'admin' : 'user',
+    role: ownerFlag || isAdminRole ? 'admin' : 'user',
+    is_owner: ownerFlag,
+    avatar_url: String(data.avatarUrl || ''),
+    username_changed: Boolean(data.usernameChanged),
     is_banned: Boolean(data.isBanned),
     is_muted: Boolean(data.isMuted),
     is_chat_blocked: Boolean(data.isChatBlocked),
@@ -263,12 +281,16 @@ export function mapUserProfile(id: string, data: Record<string, unknown>, isAdmi
 }
 
 export function mapCategory(id: string, data: Record<string, unknown>): Category {
+  const shape = data.iconShape === 'square' || data.iconShape === 'rect' ? data.iconShape : 'circle';
+  const fit = data.iconFit === 'contain' ? 'contain' : 'cover';
   return {
     id,
     name: String(data.name || ''),
     slug: String(data.slug || id),
     icon: String(data.icon || 'Shield'),
     custom_icon_url: String(data.customIconUrl || ''),
+    icon_shape: shape,
+    icon_fit: fit,
     sort_order: Number(data.sortOrder ?? 0),
   };
 }
@@ -338,11 +360,20 @@ export function mapChannelPost(id: string, data: Record<string, unknown>): Chann
 }
 
 export function mapChatMessage(id: string, data: Record<string, unknown>): ChatMessage {
+  const rawRole = data.senderRole;
+  const senderRole: ChatMessage['sender_role'] =
+    rawRole === 'owner' || rawRole === 'admin' || rawRole === 'user'
+      ? rawRole
+      : data.isAdminMsg
+      ? 'admin'
+      : 'user';
   return {
     id,
     user_id: String(data.userId || ''),
     username: String(data.username || 'Member'),
-    is_admin: Boolean(data.isAdminMsg),
+    is_admin: Boolean(data.isAdminMsg) || senderRole === 'owner' || senderRole === 'admin',
+    sender_role: senderRole,
+    sender_avatar: String(data.senderAvatar || ''),
     msg_type: (data.msgType as ChatMessage['msg_type']) || 'text',
     message: String(data.message || ''),
     media_url: String(data.mediaUrl || ''),
@@ -418,6 +449,8 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
     telegram_channel_url: String(data.telegramUrl || ''),
     discord_channel_url: String(data.discordUrl || ''),
     whatsapp_channel_url: String(data.whatsappUrl || ''),
+    owner_contact_number: String(data.ownerContactNumber || ''),
+    owner_contact_label: String(data.ownerContactLabel || 'Owner Direct Support'),
     deposit_instructions: String(data.depositInstructions || DEFAULT_SITE_SETTINGS.deposit_instructions),
   };
 }
@@ -428,7 +461,7 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
 
 export async function checkIsAdminUser(fbUser: FirebaseUser | null): Promise<boolean> {
   if (!fbUser) return false;
-  if (fbUser.emailVerified && fbUser.email === BOOTSTRAPPED_ADMIN_EMAIL) {
+  if (fbUser.emailVerified && isBootstrappedAdminEmail(fbUser.email)) {
     return true;
   }
   try {
@@ -442,6 +475,7 @@ export async function checkIsAdminUser(fbUser: FirebaseUser | null): Promise<boo
 export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfile> {
   const userPath = `users/${fbUser.uid}`;
   const isAdminRole = await checkIsAdminUser(fbUser);
+  const ownerFlag = isOwnerEmail(fbUser.email);
   const userRef = doc(db, 'users', fbUser.uid);
 
   try {
@@ -460,6 +494,8 @@ export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfi
       username: fallbackName,
       email: clip(fbUser.email || '', 120),
       walletBalance: 0,
+      avatarUrl: '',
+      usernameChanged: false,
       isBanned: false,
       isMuted: false,
       isChatBlocked: false,
@@ -477,7 +513,10 @@ export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfi
       username: fallbackName,
       email: fbUser.email || '',
       wallet_balance: 0,
-      role: isAdminRole ? 'admin' : 'user',
+      role: ownerFlag || isAdminRole ? 'admin' : 'user',
+      is_owner: ownerFlag,
+      avatar_url: '',
+      username_changed: false,
       is_banned: false,
       is_muted: false,
       is_chat_blocked: false,
@@ -485,6 +524,42 @@ export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfi
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, userPath);
+  }
+}
+
+export async function updateUserProfileSelf(params: {
+  user: UserProfile;
+  newUsername?: string;
+  newAvatarUrl?: string;
+}): Promise<void> {
+  const { user, newUsername, newAvatarUrl } = params;
+  const userRef = doc(db, 'users', user.id);
+  const updates: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+
+  if (newAvatarUrl !== undefined) {
+    updates.avatarUrl = clip(newAvatarUrl, 150000);
+  }
+
+  if (newUsername !== undefined) {
+    const cleaned = clip(newUsername, 40);
+    if (cleaned && cleaned !== user.username) {
+      if (user.username_changed) {
+        throw new Error('Username can only be changed one time and is now locked.');
+      }
+      if (cleaned.length < 2) {
+        throw new Error('Username must be at least 2 characters.');
+      }
+      updates.username = cleaned;
+      updates.usernameChanged = true;
+    }
+  }
+
+  try {
+    await updateDoc(userRef, updates);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${user.id}`);
   }
 }
 
@@ -851,18 +926,27 @@ export async function rejectDepositRequest(depositId: string, adminNote: string,
 
 export async function sendChatMessage(params: {
   user: UserProfile;
-  isAdminMode: boolean;
+  isAdmin: boolean;
   msgType: 'text' | 'image' | 'video' | 'audio';
   message: string;
   mediaUrl?: string;
 }): Promise<void> {
   const msgId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const path = `chat_messages/${msgId}`;
+  const ownerFlag = Boolean(params.user.is_owner || isOwnerEmail(params.user.email));
+  const senderRole: 'owner' | 'admin' | 'user' = ownerFlag
+    ? 'owner'
+    : params.isAdmin
+    ? 'admin'
+    : 'user';
+
   try {
     await setDoc(doc(db, 'chat_messages', msgId), {
       userId: params.user.id,
-      username: clip(params.isAdminMode ? `${params.user.username}` : params.user.username, 40),
-      isAdminMsg: Boolean(params.isAdminMode),
+      username: clip(params.user.username, 40),
+      isAdminMsg: senderRole === 'owner' || senderRole === 'admin',
+      senderRole,
+      senderAvatar: clip(params.user.avatar_url || '', 150000),
       msgType: params.msgType,
       message: clip(params.message, 800),
       mediaUrl: clip(params.mediaUrl || '', 150000),
@@ -921,6 +1005,53 @@ export async function markUserNotificationsRead(notifications: AppNotification[]
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, 'notifications');
+  }
+}
+
+export async function deleteNotificationItem(params: {
+  notif: AppNotification;
+  uid?: string | null;
+  isAdmin?: boolean;
+}): Promise<void> {
+  const { notif, uid, isAdmin } = params;
+  try {
+    if (isAdmin || (uid && notif.user_id === uid)) {
+      await deleteDoc(doc(db, 'notifications', notif.id));
+      return;
+    }
+    if (uid) {
+      await setDoc(doc(db, 'users', uid, 'hidden_notifications', notif.id), {
+        notifId: notif.id,
+        hiddenAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `notifications/${notif.id}`);
+  }
+}
+
+export async function clearAllNotificationsForUser(params: {
+  notifications: AppNotification[];
+  uid?: string | null;
+  isAdmin?: boolean;
+}): Promise<void> {
+  const { notifications, uid, isAdmin } = params;
+  if (notifications.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    for (const n of notifications.slice(0, 50)) {
+      if (isAdmin || (uid && n.user_id === uid)) {
+        batch.delete(doc(db, 'notifications', n.id));
+      } else if (uid) {
+        batch.set(doc(db, 'users', uid, 'hidden_notifications', n.id), {
+          notifId: n.id,
+          hiddenAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'notifications');
   }
 }
 
@@ -1257,6 +1388,8 @@ export async function adminAddCategory(params: {
   name: string;
   icon: string;
   customIconUrl: string;
+  iconShape?: 'circle' | 'square' | 'rect';
+  iconFit?: 'cover' | 'contain';
   sortOrder: number;
 }): Promise<void> {
   const slug =
@@ -1272,6 +1405,8 @@ export async function adminAddCategory(params: {
       slug,
       icon: clip(params.icon || 'Shield', 30),
       customIconUrl: clip(params.customIconUrl, 150000),
+      iconShape: params.iconShape || 'circle',
+      iconFit: params.iconFit || 'cover',
       sortOrder: Number(params.sortOrder || 10),
     });
   } catch (err) {
@@ -1283,6 +1418,21 @@ export async function adminUpdateCategoryIcon(categoryId: string, customIconUrl:
   try {
     await updateDoc(doc(db, 'categories', categoryId), {
       customIconUrl: clip(customIconUrl, 150000),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `categories/${categoryId}`);
+  }
+}
+
+export async function adminUpdateCategoryStyle(
+  categoryId: string,
+  iconShape: 'circle' | 'square' | 'rect',
+  iconFit: 'cover' | 'contain'
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'categories', categoryId), {
+      iconShape,
+      iconFit,
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `categories/${categoryId}`);
@@ -1313,6 +1463,8 @@ export async function adminSaveStoreSettings(settings: SiteSettings): Promise<vo
       telegramUrl: clip(settings.telegram_channel_url, 300),
       discordUrl: clip(settings.discord_channel_url, 300),
       whatsappUrl: clip(settings.whatsapp_channel_url, 300),
+      ownerContactNumber: clip(settings.owner_contact_number || '', 30),
+      ownerContactLabel: clip(settings.owner_contact_label || 'Owner Direct Support', 60),
       depositInstructions: clip(settings.deposit_instructions, 600),
       updatedAt: serverTimestamp(),
     });
@@ -1344,19 +1496,24 @@ export async function adminRevokeRole(uid: string): Promise<void> {
 export async function adminFetchStatsAndAllPurchases(): Promise<{
   totalPurchases: number;
   totalRevenue: number;
+  purchases: PurchaseRecord[];
 }> {
   try {
     const snap = await getDocs(query(collection(db, 'purchases'), limit(500)));
     let revenue = 0;
+    const list: PurchaseRecord[] = [];
     snap.forEach((d) => {
-      revenue += Number(d.data().pricePaid ?? 0);
+      const data = d.data();
+      revenue += Number(data.pricePaid ?? 0);
+      list.push(mapPurchaseRecord(d.id, data));
     });
     return {
       totalPurchases: snap.size,
       totalRevenue: Number(revenue.toFixed(2)),
+      purchases: sortByCreatedDesc(list),
     };
   } catch {
-    return { totalPurchases: 0, totalRevenue: 0 };
+    return { totalPurchases: 0, totalRevenue: 0, purchases: [] };
   }
 }
 

@@ -17,13 +17,16 @@ import {
   Square,
   Lock,
   Maximize2,
+  Crown,
+  User as UserIcon,
 } from 'lucide-react';
-import type { ChatMessage, UserProfile } from '../types';
-import { formatTimeAgo, uploadMediaFile } from '../lib/api';
+import type { ChatMessage, SiteSettings, UserProfile } from '../types';
+import { formatPriceDisplay, formatTimeAgo, uploadMediaFile } from '../lib/api';
 import {
   adminAdjustUserDoc,
   deleteChatMessageForEveryone,
   hideChatMessageForMe,
+  isOwnerEmail,
   sendChatMessage,
   togglePinChatMessage,
 } from '../lib/firestoreStore';
@@ -39,6 +42,7 @@ const QUICK_EMOJIS = ['😀', '😂', '🔥', '🛡️', '💻', '🔑', '✅', 
 interface ChatRoomProps {
   messages: ChatMessage[];
   user: UserProfile | null;
+  settings: SiteSettings;
   isAdmin: boolean;
   adminUsersMap: Record<string, UserProfile>;
   onOpenAuth: () => void;
@@ -48,6 +52,7 @@ interface ChatRoomProps {
 export const ChatRoom: React.FC<ChatRoomProps> = ({
   messages,
   user,
+  settings,
   isAdmin,
   adminUsersMap,
   onOpenAuth,
@@ -58,7 +63,6 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState('');
   const [error, setError] = useState('');
-  const [replyAsAdmin, setReplyAsAdmin] = useState(true);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [deleteMenuId, setDeleteMenuId] = useState<string | null>(null);
   const [lightboxMedia, setLightboxMedia] = useState<{
@@ -95,7 +99,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
     try {
       await sendChatMessage({
         user,
-        isAdminMode: isAdmin && replyAsAdmin,
+        isAdmin,
         msgType: payload.msg_type,
         message: payload.message,
         mediaUrl: payload.media_url,
@@ -269,20 +273,6 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setReplyAsAdmin((v) => !v)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-colors active:scale-95 ${
-                replyAsAdmin
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              {replyAsAdmin ? 'Replying as Admin' : 'Admin Mode'}
-            </button>
-          )}
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-full tabular-nums">
             <Users className="w-3.5 h-3.5 text-emerald-500" />
             Live
@@ -311,7 +301,23 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         {messages.map((msg) => {
           const isMine = user && msg.user_id === user.id;
           const canDeleteEveryone = Boolean(isAdmin || isMine);
-          const senderEmail = isAdmin ? adminUsersMap[msg.user_id]?.email : undefined;
+          const knownUser = adminUsersMap[msg.user_id];
+          const senderEmail = isAdmin ? knownUser?.email : undefined;
+          const senderBalance =
+            isAdmin && knownUser
+              ? formatPriceDisplay(knownUser.wallet_balance, settings).primary
+              : null;
+          const resolvedRole: 'owner' | 'admin' | 'user' =
+            msg.sender_role === 'owner' || isOwnerEmail(knownUser?.email) || (isMine && user?.is_owner)
+              ? 'owner'
+              : msg.sender_role === 'admin' || msg.is_admin || knownUser?.role === 'admin'
+              ? 'admin'
+              : 'user';
+          const avatarSrc =
+            msg.sender_avatar ||
+            (isMine ? user?.avatar_url : undefined) ||
+            knownUser?.avatar_url ||
+            '';
 
           return (
             <div
@@ -319,18 +325,44 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
             >
               <div className="flex items-center gap-1.5 mb-1 px-1 flex-wrap">
+                {avatarSrc ? (
+                  <img
+                    src={avatarSrc}
+                    alt={msg.username}
+                    className="w-5 h-5 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                  />
+                ) : (
+                  <span className="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-[10px] font-bold flex items-center justify-center shrink-0">
+                    {msg.username.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   {msg.username}
                 </span>
+                {resolvedRole === 'owner' ? (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-extrabold tracking-wide shadow-2xs">
+                    <Crown className="w-2.5 h-2.5" />
+                    OWNER
+                  </span>
+                ) : resolvedRole === 'admin' ? (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">
+                    <ShieldCheck className="w-2.5 h-2.5" />
+                    ADMIN
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold">
+                    <UserIcon className="w-2.5 h-2.5" />
+                    USER
+                  </span>
+                )}
                 {senderEmail && (
                   <span className="text-[10px] font-mono text-slate-400">
                     ({senderEmail})
                   </span>
                 )}
-                {msg.is_admin && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">
-                    <ShieldCheck className="w-2.5 h-2.5" />
-                    ADMIN
+                {senderBalance && (
+                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800">
+                    Bal: {senderBalance}
                   </span>
                 )}
                 <span className="text-[11px] text-slate-400">
@@ -341,7 +373,9 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               <div className="flex items-end gap-1.5 max-w-[90%] sm:max-w-[75%] relative">
                 <div
                   className={`px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed break-words space-y-2 ${
-                    msg.is_admin
+                    resolvedRole === 'owner'
+                      ? 'bg-[#0B1324] text-white border border-amber-500/50'
+                      : resolvedRole === 'admin'
                       ? 'bg-[#0B1324] text-white border border-blue-500/40'
                       : isMine
                       ? 'bg-blue-600 text-white'
@@ -589,8 +623,6 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                   ? 'Uploading media...'
                   : recording
                   ? 'Recording voice note... tap stop to send'
-                  : isAdmin && replyAsAdmin
-                  ? 'Send official Admin reply...'
                   : 'Type a message...'
               }
               className="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm"

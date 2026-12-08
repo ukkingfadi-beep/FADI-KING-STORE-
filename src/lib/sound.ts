@@ -96,3 +96,32 @@ export function playAlertChime(highPriority = false): void {
   }
 }
 
+/**
+ * Plays a distinct crisp two-tone chime when an incoming community chat message arrives.
+ */
+export function playChatMessageTone(): void {
+  if (mutedState) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = [783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.075;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.06, start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.18);
+    });
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+

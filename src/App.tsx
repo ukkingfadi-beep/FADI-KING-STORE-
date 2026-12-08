@@ -35,6 +35,15 @@ import {
   Bell,
   BellRing,
   X,
+  Camera,
+  CheckCircle2,
+  Coins,
+  Crown,
+  Edit3,
+  Headphones,
+  Lock,
+  Phone,
+  Upload,
 } from 'lucide-react';
 import type {
   Announcement,
@@ -43,13 +52,20 @@ import type {
   Category,
   ChannelPost,
   ChatMessage,
+  CurrencyMode,
   DepositRequest,
   Product,
   PurchaseRecord,
   SiteSettings,
   UserProfile,
 } from './types';
-import { formatPriceDisplay, formatTimeAgo } from './lib/api';
+import {
+  formatOwnerWhatsAppHref,
+  formatPriceDisplay,
+  formatTimeAgo,
+  isValidOwnerContactNumber,
+  uploadMediaFile,
+} from './lib/api';
 import {
   auth,
   db,
@@ -60,7 +76,9 @@ import {
 import {
   adminFetchAllUsers,
   checkIsAdminUser,
+  clearAllNotificationsForUser,
   DEFAULT_SITE_SETTINGS,
+  deleteNotificationItem,
   ensureUserProfile,
   fetchDeliverableForOwnedProduct,
   initializeStarterCatalogOnce,
@@ -82,8 +100,15 @@ import {
   STARTER_CATEGORIES,
   STARTER_CHANNEL_POSTS,
   STARTER_PRODUCTS,
+  updateUserProfileSelf,
 } from './lib/firestoreStore';
-import { isSoundMuted, playTikSound, setSoundMuted } from './lib/sound';
+import {
+  isSoundMuted,
+  playAlertChime,
+  playChatMessageTone,
+  playTikSound,
+  setSoundMuted,
+} from './lib/sound';
 import {
   getNotificationPermissionState,
   listenForegroundFcm,
@@ -112,6 +137,20 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 };
 
 const DARK_MODE_STORAGE_KEY = 'fkmd_dark_mode';
+const CURRENCY_STORAGE_KEY = 'fkmd_currency_override';
+const GUEST_HIDDEN_NOTIFS_KEY = 'fkmd_hidden_notifs';
+
+function loadGuestHiddenNotifs(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(GUEST_HIDDEN_NOTIFS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
 
 function resolveInitialTab(): ActiveTab {
   if (typeof window === 'undefined') return 'home';
@@ -169,8 +208,26 @@ export default function App() {
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
   const [depositRequests, setDepositRequests] = useState<DepositRequest[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [hiddenNotificationIds, setHiddenNotificationIds] = useState<Set<string>>(() =>
+    loadGuestHiddenNotifs()
+  );
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [hiddenMessageIds, setHiddenMessageIds] = useState<Set<string>>(new Set());
+
+  // User-level currency switcher override (USD / PKR / BOTH)
+  const [currencyOverride, setCurrencyOverride] = useState<CurrencyMode | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const saved = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
+    return saved === 'USD' || saved === 'PKR' || saved === 'BOTH' ? saved : null;
+  });
+
+  // Profile self-management state
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarPreviewShape, setAvatarPreviewShape] = useState<'circle' | 'square'>('circle');
+  const [usernameInput, setUsernameInput] = useState('');
+  const [usernameSaving, setUsernameSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState('');
+  const [profileError, setProfileError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -187,6 +244,23 @@ export default function App() {
   const pointerStartXRef = useRef<number | null>(null);
   const seenNotificationIdsRef = useRef<Set<string> | null>(null);
   const seenPendingDepositIdsRef = useRef<Set<string> | null>(null);
+  const seenChatIdsRef = useRef<Set<string> | null>(null);
+
+  const effectiveSettings = useMemo<SiteSettings>(
+    () => (currencyOverride ? { ...settings, currency_mode: currencyOverride } : settings),
+    [settings, currencyOverride]
+  );
+
+  const handleSelectCurrencyMode = useCallback((mode: CurrencyMode) => {
+    setCurrencyOverride(mode);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(CURRENCY_STORAGE_KEY, mode);
+    }
+  }, []);
+
+  useEffect(() => {
+    setUsernameInput(user?.username || '');
+  }, [user?.username]);
 
   // Sync Dark Mode class on <html>
   useEffect(() => {
@@ -242,6 +316,7 @@ export default function App() {
         setPurchases([]);
         setDepositRequests([]);
         setNotifications([]);
+        setHiddenNotificationIds(loadGuestHiddenNotifs());
         setHiddenMessageIds(new Set());
         setAuthReady(true);
         return;
@@ -504,6 +579,7 @@ export default function App() {
               if (!prevSeen.has(item.id)) {
                 prevSeen.add(item.id);
                 if (!item.is_read) {
+                  playAlertChime(item.type === 'release');
                   void triggerLocalOSPushNotification({
                     title: item.title,
                     body: item.body,
@@ -523,6 +599,16 @@ export default function App() {
           }
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'users', uid, 'hidden_notifications'), limit(100)),
+        (snap) => {
+          setHiddenNotificationIds(new Set(snap.docs.map((d) => d.id)));
+        },
+        () => {}
       )
     );
 
@@ -558,6 +644,7 @@ export default function App() {
           for (const item of mapped) {
             if (!prevSeen.has(item.id)) {
               prevSeen.add(item.id);
+              playAlertChime(item.type === 'release');
               void triggerLocalOSPushNotification({
                 title: item.title,
                 body: item.body,
@@ -606,7 +693,8 @@ export default function App() {
         for (const dep of pending) {
           if (!prevSeen.has(dep.id)) {
             prevSeen.add(dep.id);
-            const priceLabel = formatPriceDisplay(dep.amount_submitted, settings).primary;
+            playAlertChime(true);
+            const priceLabel = formatPriceDisplay(dep.amount_submitted, effectiveSettings).primary;
             void triggerLocalOSPushNotification({
               title: `New Deposit Alert: ${priceLabel}`,
               body: `@${dep.username} via ${dep.payment_method} (TID: ${dep.transaction_ref})`,
@@ -621,7 +709,7 @@ export default function App() {
       () => {}
     );
     return unsub;
-  }, [authReady, uid, isAdmin, settings]);
+  }, [authReady, uid, isAdmin, effectiveSettings]);
 
   // Live Chat Room Listener (Revoked immediately if email blocked or banned)
   const isChatRevoked = Boolean(user && (user.is_chat_blocked || user.is_banned) && !isAdmin);
@@ -629,6 +717,7 @@ export default function App() {
     if (!authReady) return;
     if (isChatRevoked) {
       setChatMessages([]);
+      seenChatIdsRef.current = null;
       return;
     }
 
@@ -640,6 +729,24 @@ export default function App() {
           .map((d) => mapChatMessage(d.id, d.data()))
           .reverse();
         setChatMessages(list);
+
+        const prevSeen = seenChatIdsRef.current;
+        if (!prevSeen) {
+          seenChatIdsRef.current = new Set(list.map((m) => m.id));
+        } else {
+          let hasNewIncoming = false;
+          for (const msg of list) {
+            if (!prevSeen.has(msg.id)) {
+              prevSeen.add(msg.id);
+              if (msg.user_id !== uid) {
+                hasNewIncoming = true;
+              }
+            }
+          }
+          if (hasNewIncoming) {
+            playChatMessageTone();
+          }
+        }
       },
       (err) => {
         const msg = err instanceof Error ? err.message : String(err);
@@ -651,11 +758,16 @@ export default function App() {
       }
     );
     return unsub;
-  }, [authReady, isChatRevoked]);
+  }, [authReady, isChatRevoked, uid]);
 
   const visibleChatMessages = useMemo(
     () => chatMessages.filter((m) => !hiddenMessageIds.has(m.id)),
     [chatMessages, hiddenMessageIds]
+  );
+
+  const visibleNotifications = useMemo(
+    () => notifications.filter((n) => !hiddenNotificationIds.has(n.id)),
+    [notifications, hiddenNotificationIds]
   );
 
   const heroBanners = useMemo(() => {
@@ -668,7 +780,7 @@ export default function App() {
     );
 
     const productSlides: Banner[] = products.slice(0, 4).map((prod, idx) => {
-      const priceText = formatPriceDisplay(prod.price, settings).primary;
+      const priceText = formatPriceDisplay(prod.price, effectiveSettings).primary;
       return {
         id: `hero_prod_${prod.id}`,
         kicker: `${prod.badge || 'FEATURED'} · ${priceText}`,
@@ -698,7 +810,7 @@ export default function App() {
         ? { ...b, cta_target: 'catalog' as const, cta_label: 'BUY NOW' }
         : b
     );
-  }, [banners, products, settings]);
+  }, [banners, products, effectiveSettings]);
 
   const secondaryBanner = useMemo(
     () => banners.find((b) => b.placement === 'secondary') || null,
@@ -784,7 +896,89 @@ export default function App() {
   const handleMarkNotificationsRead = () => {
     if (!user) return;
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    markUserNotificationsRead(notifications, user.id).catch(() => {});
+    markUserNotificationsRead(visibleNotifications, user.id).catch(() => {});
+  };
+
+  const handleDeleteNotification = (notif: AppNotification) => {
+    setHiddenNotificationIds((prev) => {
+      const next = new Set(prev);
+      next.add(notif.id);
+      if (!user && typeof window !== 'undefined') {
+        window.localStorage.setItem(GUEST_HIDDEN_NOTIFS_KEY, JSON.stringify([...next].slice(-100)));
+      }
+      return next;
+    });
+    if (user) {
+      deleteNotificationItem({ notif, uid: user.id, isAdmin }).catch(() => {});
+    }
+  };
+
+  const handleClearAllNotifications = () => {
+    if (visibleNotifications.length === 0) return;
+    const idsToHide = visibleNotifications.map((n) => n.id);
+    setHiddenNotificationIds((prev) => {
+      const next = new Set([...prev, ...idsToHide]);
+      if (!user && typeof window !== 'undefined') {
+        window.localStorage.setItem(GUEST_HIDDEN_NOTIFS_KEY, JSON.stringify([...next].slice(-100)));
+      }
+      return next;
+    });
+    if (user) {
+      clearAllNotificationsForUser({
+        notifications: visibleNotifications,
+        uid: user.id,
+        isAdmin,
+      }).catch(() => {});
+    }
+  };
+
+  const handleAvatarUpload = async (file: File) => {
+    if (!user) return;
+    setAvatarUploading(true);
+    setProfileNotice('');
+    setProfileError('');
+    try {
+      const uploaded = await uploadMediaFile(file, 'avatars', { preferredKind: 'image' });
+      await updateUserProfileSelf({ user, newAvatarUrl: uploaded.url });
+      setUser((prev) => (prev ? { ...prev, avatar_url: uploaded.url } : prev));
+      setProfileNotice('Profile picture updated.');
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : 'Failed to upload profile photo.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const handleSaveOneTimeUsername = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setProfileNotice('');
+    setProfileError('');
+    const nextName = usernameInput.trim();
+    if (user.username_changed) {
+      setProfileError('Username can only be changed one time and is permanently locked.');
+      return;
+    }
+    if (nextName.length < 2 || nextName.length > 40) {
+      setProfileError('Username must be between 2 and 40 characters.');
+      return;
+    }
+    if (nextName === user.username) {
+      setProfileError('Enter a different username to use your one-time change.');
+      return;
+    }
+    setUsernameSaving(true);
+    try {
+      await updateUserProfileSelf({ user, newUsername: nextName });
+      setUser((prev) =>
+        prev ? { ...prev, username: nextName, username_changed: true } : prev
+      );
+      setProfileNotice('Username updated permanently (1/1 change used).');
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : 'Failed to update username.');
+    } finally {
+      setUsernameSaving(false);
+    }
   };
 
   const handleUsersLoaded = useCallback((list: UserProfile[]) => {
@@ -794,7 +988,8 @@ export default function App() {
   }, []);
 
   const activeHero = heroBanners[heroIndex % Math.max(1, heroBanners.length)] || null;
-  const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, settings) : null;
+  const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, effectiveSettings) : null;
+  const ownerContactReady = isValidOwnerContactNumber(settings.owner_contact_number);
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#060B16] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
@@ -815,9 +1010,9 @@ export default function App() {
 
       <div className="relative z-10">
         <HeaderAndNav
-          settings={settings}
+          settings={effectiveSettings}
           announcements={announcements}
-          notifications={notifications}
+          notifications={visibleNotifications}
           user={user}
           purchasesCount={purchases.length}
           activeTab={activeTab}
@@ -825,11 +1020,14 @@ export default function App() {
           soundMuted={soundMuted}
           onToggleDarkMode={handleToggleDarkMode}
           onToggleSoundMute={handleToggleSoundMute}
+          onSelectCurrencyMode={handleSelectCurrencyMode}
           onSelectTab={setActiveTab}
           onOpenHiddenAdmin={() => setActiveTab('admin')}
           onOpenAuth={() => setAuthModalOpen(true)}
           onLogout={handleLogout}
           onMarkNotificationsRead={handleMarkNotificationsRead}
+          onDeleteNotification={handleDeleteNotification}
+          onClearAllNotifications={handleClearAllNotifications}
         />
 
         <main className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 space-y-6">
@@ -851,7 +1049,7 @@ export default function App() {
                   <div className="font-display font-bold text-sm sm:text-base">
                     @{liveDepositAlert.username} submitted{' '}
                     <span className="text-blue-400 font-mono">
-                      {formatPriceDisplay(liveDepositAlert.amount_submitted, settings).primary}
+                      {formatPriceDisplay(liveDepositAlert.amount_submitted, effectiveSettings).primary}
                     </span>{' '}
                     via {liveDepositAlert.payment_method}
                   </div>
@@ -1158,15 +1356,27 @@ export default function App() {
                   {categories.map((cat) => {
                     const Icon = CATEGORY_ICONS[cat.icon] || Layers;
                     const active = selectedCategory === cat.slug;
+                    const shapeClass =
+                      cat.icon_shape === 'rect'
+                        ? 'w-20 h-14 rounded-2xl'
+                        : cat.icon_shape === 'square'
+                        ? 'w-14 h-14 rounded-2xl'
+                        : 'w-14 h-14 rounded-full';
+                    const btnWidthClass = cat.icon_shape === 'rect' ? 'w-20' : 'w-16';
+                    const fitClass =
+                      cat.icon_fit === 'contain'
+                        ? 'object-contain p-1 bg-white dark:bg-slate-900'
+                        : 'object-cover';
+
                     return (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => setSelectedCategory(cat.slug)}
-                        className="flex flex-col items-center gap-1.5 shrink-0 w-16 group active:scale-95 transition-transform"
+                        className={`flex flex-col items-center gap-1.5 shrink-0 ${btnWidthClass} group active:scale-95 transition-transform`}
                       >
                         <div
-                          className={`w-14 h-14 rounded-full flex items-center justify-center border overflow-hidden transition-all ${
+                          className={`${shapeClass} flex items-center justify-center border overflow-hidden transition-all ${
                             active
                               ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-blue-600/30 shadow-sm'
                               : 'bg-slate-50 dark:bg-[#0D1424] text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-800 group-hover:border-blue-400'
@@ -1176,7 +1386,7 @@ export default function App() {
                             <img
                               src={cat.custom_icon_url}
                               alt={cat.name}
-                              className="w-full h-full object-cover"
+                              className={`w-full h-full ${fitClass}`}
                             />
                           ) : (
                             <Icon className="w-6 h-6" />
@@ -1234,7 +1444,7 @@ export default function App() {
                       <ProductCard
                         key={prod.id}
                         product={prod}
-                        settings={settings}
+                        settings={effectiveSettings}
                         isOwned={ownedProductMap.has(prod.id)}
                         onSelect={setSelectedProduct}
                       />
@@ -1397,7 +1607,7 @@ export default function App() {
                     <ProductCard
                       key={prod.id}
                       product={prod}
-                      settings={settings}
+                      settings={effectiveSettings}
                       isOwned={ownedProductMap.has(prod.id)}
                       onSelect={setSelectedProduct}
                     />
@@ -1409,7 +1619,7 @@ export default function App() {
 
           {/* OFFICIAL CHANNEL */}
           {activeTab === 'channel' && (
-            <OfficialChannel posts={channelPosts} settings={settings} />
+            <OfficialChannel posts={channelPosts} settings={effectiveSettings} />
           )}
 
           {/* LIVE CHAT ROOM */}
@@ -1418,6 +1628,7 @@ export default function App() {
               messages={visibleChatMessages}
               user={user}
               isAdmin={isAdmin}
+              settings={effectiveSettings}
               adminUsersMap={adminUsersMap}
               onOpenAuth={() => setAuthModalOpen(true)}
               onLocalHideMessage={(id) =>
@@ -1430,8 +1641,9 @@ export default function App() {
           {activeTab === 'wallet' && (
             <WalletView
               user={user}
-              settings={settings}
+              settings={effectiveSettings}
               depositRequests={depositRequests}
+              onSelectCurrencyMode={handleSelectCurrencyMode}
               onOpenAuth={() => setAuthModalOpen(true)}
               onDepositSubmitted={(dep) =>
                 setDepositRequests((prev) =>
@@ -1446,7 +1658,7 @@ export default function App() {
             <PurchasesView
               user={user}
               purchases={purchases}
-              settings={settings}
+              settings={effectiveSettings}
               onOpenAuth={() => setAuthModalOpen(true)}
               onBrowseStore={() => setActiveTab('catalog')}
             />
@@ -1462,21 +1674,78 @@ export default function App() {
               <div className="bg-[#0B1324] dark:bg-[#0D162B] text-white rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
                 {user && walletDisplay ? (
                   <>
-                    <div>
-                      <span className="text-xs font-semibold text-blue-400 uppercase tracking-wider">
-                        Member Account
-                      </span>
-                      <h2 className="font-display font-extrabold text-2xl mt-0.5">
-                        @{user.username}
-                      </h2>
-                      <p className="text-xs font-mono text-slate-300">{user.email}</p>
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="relative shrink-0">
+                        <div
+                          className={`w-16 h-16 overflow-hidden border-2 border-blue-500/60 bg-slate-800 flex items-center justify-center ${
+                            avatarPreviewShape === 'square' ? 'rounded-2xl' : 'rounded-full'
+                          }`}
+                        >
+                          {user.avatar_url ? (
+                            <img
+                              src={user.avatar_url}
+                              alt={user.username}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="font-display font-extrabold text-xl text-blue-300">
+                              {user.username.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <label
+                          className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center cursor-pointer shadow-md border-2 border-[#0B1324]"
+                          title="Upload profile picture"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={avatarUploading}
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) void handleAvatarUpload(file);
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-blue-400 uppercase tracking-wider">
+                            Member Account
+                          </span>
+                          {user.is_owner ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-extrabold uppercase">
+                              <Crown className="w-3 h-3" />
+                              Owner
+                            </span>
+                          ) : isAdmin ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/20 border border-blue-400/50 text-blue-300 text-[10px] font-extrabold uppercase">
+                              <Shield className="w-3 h-3" />
+                              Admin
+                            </span>
+                          ) : null}
+                        </div>
+                        <h2 className="font-display font-extrabold text-2xl mt-0.5 truncate">
+                          @{user.username}
+                        </h2>
+                        <p className="text-xs font-mono text-slate-300 truncate">{user.email}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
+
+                    <div className="flex items-center gap-3 flex-wrap">
                       <div className="bg-white/10 rounded-2xl px-4 py-2.5">
                         <span className="text-[11px] text-slate-300 block">Wallet</span>
                         <span className="font-mono font-bold text-lg tabular-nums">
                           {walletDisplay.primary}
                         </span>
+                        {walletDisplay.secondary && (
+                          <span className="block text-[11px] font-mono text-slate-300">
+                            {walletDisplay.secondary}
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -1506,6 +1775,241 @@ export default function App() {
                     </button>
                   </div>
                 )}
+              </div>
+
+              {/* User Profile Management (Avatar Upload + One-Time Username Change) */}
+              {user && (
+                <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                        <Edit3 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                        Profile Settings
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Update your profile picture anytime. Username change is strictly limited to one time only.
+                      </p>
+                    </div>
+                    <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => setAvatarPreviewShape('circle')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                          avatarPreviewShape === 'circle'
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Circle
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAvatarPreviewShape('square')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                          avatarPreviewShape === 'square'
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Square
+                      </button>
+                    </div>
+                  </div>
+
+                  {profileError && (
+                    <div className="text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 rounded-xl px-3 py-2">
+                      {profileError}
+                    </div>
+                  )}
+                  {profileNotice && (
+                    <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-3 py-2 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      {profileNotice}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-12 h-12 shrink-0 overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center ${
+                            avatarPreviewShape === 'square' ? 'rounded-xl' : 'rounded-full'
+                          }`}
+                        >
+                          {user.avatar_url ? (
+                            <img
+                              src={user.avatar_url}
+                              alt={user.username}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="font-display font-bold text-sm text-slate-600 dark:text-slate-300">
+                              {user.username.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                            Profile Picture
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Visible in Chat &amp; Account Hub
+                          </div>
+                        </div>
+                      </div>
+                      <label className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95">
+                        <Upload className="w-3.5 h-3.5" />
+                        {avatarUploading ? 'Uploading...' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={avatarUploading}
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (file) void handleAvatarUpload(file);
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <form
+                      onSubmit={handleSaveOneTimeUsername}
+                      className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          Username
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded inline-flex items-center gap-1 ${
+                            user.username_changed
+                              ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                              : 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
+                          }`}
+                        >
+                          {user.username_changed && <Lock className="w-3 h-3" />}
+                          {user.username_changed ? '1/1 Used · Locked' : '1-Time Change Available'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={usernameInput}
+                          onChange={(e) => setUsernameInput(e.target.value)}
+                          disabled={Boolean(user.username_changed) || usernameSaving}
+                          maxLength={40}
+                          placeholder="Enter new username"
+                          className="flex-1 h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 disabled:opacity-60"
+                        />
+                        <button
+                          type="submit"
+                          disabled={Boolean(user.username_changed) || usernameSaving}
+                          className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-semibold shrink-0"
+                        >
+                          {user.username_changed
+                            ? 'Locked'
+                            : usernameSaving
+                            ? 'Saving...'
+                            : 'Save'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* Display Currency Switcher & Owner Support Integration */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <Coins className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                        Display Currency
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        Switch pricing &amp; balances between USD / PKR
+                      </div>
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                    {(['USD', 'PKR', 'BOTH'] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => handleSelectCurrencyMode(mode)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                          effectiveSettings.currency_mode === mode
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        ownerContactReady
+                          ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {ownerContactReady ? (
+                        <Headphones className="w-5 h-5" />
+                      ) : (
+                        <Lock className="w-5 h-5" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                        {ownerContactReady
+                          ? settings.owner_contact_label || 'Owner Support'
+                          : 'Owner Support'}
+                      </div>
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                        {ownerContactReady
+                          ? settings.owner_contact_number
+                          : 'Unavailable until Owner configures number'}
+                      </div>
+                    </div>
+                  </div>
+                  {ownerContactReady ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <a
+                        href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold active:scale-95"
+                      >
+                        Owner Support
+                      </a>
+                      <a
+                        href={`tel:${(settings.owner_contact_number || '').replace(/\s+/g, '')}`}
+                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        title="Call Owner"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </a>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400 text-xs font-bold cursor-not-allowed shrink-0"
+                    >
+                      Disabled
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1620,7 +2124,7 @@ export default function App() {
         {/* Product Detail & Content-Locked Checkout Modal */}
         <ProductModal
           product={selectedProduct}
-          settings={settings}
+          settings={effectiveSettings}
           user={user}
           existingPurchase={
             selectedProduct ? ownedProductMap.get(selectedProduct.id) : undefined

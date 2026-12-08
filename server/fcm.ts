@@ -53,7 +53,8 @@ function resolveServerFirebaseConfig(saProjectId?: string): FirebaseAppletConfig
   };
 }
 
-const BOOTSTRAPPED_ADMIN_EMAIL = 'ukkingfadi@gmail.com';
+const OWNER_EMAIL = 'fahdiking4@gmail.com';
+const BOOTSTRAPPED_ADMIN_EMAILS = new Set([OWNER_EMAIL, 'ukkingfadi@gmail.com']);
 const GOOGLE_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -251,7 +252,7 @@ export async function isVerifiedAdminUser(
   user: VerifiedFirebaseUser
 ): Promise<boolean> {
   if (!user.emailVerified) return false;
-  if (user.email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL) return true;
+  if (BOOTSTRAPPED_ADMIN_EMAILS.has(user.email.toLowerCase())) return true;
 
   const sa = getServiceAccount();
   if (!sa) return false;

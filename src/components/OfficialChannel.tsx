@@ -1,8 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Radio, Pin, ExternalLink, Send, MessageCircle, Globe } from 'lucide-react';
+import { Radio, Pin, ExternalLink, Send, MessageCircle, Globe, Headphones, Lock, Phone } from 'lucide-react';
 import type { ChannelPost, SiteSettings } from '../types';
-import { formatTimeAgo } from '../lib/api';
+import {
+  formatOwnerWhatsAppHref,
+  formatTimeAgo,
+  isValidOwnerContactNumber,
+} from '../lib/api';
 
 interface OfficialChannelProps {
   posts: ChannelPost[];
@@ -35,6 +39,7 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
   ].filter((c) => Boolean(c.url));
 
   const brandName = settings.site_name || 'FADI KING MD';
+  const ownerContactReady = isValidOwnerContactNumber(settings.owner_contact_number);
 
   return (
     <motion.div
@@ -59,36 +64,79 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
         </div>
       </div>
 
-      {/* External Channel Join Links */}
-      {socialChannels.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {socialChannels.map((ch) => {
-            const Icon = ch.icon;
-            return (
-              <a
-                key={ch.name}
-                href={ch.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#0D1424] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-all active:scale-[0.98]"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-10 h-10 rounded-xl ${ch.accent} text-white flex items-center justify-center shrink-0`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
-                      {ch.name}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{ch.subtitle}</div>
-                  </div>
+      {/* External Channel Join Links + Dynamic Owner Support */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {socialChannels.map((ch) => {
+          const Icon = ch.icon;
+          return (
+            <a
+              key={ch.name}
+              href={ch.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#0D1424] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-all active:scale-[0.98]"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-10 h-10 rounded-xl ${ch.accent} text-white flex items-center justify-center shrink-0`}>
+                  <Icon className="w-5 h-5" />
                 </div>
-                <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
-              </a>
-            );
-          })}
-        </div>
-      )}
+                <div className="min-w-0">
+                  <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                    {ch.name}
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{ch.subtitle}</div>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
+            </a>
+          );
+        })}
+
+        {ownerContactReady ? (
+          <a
+            href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 hover:border-amber-400 hover:shadow-sm transition-all active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                <Headphones className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-display font-bold text-sm text-amber-900 dark:text-amber-200 truncate">
+                  {settings.owner_contact_label || 'Owner Support'}
+                </div>
+                <div className="text-xs font-mono text-amber-700 dark:text-amber-300 truncate flex items-center gap-1">
+                  <Phone className="w-3 h-3 shrink-0" />
+                  {settings.owner_contact_number}
+                </div>
+              </div>
+            </div>
+            <ExternalLink className="w-4 h-4 text-amber-500 shrink-0" />
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-left opacity-60 cursor-not-allowed"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-display font-bold text-sm text-slate-600 dark:text-slate-300 truncate">
+                  Owner Support
+                </div>
+                <div className="text-xs text-slate-400 truncate">
+                  Unavailable until Owner configures contact
+                </div>
+              </div>
+            </div>
+          </button>
+        )}
+      </div>
 
       {/* Channel Feed Posts */}
       <div className="space-y-3">

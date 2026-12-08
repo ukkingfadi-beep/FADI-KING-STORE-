@@ -31,6 +31,11 @@ import {
   BellRing,
   Send,
   Smartphone,
+  Crown,
+  PackageCheck,
+  Search,
+  Headphones,
+  X,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
@@ -42,15 +47,19 @@ import type {
   ChannelPost,
   CurrencyMode,
   DepositRequest,
+  IconFit,
+  IconShape,
   MediaType,
   Product,
   PurchaseMode,
+  PurchaseRecord,
   SiteSettings,
   UserProfile,
 } from '../types';
 import {
   formatPriceDisplay,
   formatTimeAgo,
+  isValidOwnerContactNumber,
   uploadMediaFile,
 } from '../lib/api';
 import {
@@ -76,9 +85,11 @@ import {
   adminUpdateBanner,
   adminUpdateBannerHeight,
   adminUpdateCategoryIcon,
+  adminUpdateCategoryStyle,
   approveDepositAtomic,
   BOOTSTRAPPED_ADMIN_EMAIL,
   initializeStarterCatalogOnce,
+  isOwnerEmail,
   rejectDepositRequest,
 } from '../lib/firestoreStore';
 import {
@@ -191,6 +202,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newCatName, setNewCatName] = useState('');
   const [newCatIcon, setNewCatIcon] = useState('Shield');
   const [newCatCustomIcon, setNewCatCustomIcon] = useState('');
+  const [newCatShape, setNewCatShape] = useState<IconShape>('circle');
+  const [newCatFit, setNewCatFit] = useState<IconFit>('cover');
+
+  const [allPurchases, setAllPurchases] = useState<PurchaseRecord[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [inspectingUser, setInspectingUser] = useState<UserProfile | null>(null);
 
   const [feedback, setFeedback] = useState('');
   const [seeding, setSeeding] = useState(false);
@@ -232,6 +249,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setUsers(fetchedUsers);
     onUsersLoaded(fetchedUsers);
     setDeposits(fetchedDeposits);
+    setAllPurchases(purchaseStats.purchases);
     setPushDevicesCount(deviceCounts);
     setPushServerStatus(serverPush);
 
@@ -500,8 +518,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       <div className="bg-[#0B1324] dark:bg-[#0D162B] text-white rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
         <div>
           <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-4 h-4" />
-            Hidden Admin Control Console
+            {isOwnerEmail(user.email) ? <Crown className="w-4 h-4 text-amber-400" /> : <ShieldCheck className="w-4 h-4" />}
+            {isOwnerEmail(user.email) ? 'Owner Master Control Console' : 'Hidden Admin Control Console'}
           </div>
           <h2 className="font-display font-extrabold text-xl sm:text-2xl mt-0.5">
             {liveSettings.site_name || 'FADI KING MD'} · Firebase Live Control
@@ -1297,129 +1315,286 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* USERS & EMAIL CHAT BLOCKING */}
-      {section === 'users' && (
-        <div className="space-y-3">
-          {users.length === 0 ? (
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              No registered users yet.
+      {/* USERS, WALLET BALANCES, PURCHASES VISIBILITY & CHAT BLOCKING */}
+      {section === 'users' && (() => {
+        const q = userSearch.trim().toLowerCase();
+        const filteredUsers = users.filter((u) => {
+          if (!q) return true;
+          return (
+            u.email.toLowerCase().includes(q) ||
+            u.username.toLowerCase().includes(q)
+          );
+        });
+        const totalWalletUsd = users.reduce((sum, u) => sum + Number(u.wallet_balance || 0), 0);
+        const totalBalDisplay = formatPriceDisplay(totalWalletUsd, liveSettings);
+        const purchasesByUser: Record<string, PurchaseRecord[]> = {};
+        for (const pur of allPurchases) {
+          if (!purchasesByUser[pur.user_id]) purchasesByUser[pur.user_id] = [];
+          purchasesByUser[pur.user_id].push(pur);
+        }
+
+        return (
+          <div className="space-y-3.5">
+            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search user by email or @username..."
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none focus:border-blue-600"
+                />
+              </div>
+              <div className="flex items-center gap-3 text-xs shrink-0">
+                <span className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold text-slate-700 dark:text-slate-300">
+                  Users: <strong className="font-mono text-slate-900 dark:text-white">{users.length}</strong>
+                </span>
+                <span className="px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-semibold text-blue-700 dark:text-blue-300 font-mono tabular-nums">
+                  Total User Balances: {totalBalDisplay.primary}
+                </span>
+              </div>
             </div>
-          ) : (
-            users.map((u) => {
-              const bal = formatPriceDisplay(u.wallet_balance, liveSettings);
-              return (
-                <div
-                  key={u.id}
-                  className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{u.email}</span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">@{u.username}</span>
-                      {u.is_chat_blocked && (
-                        <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">CHAT BLOCKED</span>
+
+            {filteredUsers.length === 0 ? (
+              <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                No matching users found.
+              </div>
+            ) : (
+              filteredUsers.map((u) => {
+                const bal = formatPriceDisplay(u.wallet_balance, liveSettings);
+                const userPurchases = purchasesByUser[u.id] || [];
+                const targetIsOwner = isOwnerEmail(u.email);
+                return (
+                  <div
+                    key={u.id}
+                    className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      {u.avatar_url ? (
+                        <img
+                          src={u.avatar_url}
+                          alt={u.username}
+                          className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        />
+                      ) : (
+                        <span className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center shrink-0">
+                          {u.username.slice(0, 1).toUpperCase()}
+                        </span>
                       )}
-                      {u.is_banned && (
-                        <span className="text-[11px] font-bold text-rose-700 dark:text-rose-500">BANNED</span>
-                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-sm text-slate-900 dark:text-white truncate">
+                            {u.email}
+                          </span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">@{u.username}</span>
+                          {targetIsOwner && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold">
+                              <Crown className="w-2.5 h-2.5" />
+                              OWNER
+                            </span>
+                          )}
+                          {u.is_chat_blocked && (
+                            <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">CHAT BLOCKED</span>
+                          )}
+                          {u.is_banned && (
+                            <span className="text-[11px] font-bold text-rose-700 dark:text-rose-500">BANNED</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 flex-wrap mt-1">
+                          <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400 tabular-nums">
+                            Remaining Balance: {bal.primary} {bal.secondary ? `(${bal.secondary})` : ''}
+                          </span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                            Purchases: <strong>{userPurchases.length}</strong>
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400 mt-0.5 tabular-nums">
-                      Wallet: {bal.primary} {bal.secondary ? `(${bal.secondary})` : ''}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setInspectingUser(u)}
+                        className="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5"
+                      >
+                        <PackageCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                        Purchases ({userPurchases.length})
+                      </button>
+
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="+10 or -5"
+                        value={walletDeltas[u.id] || ''}
+                        onChange={(e) =>
+                          setWalletDeltas((p) => ({ ...p, [u.id]: e.target.value }))
+                        }
+                        className="w-24 h-9 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const delta = Number(walletDeltas[u.id]);
+                          if (!Number.isFinite(delta) || delta === 0) return;
+                          await adminAdjustUserDoc({ targetUser: u, walletDelta: delta });
+                          setWalletDeltas((p) => ({ ...p, [u.id]: '' }));
+                          setFeedback(`Adjusted wallet for ${u.email}.`);
+                          await loadAdminData();
+                        }}
+                        className="h-9 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+                      >
+                        Credit / Deduct
+                      </button>
+
+                      {!targetIsOwner && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminAdjustUserDoc({
+                                targetUser: u,
+                                isChatBlocked: !u.is_chat_blocked,
+                              });
+                              setFeedback(
+                                !u.is_chat_blocked
+                                  ? `Blocked ${u.email} from community chat.`
+                                  : `Restored chat access for ${u.email}.`
+                              );
+                              await loadAdminData();
+                            }}
+                            className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1 ${
+                              u.is_chat_blocked
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                            }`}
+                          >
+                            {u.is_chat_blocked ? (
+                              <>
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                Unblock Email
+                              </>
+                            ) : (
+                              <>
+                                <MessageSquareOff className="w-3.5 h-3.5" />
+                                Block Email (Chat)
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminAdjustUserDoc({ targetUser: u, isBanned: !u.is_banned });
+                              await loadAdminData();
+                            }}
+                            className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1 ${
+                              u.is_banned
+                                ? 'bg-rose-600 border-rose-600 text-white'
+                                : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            {u.is_banned ? 'Unban' : 'Ban Account'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminGrantRole(u.id, u.email);
+                              setFeedback(`Granted Admin role to ${u.email}.`);
+                            }}
+                            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 text-xs font-semibold"
+                          >
+                            Make Admin
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
+                );
+              })
+            )}
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="number"
-                      step="0.01"
-                      placeholder="+10 or -5"
-                      value={walletDeltas[u.id] || ''}
-                      onChange={(e) =>
-                        setWalletDeltas((p) => ({ ...p, [u.id]: e.target.value }))
-                      }
-                      className="w-24 h-9 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono"
-                    />
+            {/* User Purchases Inspection Modal */}
+            {inspectingUser && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div
+                  className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+                  onClick={() => setInspectingUser(null)}
+                />
+                <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+                  <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h4 className="font-display font-bold text-base text-slate-900 dark:text-white truncate">
+                        Purchases by @{inspectingUser.username}
+                      </h4>
+                      <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                        {inspectingUser.email} · Wallet:{' '}
+                        {formatPriceDisplay(inspectingUser.wallet_balance, liveSettings).primary}
+                      </p>
+                    </div>
                     <button
                       type="button"
-                      onClick={async () => {
-                        const delta = Number(walletDeltas[u.id]);
-                        if (!Number.isFinite(delta) || delta === 0) return;
-                        await adminAdjustUserDoc({ targetUser: u, walletDelta: delta });
-                        setWalletDeltas((p) => ({ ...p, [u.id]: '' }));
-                        setFeedback(`Adjusted wallet for ${u.email}.`);
-                        await loadAdminData();
-                      }}
-                      className="h-9 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+                      onClick={() => setInspectingUser(null)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white"
                     >
-                      Credit / Deduct
+                      <X className="w-5 h-5" />
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await adminAdjustUserDoc({
-                          targetUser: u,
-                          isChatBlocked: !u.is_chat_blocked,
-                        });
-                        setFeedback(
-                          !u.is_chat_blocked
-                            ? `Blocked ${u.email} from community chat.`
-                            : `Restored chat access for ${u.email}.`
+                  </div>
+                  <div className="p-5 overflow-y-auto space-y-3">
+                    {(purchasesByUser[inspectingUser.id] || []).length === 0 ? (
+                      <div className="py-10 text-center text-sm text-slate-400">
+                        This user has not purchased any products yet.
+                      </div>
+                    ) : (
+                      (purchasesByUser[inspectingUser.id] || []).map((pur) => {
+                        const paid = formatPriceDisplay(pur.price_paid, liveSettings);
+                        return (
+                          <div
+                            key={pur.id}
+                            className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between gap-3"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <img
+                                src={pur.product_image}
+                                alt={pur.product_title}
+                                className="w-14 h-12 rounded-xl object-cover bg-slate-200 dark:bg-slate-800 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                                  {pur.product_title}
+                                </div>
+                                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                                  Key: {pur.license_key}
+                                </div>
+                                <div className="text-[11px] text-slate-400">
+                                  {pur.purchase_mode === 'password' ? 'Key Protected' : 'Direct Buy'} ·{' '}
+                                  {formatTimeAgo(pur.created_at)}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400 tabular-nums block">
+                                {paid.primary}
+                              </span>
+                              {paid.secondary && (
+                                <span className="font-mono text-[10px] text-slate-400 tabular-nums block">
+                                  {paid.secondary}
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         );
-                        await loadAdminData();
-                      }}
-                      className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1 ${
-                        u.is_chat_blocked
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                      }`}
-                    >
-                      {u.is_chat_blocked ? (
-                        <>
-                          <MessageSquare className="w-3.5 h-3.5" />
-                          Unblock Email
-                        </>
-                      ) : (
-                        <>
-                          <MessageSquareOff className="w-3.5 h-3.5" />
-                          Block Email (Chat)
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await adminAdjustUserDoc({ targetUser: u, isBanned: !u.is_banned });
-                        await loadAdminData();
-                      }}
-                      className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1 ${
-                        u.is_banned
-                          ? 'bg-rose-600 border-rose-600 text-white'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                      }`}
-                    >
-                      <Ban className="w-3.5 h-3.5" />
-                      {u.is_banned ? 'Unban' : 'Ban Account'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await adminGrantRole(u.id, u.email);
-                        setFeedback(`Granted Admin role to ${u.email}.`);
-                      }}
-                      className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 text-xs font-semibold"
-                    >
-                      Make Admin
-                    </button>
+                      })
+                    )}
                   </div>
                 </div>
-              );
-            })
-          )}
-        </div>
-      )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* OFFICIAL CHANNEL, ANNOUNCEMENTS & NOTIFICATIONS */}
       {section === 'channel' && (
@@ -2004,10 +2179,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           </div>
 
-          {/* Custom Category Icons */}
+          {/* Custom Category Icons with Dynamic Aspect Ratio & Fit */}
           <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3 h-fit">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-              Categories & Custom Gallery Icons
+              Categories &amp; Dynamic Icon Aspect Ratio
             </h3>
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -2029,6 +2204,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <option value="Key">Keys</option>
                 <option value="Cpu">Dev</option>
               </select>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Icon Shape / Aspect
+                </label>
+                <select
+                  value={newCatShape}
+                  onChange={(e) => setNewCatShape(e.target.value as IconShape)}
+                  className={inputCls}
+                >
+                  <option value="circle">Circular (1:1)</option>
+                  <option value="square">Square (Rounded 1:1)</option>
+                  <option value="rect">Rectangular (Wide 4:3)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Image Fit Mode
+                </label>
+                <select
+                  value={newCatFit}
+                  onChange={(e) => setNewCatFit(e.target.value as IconFit)}
+                  className={inputCls}
+                >
+                  <option value="cover">Crop / Fill (Cover)</option>
+                  <option value="contain">Fit Full Image (Contain)</option>
+                </select>
+              </div>
             </div>
             <div className="flex gap-2">
               <label className="flex-1 h-10 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer">
@@ -2053,6 +2257,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     name: newCatName,
                     icon: newCatIcon,
                     customIconUrl: newCatCustomIcon,
+                    iconShape: newCatShape,
+                    iconFit: newCatFit,
                     sortOrder: categories.length + 1,
                   });
                   setNewCatName('');
@@ -2065,50 +2271,90 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div className="space-y-2 pt-2">
-              {categories.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {c.custom_icon_url ? (
-                      <img
-                        src={c.custom_icon_url}
-                        alt={c.name}
-                        className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700"
-                      />
-                    ) : (
-                      <span className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-500 dark:text-slate-300">
-                        {c.icon.slice(0, 3)}
-                      </span>
-                    )}
-                    <span className="font-semibold truncate text-slate-900 dark:text-white">{c.name}</span>
-                  </div>
+              {categories.map((c) => {
+                const shape = c.icon_shape || 'circle';
+                const fit = c.icon_fit || 'cover';
+                const boxShapeCls =
+                  shape === 'rect'
+                    ? 'w-12 h-8 rounded-xl'
+                    : shape === 'square'
+                    ? 'w-9 h-9 rounded-xl'
+                    : 'w-9 h-9 rounded-full';
+                return (
+                  <div
+                    key={c.id}
+                    className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {c.custom_icon_url ? (
+                          <img
+                            src={c.custom_icon_url}
+                            alt={c.name}
+                            className={`${boxShapeCls} ${
+                              fit === 'contain' ? 'object-contain p-0.5 bg-white dark:bg-slate-800' : 'object-cover'
+                            } border border-slate-200 dark:border-slate-700 shrink-0`}
+                          />
+                        ) : (
+                          <span
+                            className={`${boxShapeCls} bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-500 dark:text-slate-300 shrink-0`}
+                          >
+                            {c.icon.slice(0, 3)}
+                          </span>
+                        )}
+                        <span className="font-semibold truncate text-slate-900 dark:text-white">{c.name}</span>
+                      </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <label className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 cursor-pointer">
-                      Icon
-                      <input
-                        type="file"
-                        accept="image/*"
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <label className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 cursor-pointer">
+                          Icon
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) =>
+                              handleUpload(e.target.files?.[0], `cat_${c.id}`, async (url) => {
+                                await adminUpdateCategoryIcon(c.id, url);
+                              })
+                            }
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => adminDeleteCategory(c.id)}
+                          className="text-rose-600 p-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <select
+                        value={shape}
                         onChange={(e) =>
-                          handleUpload(e.target.files?.[0], `cat_${c.id}`, async (url) => {
-                            await adminUpdateCategoryIcon(c.id, url);
-                          })
+                          adminUpdateCategoryStyle(c.id, e.target.value as IconShape, fit)
                         }
-                        className="hidden"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => adminDeleteCategory(c.id)}
-                      className="text-rose-600 p-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                        className="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
+                      >
+                        <option value="circle">Circular (1:1)</option>
+                        <option value="square">Square (1:1)</option>
+                        <option value="rect">Rectangular (Wide)</option>
+                      </select>
+                      <select
+                        value={fit}
+                        onChange={(e) =>
+                          adminUpdateCategoryStyle(c.id, shape, e.target.value as IconFit)
+                        }
+                        className="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
+                      >
+                        <option value="cover">Cover / Crop</option>
+                        <option value="contain">Contain / Full Fit</option>
+                      </select>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -2320,6 +2566,56 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
               </div>
             ))}
+
+            {/* Owner Support Contact Number Integration */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <Headphones className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  Owner Support Contact Integration
+                </label>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                    isValidOwnerContactNumber(draftSettings.owner_contact_number)
+                      ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {isValidOwnerContactNumber(draftSettings.owner_contact_number)
+                    ? 'Active for Users'
+                    : 'Disabled Until Configured'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="+92 300 1234567"
+                  value={draftSettings.owner_contact_number || ''}
+                  onChange={(e) =>
+                    setDraftSettings((prev) => ({
+                      ...prev,
+                      owner_contact_number: e.target.value,
+                    }))
+                  }
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  placeholder="Owner Support Button Label"
+                  value={draftSettings.owner_contact_label || ''}
+                  onChange={(e) =>
+                    setDraftSettings((prev) => ({
+                      ...prev,
+                      owner_contact_label: e.target.value,
+                    }))
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                User &ldquo;Owner Support&rdquo; button remains disabled until a valid contact number (7–16 digits, e.g. +923001234567) is saved.
+              </p>
+            </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">

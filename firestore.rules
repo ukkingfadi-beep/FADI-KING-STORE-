@@ -35,8 +35,15 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isOwnerAccount() {
+      return isEmailVerified() && request.auth.token.email == 'fahdiking4@gmail.com';
+    }
+
     function isBootstrappedAdmin() {
-      return isEmailVerified() && request.auth.token.email == 'ukkingfadi@gmail.com';
+      return isEmailVerified() && (
+        request.auth.token.email == 'fahdiking4@gmail.com' ||
+        request.auth.token.email == 'ukkingfadi@gmail.com'
+      );
     }
 
     function isAdmin() {
@@ -64,6 +71,7 @@ service cloud.firestore {
       ])
       && data.keys().hasOnly([
         'uid', 'username', 'email', 'walletBalance',
+        'avatarUrl', 'usernameChanged',
         'isBanned', 'isMuted', 'isChatBlocked', 'lastPurchaseProductId', 'createdAt', 'updatedAt'
       ])
       && data.uid == userId
@@ -73,6 +81,8 @@ service cloud.firestore {
       && data.walletBalance is number
       && data.walletBalance >= 0
       && data.walletBalance <= 1000000
+      && (!data.keys().hasAny(['avatarUrl']) || isOptionalStringMax(data.avatarUrl, 150000))
+      && (!data.keys().hasAny(['usernameChanged']) || data.usernameChanged is bool)
       && data.isBanned is bool
       && data.isMuted is bool
       && data.isChatBlocked is bool
@@ -85,6 +95,7 @@ service cloud.firestore {
       return isValidUserProfileShape(data, userId)
         && data.uid == request.auth.uid
         && data.walletBalance == 0
+        && (!data.keys().hasAny(['usernameChanged']) || data.usernameChanged == false)
         && data.isBanned == false
         && data.isMuted == false
         && data.isChatBlocked == false
@@ -111,7 +122,8 @@ service cloud.firestore {
     }
 
     function isValidUserSelfProfileEdit() {
-      return incoming().diff(existing()).affectedKeys().hasOnly(['username', 'updatedAt'])
+      return isOwner(existing().uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'usernameChanged', 'avatarUrl', 'updatedAt'])
         && incoming().uid == existing().uid
         && incoming().email == existing().email
         && incoming().walletBalance == existing().walletBalance
@@ -119,7 +131,21 @@ service cloud.firestore {
         && incoming().isMuted == existing().isMuted
         && incoming().isChatBlocked == existing().isChatBlocked
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          incoming().username == existing().username ||
+          (
+            (!existing().keys().hasAny(['usernameChanged']) || existing().usernameChanged == false)
+            && incoming().keys().hasAny(['usernameChanged'])
+            && incoming().usernameChanged == true
+            && isStringBetween(incoming().username, 2, 40)
+          )
+        )
+        && (
+          !existing().keys().hasAny(['usernameChanged']) ||
+          existing().usernameChanged == false ||
+          (incoming().keys().hasAny(['usernameChanged']) && incoming().usernameChanged == true)
+        );
     }
 
     function isValidAdminRole(data, userId) {
@@ -139,13 +165,23 @@ service cloud.firestore {
         && data.hiddenAt == request.time;
     }
 
+    function isValidHiddenNotification(data, notifId) {
+      return data.keys().hasAll(['notifId', 'hiddenAt'])
+        && data.keys().hasOnly(['notifId', 'hiddenAt'])
+        && data.notifId == notifId
+        && isValidId(data.notifId)
+        && data.hiddenAt == request.time;
+    }
+
     function isValidCategory(data) {
       return data.keys().hasAll(['name', 'slug', 'icon', 'customIconUrl', 'sortOrder'])
-        && data.keys().hasOnly(['name', 'slug', 'icon', 'customIconUrl', 'sortOrder'])
+        && data.keys().hasOnly(['name', 'slug', 'icon', 'customIconUrl', 'iconShape', 'iconFit', 'sortOrder'])
         && isStringBetween(data.name, 1, 40)
         && isStringBetween(data.slug, 1, 60)
         && isStringBetween(data.icon, 1, 30)
         && isOptionalStringMax(data.customIconUrl, 150000)
+        && (!data.keys().hasAny(['iconShape']) || (data.iconShape == 'circle' || data.iconShape == 'square' || data.iconShape == 'rect'))
+        && (!data.keys().hasAny(['iconFit']) || (data.iconFit == 'cover' || data.iconFit == 'contain'))
         && data.sortOrder is number
         && data.sortOrder >= 0
         && data.sortOrder <= 10000;
@@ -247,8 +283,10 @@ service cloud.firestore {
       && data.amountSubmitted <= 100000
       && (data.amountApproved == null || (data.amountApproved is number && data.amountApproved >= 0 && data.amountApproved <= 100000))
       && isStringBetween(data.paymentMethod, 1, 60)
-      && isStringBetween(data.transactionRef, 1, 120)
+      && isStringBetween(data.transactionRef, 3, 120)
+      && data.transactionRef.matches('^[A-Za-z0-9\\-]+$')
       && isOptionalStringMax(data.proofNote, 400)
+      && (data.proofNote == '' || data.proofNote.matches('^[A-Za-z0-9 +\\-]+$'))
       && isOptionalStringMax(data.proofImageUrl, 150000)
       && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected')
       && isOptionalStringMax(data.adminNote, 300)
@@ -311,12 +349,14 @@ service cloud.firestore {
         'msgType', 'message', 'mediaUrl', 'isPinned', 'createdAt'
       ])
       && data.keys().hasOnly([
-        'userId', 'username', 'isAdminMsg',
+        'userId', 'username', 'isAdminMsg', 'senderRole', 'senderAvatar',
         'msgType', 'message', 'mediaUrl', 'isPinned', 'createdAt'
       ])
       && isValidId(data.userId)
       && isStringBetween(data.username, 1, 40)
       && data.isAdminMsg is bool
+      && (!data.keys().hasAny(['senderRole']) || (data.senderRole == 'owner' || data.senderRole == 'admin' || data.senderRole == 'user'))
+      && (!data.keys().hasAny(['senderAvatar']) || isOptionalStringMax(data.senderAvatar, 150000))
       && (data.msgType == 'text' || data.msgType == 'image' || data.msgType == 'video' || data.msgType == 'audio')
       && isOptionalStringMax(data.message, 800)
       && isOptionalStringMax(data.mediaUrl, 150000)
@@ -346,7 +386,8 @@ service cloud.firestore {
         'siteName', 'siteTagline', 'currencySymbol', 'currencyMode',
         'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
         'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
-        'discordUrl', 'whatsappUrl', 'depositInstructions', 'updatedAt'
+        'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
+        'depositInstructions', 'updatedAt'
       ])
       && isStringBetween(data.siteName, 1, 40)
       && isOptionalStringMax(data.siteTagline, 60)
@@ -363,6 +404,8 @@ service cloud.firestore {
       && isOptionalStringMax(data.telegramUrl, 300)
       && isOptionalStringMax(data.discordUrl, 300)
       && isOptionalStringMax(data.whatsappUrl, 300)
+      && (!data.keys().hasAny(['ownerContactNumber']) || isOptionalStringMax(data.ownerContactNumber, 30))
+      && (!data.keys().hasAny(['ownerContactLabel']) || isOptionalStringMax(data.ownerContactLabel, 60))
       && isOptionalStringMax(data.depositInstructions, 600)
       && data.updatedAt == request.time;
     }
@@ -426,11 +469,18 @@ service cloud.firestore {
       allow update: if isSignedIn() && isEmailVerified() && isValidId(userId)
         && isValidUserProfileShape(incoming(), userId)
         && (
-          (isAdmin() && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'walletBalance', 'isBanned', 'isMuted', 'isChatBlocked', 'updatedAt'])) ||
+          (
+            isAdmin()
+            && (existing().email != 'fahdiking4@gmail.com' || isOwnerAccount())
+            && incoming().uid == existing().uid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'walletBalance', 'isBanned', 'isMuted', 'isChatBlocked', 'updatedAt'])
+          ) ||
           isValidUserSelfPurchaseUpdate() ||
           isValidUserSelfProfileEdit()
         );
-      allow delete: if isAdmin() && isValidId(userId);
+      allow delete: if isAdmin() && isValidId(userId) && existing().email != 'fahdiking4@gmail.com';
 
       match /hidden_messages/{messageId} {
         allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId)
@@ -445,6 +495,20 @@ service cloud.firestore {
           && isOwner(userId)
           && exists(/databases/$(database)/documents/users/$(userId));
       }
+
+      match /hidden_notifications/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow create: if isSignedIn() && isEmailVerified() && isValidId(userId) && isValidId(notifId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidHiddenNotification(incoming(), notifId);
+        allow delete: if isSignedIn() && isEmailVerified() && isValidId(userId) && isValidId(notifId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
     }
 
     match /admins/{userId} {
@@ -452,7 +516,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
       allow update: if isAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
-      allow delete: if isAdmin() && isValidId(userId);
+      allow delete: if isAdmin() && isValidId(userId) && existing().email != 'fahdiking4@gmail.com';
     }
 
     match /categories/{categoryId} {
@@ -460,7 +524,7 @@ service cloud.firestore {
       allow list: if true;
       allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming());
       allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'icon', 'customIconUrl', 'sortOrder']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'icon', 'customIconUrl', 'iconShape', 'iconFit', 'sortOrder']);
       allow delete: if isAdmin() && isValidId(categoryId);
     }
 
@@ -620,11 +684,15 @@ service cloud.firestore {
       allow create: if isSignedIn() && isEmailVerified() && isValidId(messageId)
         && isValidChatMessage(incoming())
         && incoming().createdAt == request.time
+        && incoming().userId == request.auth.uid
         && (
-          isAdmin() ||
           (
-            incoming().userId == request.auth.uid &&
+            isAdmin() &&
+            (!incoming().keys().hasAny(['senderRole']) || incoming().senderRole == 'admin' || (incoming().senderRole == 'owner' && isOwnerAccount()))
+          ) ||
+          (
             incoming().isAdminMsg == false &&
+            (!incoming().keys().hasAny(['senderRole']) || incoming().senderRole == 'user') &&
             incoming().isPinned == false &&
             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
             !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isChatBlocked &&
@@ -664,7 +732,10 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
           )
         );
-      allow delete: if isAdmin() && isValidId(notifId);
+      allow delete: if isValidId(notifId) && (
+        isAdmin() ||
+        (isSignedIn() && isEmailVerified() && resource.data.userId == request.auth.uid)
+      );
     }
 
     match /settings/{docId} {
@@ -676,7 +747,8 @@ service cloud.firestore {
           'siteName', 'siteTagline', 'currencySymbol', 'currencyMode',
           'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
           'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
-          'discordUrl', 'whatsappUrl', 'depositInstructions', 'updatedAt'
+          'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
+          'depositInstructions', 'updatedAt'
         ]);
       allow delete: if false;
     }

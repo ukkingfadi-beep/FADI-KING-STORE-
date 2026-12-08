@@ -1,6 +1,9 @@
 export type PurchaseMode = 'direct' | 'password';
 export type MediaType = 'image' | 'video';
 export type CurrencyMode = 'USD' | 'PKR' | 'BOTH';
+export type ChatRole = 'owner' | 'admin' | 'user';
+export type IconShape = 'circle' | 'square' | 'rect';
+export type IconFit = 'cover' | 'contain';
 
 export interface UserProfile {
   id: string;
@@ -8,6 +11,9 @@ export interface UserProfile {
   email: string;
   wallet_balance: number;
   role: 'user' | 'admin';
+  is_owner?: boolean;
+  avatar_url?: string;
+  username_changed?: boolean;
   is_banned: boolean;
   is_muted: boolean;
   is_chat_blocked: boolean;
@@ -20,6 +26,8 @@ export interface Category {
   slug: string;
   icon: string;
   custom_icon_url?: string;
+  icon_shape?: IconShape;
+  icon_fit?: IconFit;
   sort_order: number;
 }
 
@@ -119,6 +127,8 @@ export interface ChatMessage {
   username: string;
   user_email?: string;
   is_admin: boolean;
+  sender_role?: ChatRole;
+  sender_avatar?: string;
   msg_type: 'text' | 'image' | 'video' | 'audio';
   message: string;
   media_url: string;
@@ -150,6 +160,8 @@ export interface SiteSettings {
   telegram_channel_url: string;
   discord_channel_url: string;
   whatsapp_channel_url: string;
+  owner_contact_number?: string;
+  owner_contact_label?: string;
   deposit_instructions: string;
 }
 

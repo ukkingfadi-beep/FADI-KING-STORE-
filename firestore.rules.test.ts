@@ -19,11 +19,14 @@ export const DIRTY_DOZEN_EXPECTATIONS = [
   { id: 'timestamp_forgery', path: '/deposit_requests/d2', op: 'create', expected: 'PERMISSION_DENIED' },
   { id: 'non_admin_settings_write', path: '/settings/store', op: 'update', expected: 'PERMISSION_DENIED' },
   { id: 'fcm_token_admin_spoof', path: '/fcm_tokens/u1_dev1', op: 'create', expected: 'PERMISSION_DENIED' },
+  { id: 'second_username_change_locked', path: '/users/u1', op: 'update', expected: 'PERMISSION_DENIED' },
+  { id: 'owner_role_spoof_chat', path: '/chat_messages/m4', op: 'create', expected: 'PERMISSION_DENIED' },
+  { id: 'non_english_deposit_tid', path: '/deposit_requests/d3', op: 'create', expected: 'PERMISSION_DENIED' },
 ] as const;
 
 describe('Firestore Security Rules Security Spec', () => {
   it('enforces all security invariants', () => {
-    assert.equal(DIRTY_DOZEN_EXPECTATIONS.length, 13);
+    assert.equal(DIRTY_DOZEN_EXPECTATIONS.length, 16);
     for (const item of DIRTY_DOZEN_EXPECTATIONS) {
       assert.equal(item.expected, 'PERMISSION_DENIED');
     }

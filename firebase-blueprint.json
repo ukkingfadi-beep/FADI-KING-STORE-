@@ -9,6 +9,8 @@
         "username": { "type": "string", "maxLength": 40 },
         "email": { "type": "string", "format": "email", "maxLength": 120 },
         "walletBalance": { "type": "number" },
+        "avatarUrl": { "type": "string", "maxLength": 150000 },
+        "usernameChanged": { "type": "boolean" },
         "isBanned": { "type": "boolean" },
         "isMuted": { "type": "boolean" },
         "isChatBlocked": { "type": "boolean" },
@@ -39,15 +41,27 @@
       },
       "required": ["messageId", "hiddenAt"]
     },
+    "HiddenNotification": {
+      "title": "HiddenNotification",
+      "description": "Per-user marker for dismissed global broadcast notifications.",
+      "type": "object",
+      "properties": {
+        "notifId": { "type": "string", "maxLength": 128 },
+        "hiddenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["notifId", "hiddenAt"]
+    },
     "Category": {
       "title": "Category",
-      "description": "Storefront product category with optional custom gallery icon.",
+      "description": "Storefront product category with optional custom gallery icon and aspect ratio settings.",
       "type": "object",
       "properties": {
         "name": { "type": "string", "maxLength": 40 },
         "slug": { "type": "string", "maxLength": 60 },
         "icon": { "type": "string", "maxLength": 30 },
-        "customIconUrl": { "type": "string", "maxLength": 1000 },
+        "customIconUrl": { "type": "string", "maxLength": 150000 },
+        "iconShape": { "type": "string", "enum": ["circle", "square", "rect"] },
+        "iconFit": { "type": "string", "enum": ["cover", "contain"] },
         "sortOrder": { "type": "number" }
       },
       "required": ["name", "slug", "icon", "customIconUrl", "sortOrder"]
@@ -188,12 +202,14 @@
     },
     "ChatMessage": {
       "title": "ChatMessage",
-      "description": "Community chat message supporting text, image, video, and voice notes.",
+      "description": "Community chat message supporting text, image, video, voice notes, role badges, and avatars.",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "maxLength": 128 },
         "username": { "type": "string", "maxLength": 40 },
         "isAdminMsg": { "type": "boolean" },
+        "senderRole": { "type": "string", "enum": ["owner", "admin", "user"] },
+        "senderAvatar": { "type": "string", "maxLength": 150000 },
         "msgType": { "type": "string", "enum": ["text", "image", "video", "audio"] },
         "message": { "type": "string", "maxLength": 800 },
         "mediaUrl": { "type": "string", "maxLength": 150000 },
@@ -218,7 +234,7 @@
     },
     "StoreSettings": {
       "title": "StoreSettings",
-      "description": "Global storefront theme, currency, audio, showcase timer, and channel settings.",
+      "description": "Global storefront theme, currency, audio, showcase timer, owner support, and channel settings.",
       "type": "object",
       "properties": {
         "siteName": { "type": "string", "maxLength": 40 },
@@ -234,6 +250,8 @@
         "telegramUrl": { "type": "string", "maxLength": 300 },
         "discordUrl": { "type": "string", "maxLength": 300 },
         "whatsappUrl": { "type": "string", "maxLength": 300 },
+        "ownerContactNumber": { "type": "string", "maxLength": 30 },
+        "ownerContactLabel": { "type": "string", "maxLength": 60 },
         "depositInstructions": { "type": "string", "maxLength": 600 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -297,6 +315,10 @@
     "/users/{userId}/hidden_messages/{messageId}": {
       "schema": { "$ref": "#/entities/HiddenChatMessage" },
       "description": "Messages hidden by this user via Delete for me."
+    },
+    "/users/{userId}/hidden_notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/HiddenNotification" },
+      "description": "Broadcast notifications dismissed by this user."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminRole" },
