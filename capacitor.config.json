@@ -1,0 +1,14 @@
+{
+  "appId": "com.fadikingmd.store",
+  "appName": "FADI KING MD",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

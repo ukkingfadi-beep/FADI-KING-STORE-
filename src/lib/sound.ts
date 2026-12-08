@@ -65,3 +65,34 @@ export function playTikSound(): void {
     // Ignore audio context restrictions
   }
 }
+
+/**
+ * Plays a crisp notification chime when an admin deposit alert or broadcast arrives.
+ */
+export function playAlertChime(highPriority = false): void {
+  if (mutedState) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = highPriority ? [880, 1174.66, 1567.98] : [659.25, 987.77];
+
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.095;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.08, start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.24);
+    });
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+

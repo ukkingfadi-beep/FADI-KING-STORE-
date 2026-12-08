@@ -28,6 +28,8 @@ import type {
   UserProfile,
 } from '../types';
 import { formatPriceDisplay, formatTimeAgo } from '../lib/api';
+import { useResolvedMediaUrl } from './ResolvedMedia';
+import { PWAInstallButton } from './PWAInstallPrompt';
 
 export type ActiveTab =
   | 'home'
@@ -78,6 +80,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   const [notifOpen, setNotifOpen] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { resolvedUrl: resolvedAudioUrl } = useResolvedMediaUrl(settings.audio_url);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
@@ -87,11 +90,11 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
     setAudioPlaying(false);
     el.pause();
     el.load();
-  }, [settings.audio_url]);
+  }, [resolvedAudioUrl]);
 
   const toggleAudio = () => {
     const el = audioRef.current;
-    if (!el || !settings.audio_url) return;
+    if (!el || !resolvedAudioUrl) return;
     if (audioPlaying) {
       el.pause();
       setAudioPlaying(false);
@@ -122,8 +125,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
 
   return (
     <>
-      {settings.audio_url && (
-        <audio ref={audioRef} src={settings.audio_url} loop preload="metadata" />
+      {resolvedAudioUrl && (
+        <audio ref={audioRef} src={resolvedAudioUrl} loop preload="metadata" />
       )}
 
       {/* Top Scrolling Announcement Bar */}
@@ -252,6 +255,10 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               </button>
             )}
+
+            <div className="hidden sm:flex">
+              <PWAInstallButton compact />
+            </div>
 
             {user && walletDisplay ? (
               <button
@@ -501,23 +508,26 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             </div>
 
             {/* Quick Controls Footer in Drawer */}
-            <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onToggleDarkMode}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
-              >
-                {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
-                {darkMode ? 'Light' : 'Night'}
-              </button>
-              <button
-                type="button"
-                onClick={onToggleSoundMute}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
-              >
-                {soundMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-blue-500" />}
-                {soundMuted ? 'Muted' : 'Click FX'}
-              </button>
+            <div className="p-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <PWAInstallButton />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onToggleDarkMode}
+                  className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+                >
+                  {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
+                  {darkMode ? 'Light' : 'Night'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onToggleSoundMute}
+                  className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+                >
+                  {soundMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-blue-500" />}
+                  {soundMuted ? 'Muted' : 'Click FX'}
+                </button>
+              </div>
             </div>
           </aside>
         </div>

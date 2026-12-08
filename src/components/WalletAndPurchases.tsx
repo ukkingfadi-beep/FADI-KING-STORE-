@@ -26,6 +26,7 @@ import {
   uploadMediaFile,
 } from '../lib/api';
 import { submitDepositRequest } from '../lib/firestoreStore';
+import { sendPushNotificationViaServer } from '../lib/fcm';
 
 interface WalletViewProps {
   user: UserProfile | null;
@@ -112,12 +113,18 @@ export const WalletView: React.FC<WalletViewProps> = ({
         proofNote: note.trim(),
         proofImageUrl: proofImage,
       });
+      void sendPushNotificationViaServer('/api/push/deposit-alert', {
+        amountSubmitted: numAmount,
+        paymentMethod: method,
+        transactionRef: txRef.trim(),
+        username: user.username,
+      });
       onDepositSubmitted(deposit);
       setAmount('');
       setTxRef('');
       setNote('');
       setProofImage('');
-      setSuccessMsg('Top-up request submitted. Admin will verify and credit your wallet shortly.');
+      setSuccessMsg('Top-up request submitted. Admin has been alerted and will verify shortly.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to submit deposit request.');
     } finally {

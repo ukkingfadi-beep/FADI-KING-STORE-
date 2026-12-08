@@ -6,21 +6,71 @@ import {
   signOut,
 } from 'firebase/auth';
 import {
+  collection,
   doc,
+  getDoc,
   getDocFromServer,
+  getDocs,
   getFirestore,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
   Timestamp,
 } from 'firebase/firestore';
 import {
   getDownloadURL,
   getStorage,
   ref,
-  uploadBytes,
+  uploadBytesResumable,
 } from 'firebase/storage';
-import firebaseConfig from '../../firebase-applet-config.json';
+import bundledFirebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+function readEnv(key: string): string {
+  const val = (import.meta.env as Record<string, string | undefined>)[key];
+  return typeof val === 'string' ? val.trim() : '';
+}
+
+const envProjectId = readEnv('VITE_FIREBASE_PROJECT_ID');
+const envApiKey = readEnv('VITE_FIREBASE_API_KEY');
+const hasEnvFirebaseConfig = Boolean(envProjectId && envApiKey);
+
+export const activeFirebaseConfig = hasEnvFirebaseConfig
+  ? {
+      apiKey: envApiKey,
+      authDomain: readEnv('VITE_FIREBASE_AUTH_DOMAIN') || `${envProjectId}.firebaseapp.com`,
+      projectId: envProjectId,
+      storageBucket:
+        readEnv('VITE_FIREBASE_STORAGE_BUCKET') || `${envProjectId}.firebasestorage.app`,
+      messagingSenderId: readEnv('VITE_FIREBASE_MESSAGING_SENDER_ID'),
+      appId: readEnv('VITE_FIREBASE_APP_ID'),
+      measurementId: readEnv('VITE_FIREBASE_MEASUREMENT_ID'),
+      firestoreDatabaseId: readEnv('VITE_FIREBASE_DATABASE_ID') || '(default)',
+    }
+  : {
+      apiKey: bundledFirebaseConfig.apiKey,
+      authDomain: bundledFirebaseConfig.authDomain,
+      projectId: bundledFirebaseConfig.projectId,
+      storageBucket: bundledFirebaseConfig.storageBucket,
+      messagingSenderId: bundledFirebaseConfig.messagingSenderId,
+      appId: bundledFirebaseConfig.appId,
+      measurementId: bundledFirebaseConfig.measurementId || '',
+      firestoreDatabaseId: bundledFirebaseConfig.firestoreDatabaseId || '(default)',
+    };
+
+export const app = initializeApp({
+  apiKey: activeFirebaseConfig.apiKey,
+  authDomain: activeFirebaseConfig.authDomain,
+  projectId: activeFirebaseConfig.projectId,
+  storageBucket: activeFirebaseConfig.storageBucket,
+  messagingSenderId: activeFirebaseConfig.messagingSenderId,
+  appId: activeFirebaseConfig.appId,
+  ...(activeFirebaseConfig.measurementId
+    ? { measurementId: activeFirebaseConfig.measurementId }
+    : {}),
+});
+export const db = getFirestore(app, activeFirebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
@@ -118,7 +168,7 @@ export async function sha256Hex(input: string): Promise<string> {
 }
 
 export function getFirebaseQuotaConsoleUrl(): string {
-  return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
+  return `https://console.firebase.google.com/project/${activeFirebaseConfig.projectId}/firestore/databases/${activeFirebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
 }
 
 export function compressImageToDataUrl(file: File | Blob, maxDim = 720, quality = 0.78): Promise<string> {
@@ -156,29 +206,215 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-export async function uploadMediaAsset(
+const MEDIA_CHUNK_BYTES = 600 * 1024; // 600 KiB binary (~800 KiB base64, safely < 1 MiB Firestore doc limit)
+const MAX_CHUNKS = 75;
+const MAX_CHUNKED_BYTES = 42 * 1024 * 1024; // Covers up to 40 MiB / 44 MB decimal files cleanly
+
+const resolvedMediaCache = new Map<string, string>();
+const inFlightMediaResolves = new Map<string, Promise<string>>();
+
+function inferMimeAndKind(
   fileOrBlob: File | Blob,
-  folder = 'general'
-): Promise<{ url: string; kind: 'image' | 'video' | 'audio' }> {
-  const mime = fileOrBlob.type || '';
+  preferredKind?: 'image' | 'video' | 'audio'
+): { mime: string; kind: 'image' | 'video' | 'audio'; ext: string } {
+  let mime = (fileOrBlob.type || '').toLowerCase();
+  const fileName = 'name' in fileOrBlob ? String(fileOrBlob.name || '').toLowerCase() : '';
+  const nameExt = fileName.includes('.') ? fileName.split('.').pop() || '' : '';
+
+  if (!mime || mime === 'application/octet-stream') {
+    if (['mp4', 'm4v', 'mov', 'webm', 'mkv', '3gp', 'avi'].includes(nameExt)) {
+      mime = nameExt === 'webm' ? 'video/webm' : 'video/mp4';
+    } else if (['mp3', 'wav', 'm4a', 'ogg', 'aac', 'flac'].includes(nameExt)) {
+      mime = nameExt === 'ogg' ? 'audio/ogg' : 'audio/mpeg';
+    } else if (['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(nameExt)) {
+      mime = nameExt === 'png' ? 'image/png' : 'image/jpeg';
+    } else if (preferredKind === 'video') {
+      mime = 'video/mp4';
+    } else if (preferredKind === 'audio') {
+      mime = 'audio/mpeg';
+    } else {
+      mime = 'image/jpeg';
+    }
+  }
+
   const kind: 'image' | 'video' | 'audio' = mime.startsWith('video/')
     ? 'video'
     : mime.startsWith('audio/')
     ? 'audio'
-    : 'image';
+    : preferredKind || 'image';
 
-  const safeExt = mime.split('/')[1]?.split(';')[0]?.replace(/[^a-z0-9]/gi, '') || 'bin';
-  const filePath = `uploads/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+  const ext =
+    mime.split('/')[1]?.split(';')[0]?.replace(/[^a-z0-9]/gi, '') ||
+    nameExt.replace(/[^a-z0-9]/gi, '') ||
+    (kind === 'video' ? 'mp4' : kind === 'audio' ? 'mp3' : 'jpg');
 
-  try {
+  return { mime, kind, ext };
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    const slice = bytes.subarray(i, i + step);
+    binary += String.fromCharCode.apply(null, Array.from(slice));
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8(b64: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(b64);
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export async function resolveMediaUrl(url: string): Promise<string> {
+  if (!url || !url.startsWith('fkmd-media://')) return url;
+
+  const cached = resolvedMediaCache.get(url);
+  if (cached) return cached;
+
+  const existingPromise = inFlightMediaResolves.get(url);
+  if (existingPromise) return existingPromise;
+
+  const assetId = url.slice('fkmd-media://'.length).trim();
+  if (!assetId) return '';
+
+  const loader = (async () => {
+    try {
+      const metaSnap = await getDoc(doc(db, 'media_assets', assetId));
+      if (!metaSnap.exists()) return '';
+      const meta = metaSnap.data();
+      const mimeType = String(meta.mimeType || 'video/mp4');
+
+      const chunksSnap = await getDocs(
+        query(
+          collection(db, 'media_assets', assetId, 'chunks'),
+          orderBy('index', 'asc'),
+          limit(MAX_CHUNKS)
+        )
+      );
+      if (chunksSnap.empty) return '';
+
+      const parts = chunksSnap.docs.map((d) =>
+        base64ToUint8(String(d.data().data || ''))
+      );
+      const blob = new Blob(parts, { type: mimeType });
+      const objUrl = URL.createObjectURL(blob);
+      resolvedMediaCache.set(url, objUrl);
+      return objUrl;
+    } catch {
+      return '';
+    } finally {
+      inFlightMediaResolves.delete(url);
+    }
+  })();
+
+  inFlightMediaResolves.set(url, loader);
+  return loader;
+}
+
+function tryUploadToStorageWithStallGuard(
+  fileOrBlob: File | Blob,
+  filePath: string,
+  mime: string,
+  kind: 'image' | 'video' | 'audio',
+  onProgress?: (status: string) => void
+): Promise<string> {
+  return new Promise((resolve, reject) => {
     const storageRef = ref(storage, filePath);
-    const snap = await uploadBytes(storageRef, fileOrBlob, {
+    const task = uploadBytesResumable(storageRef, fileOrBlob, {
       contentType: mime || 'application/octet-stream',
     });
-    const url = await getDownloadURL(snap.ref);
+
+    let settled = false;
+    let lastBytes = -1;
+    let stallTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resetStallTimer = () => {
+      if (stallTimer) clearTimeout(stallTimer);
+      stallTimer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          try {
+            task.cancel();
+          } catch {
+            // ignore
+          }
+          reject(new Error('Storage upload stalled'));
+        }
+      }, 5000);
+    };
+
+    resetStallTimer();
+
+    task.on(
+      'state_changed',
+      (snap) => {
+        if (snap.bytesTransferred > lastBytes) {
+          lastBytes = snap.bytesTransferred;
+          resetStallTimer();
+        }
+        if (snap.totalBytes > 0) {
+          const pct = Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100));
+          onProgress?.(`Uploading ${kind} (${pct}%)...`);
+        }
+      },
+      (err) => {
+        if (stallTimer) clearTimeout(stallTimer);
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      },
+      async () => {
+        if (stallTimer) clearTimeout(stallTimer);
+        if (settled) return;
+        settled = true;
+        try {
+          const url = await getDownloadURL(task.snapshot.ref);
+          resolve(url);
+        } catch (err) {
+          reject(err);
+        }
+      }
+    );
+  });
+}
+
+export async function uploadMediaAsset(
+  fileOrBlob: File | Blob,
+  folder = 'general',
+  options?: {
+    preferredKind?: 'image' | 'video' | 'audio';
+    onProgress?: (status: string) => void;
+  }
+): Promise<{ url: string; kind: 'image' | 'video' | 'audio' }> {
+  const { mime, kind, ext } = inferMimeAndKind(fileOrBlob, options?.preferredKind);
+  const filePath = `uploads/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+  if (fileOrBlob.size > MAX_CHUNKED_BYTES) {
+    const mb = (fileOrBlob.size / (1024 * 1024)).toFixed(1);
+    throw new Error(
+      `File is ${mb} MB (max 40 MB for gallery upload). Choose a file up to 40 MB or paste an HTTPS URL.`
+    );
+  }
+
+  options?.onProgress?.(`Uploading ${kind}...`);
+
+  try {
+    const url = await tryUploadToStorageWithStallGuard(
+      fileOrBlob,
+      filePath,
+      mime,
+      kind,
+      options?.onProgress
+    );
     return { url, kind };
   } catch (storageErr) {
-    // Fallback for environments where Firebase Storage rules block client upload
     if (kind === 'image') {
       let dataUrl = await compressImageToDataUrl(fileOrBlob, 720, 0.78);
       if (dataUrl.length > 140000) {
@@ -189,14 +425,72 @@ export async function uploadMediaAsset(
       }
     }
 
-    const rawUrl = await blobToDataUrl(fileOrBlob);
-    if (rawUrl.length <= 145000) {
-      return { url: rawUrl, kind };
+    if (fileOrBlob.size <= 100000) {
+      const rawUrl = await blobToDataUrl(fileOrBlob);
+      if (rawUrl.length <= 145000) {
+        return { url: rawUrl, kind };
+      }
     }
 
-    const reason = storageErr instanceof Error ? storageErr.message : 'Storage upload failed';
-    throw new Error(
-      `Media upload exceeds direct limit and Firebase Storage rejected upload (${reason}). Use a direct HTTPS media URL or enable Firebase Storage rules.`
-    );
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error('Please sign in first to upload videos or audio.');
+    }
+
+    const totalBytes = fileOrBlob.size;
+    const chunkCount = Math.max(1, Math.ceil(totalBytes / MEDIA_CHUNK_BYTES));
+    const assetId = `ma_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    try {
+      const mbStr = (totalBytes / (1024 * 1024)).toFixed(1);
+      options?.onProgress?.(`Preparing ${kind} (${mbStr} MB · ${chunkCount} parts)...`);
+      await setDoc(doc(db, 'media_assets', assetId), {
+        ownerId: currentUser.uid,
+        kind,
+        mimeType: mime,
+        chunkCount,
+        totalBytes,
+        createdAt: serverTimestamp(),
+      });
+
+      const BATCH_SIZE = 4;
+      let completed = 0;
+
+      for (let startIdx = 0; startIdx < chunkCount; startIdx += BATCH_SIZE) {
+        const indices: number[] = [];
+        for (let j = startIdx; j < Math.min(chunkCount, startIdx + BATCH_SIZE); j++) {
+          indices.push(j);
+        }
+
+        await Promise.all(
+          indices.map(async (idx) => {
+            const start = idx * MEDIA_CHUNK_BYTES;
+            const end = Math.min(totalBytes, start + MEDIA_CHUNK_BYTES);
+            const sliceBuffer = await fileOrBlob.slice(start, end).arrayBuffer();
+            const b64 = uint8ToBase64(new Uint8Array(sliceBuffer));
+            await setDoc(doc(db, 'media_assets', assetId, 'chunks', `c_${idx}`), {
+              index: idx,
+              data: b64,
+            });
+            completed += 1;
+            const pct = Math.min(99, Math.round((completed / chunkCount) * 100));
+            options?.onProgress?.(`Uploading ${kind} ${pct}% (${completed}/${chunkCount} parts)...`);
+          })
+        );
+      }
+
+      const syntheticUrl = `fkmd-media://${assetId}`;
+      const localObjUrl = URL.createObjectURL(fileOrBlob);
+      resolvedMediaCache.set(syntheticUrl, localObjUrl);
+      return { url: syntheticUrl, kind };
+    } catch (chunkErr) {
+      const reason =
+        chunkErr instanceof Error
+          ? chunkErr.message
+          : storageErr instanceof Error
+          ? storageErr.message
+          : 'Upload failed';
+      throw new Error(`Could not upload ${kind}: ${reason}`);
+    }
   }
 }

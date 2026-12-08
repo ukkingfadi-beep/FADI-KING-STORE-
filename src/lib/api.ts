@@ -43,7 +43,11 @@ export async function fileToCompressedDataUrl(file: File, maxDim = 700): Promise
 
 export async function uploadMediaFile(
   fileOrBlob: File | Blob,
-  folder = 'media'
+  folder = 'media',
+  options?: {
+    preferredKind?: 'image' | 'video' | 'audio';
+    onProgress?: (status: string) => void;
+  }
 ): Promise<{ url: string; kind: 'image' | 'video' | 'audio' }> {
-  return uploadMediaAsset(fileOrBlob, folder);
+  return uploadMediaAsset(fileOrBlob, folder, options);
 }

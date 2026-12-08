@@ -45,7 +45,7 @@ import {
   toIsoString,
 } from './firebase';
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'fahdiking4@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'ukkingfadi@gmail.com';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   site_name: 'FADI KING MD',
@@ -1129,19 +1129,36 @@ export async function adminDeleteAnnouncement(id: string): Promise<void> {
   }
 }
 
-export async function adminBroadcastNotification(title: string, body: string): Promise<void> {
+export async function adminBroadcastNotification(
+  title: string,
+  body: string,
+  type: 'system' | 'release' = 'system'
+): Promise<void> {
   const id = `sys_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   try {
     await setDoc(doc(db, 'notifications', id), {
       userId: 'ALL',
       title: clip(title, 100),
       body: clip(body, 300),
-      type: 'system',
+      type,
       isRead: false,
       createdAt: serverTimestamp(),
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `notifications/${id}`);
+  }
+}
+
+export async function adminCountPushDevices(): Promise<{ total: number; admins: number }> {
+  try {
+    const snap = await getDocs(query(collection(db, 'fcm_tokens'), limit(500)));
+    let admins = 0;
+    snap.forEach((d) => {
+      if (d.data().role === 'admin') admins += 1;
+    });
+    return { total: snap.size, admins };
+  } catch {
+    return { total: 0, admins: 0 };
   }
 }
 

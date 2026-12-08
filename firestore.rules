@@ -36,7 +36,7 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isEmailVerified() && request.auth.token.email == 'fahdiking4@gmail.com';
+      return isEmailVerified() && request.auth.token.email == 'ukkingfadi@gmail.com';
     }
 
     function isAdmin() {
@@ -375,6 +375,45 @@ service cloud.firestore {
         && data.seededAt == request.time;
     }
 
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['ownerId', 'kind', 'mimeType', 'chunkCount', 'totalBytes', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'mimeType', 'chunkCount', 'totalBytes', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && (data.kind == 'image' || data.kind == 'video' || data.kind == 'audio')
+        && isStringBetween(data.mimeType, 3, 100)
+        && data.chunkCount is number
+        && data.chunkCount >= 1
+        && data.chunkCount <= 75
+        && data.totalBytes is number
+        && data.totalBytes >= 1
+        && data.totalBytes <= 45000000
+        && data.createdAt == request.time;
+    }
+
+    function isValidMediaChunk(data) {
+      return data.keys().hasAll(['index', 'data'])
+        && data.keys().hasOnly(['index', 'data'])
+        && data.index is number
+        && data.index >= 0
+        && data.index < 75
+        && isStringBetween(data.data, 1, 900000);
+    }
+
+    function isValidFcmToken(data, tokenId) {
+      return data.keys().hasAll(['tokenId', 'userId', 'email', 'role', 'token', 'platform', 'updatedAt'])
+        && data.keys().hasOnly(['tokenId', 'userId', 'email', 'role', 'token', 'platform', 'updatedAt'])
+        && data.tokenId == tokenId
+        && isValidId(data.tokenId)
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isOptionalStringMax(data.email, 120)
+        && (data.role == 'user' || (data.role == 'admin' && isAdmin()))
+        && isStringBetween(data.token, 1, 512)
+        && (data.platform == 'web' || data.platform == 'android')
+        && data.updatedAt == request.time;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Match Blocks
     // -------------------------------------------------------------------------
@@ -603,10 +642,10 @@ service cloud.firestore {
     }
 
     match /notifications/{notifId} {
-      allow get: if isSignedIn() && isValidId(notifId)
-        && (isAdmin() || resource.data.userId == request.auth.uid || resource.data.userId == 'ALL');
-      allow list: if isSignedIn()
-        && (isAdmin() || resource.data.userId == request.auth.uid || resource.data.userId == 'ALL');
+      allow get: if isValidId(notifId)
+        && (resource.data.userId == 'ALL' || (isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid)));
+      allow list: if resource.data.userId == 'ALL'
+        || (isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid));
       allow create: if isSignedIn() && isEmailVerified() && isValidId(notifId)
         && isValidNotification(incoming())
         && incoming().createdAt == request.time
@@ -647,6 +686,39 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isAdmin() && isValidId(docId) && isValidBootstrapMeta(incoming());
       allow update, delete: if false;
+    }
+
+    match /media_assets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if false;
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(assetId)
+        && isValidMediaAsset(incoming())
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned;
+      allow update: if false;
+      allow delete: if isAdmin() || (isSignedIn() && isValidId(assetId) && resource.data.ownerId == request.auth.uid);
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(assetId) && isValidId(chunkId);
+        allow list: if isValidId(assetId);
+        allow create: if isSignedIn() && isEmailVerified() && isValidId(assetId) && isValidId(chunkId)
+          && isValidMediaChunk(incoming())
+          && exists(/databases/$(database)/documents/media_assets/$(assetId))
+          && get(/databases/$(database)/documents/media_assets/$(assetId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(assetId) && isValidId(chunkId);
+      }
+    }
+
+    match /fcm_tokens/{tokenId} {
+      allow get: if isSignedIn() && isValidId(tokenId)
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create, update: if isSignedIn() && isEmailVerified() && isValidId(tokenId)
+        && isValidFcmToken(incoming(), tokenId);
+      allow delete: if isSignedIn() && isValidId(tokenId)
+        && (isAdmin() || resource.data.userId == request.auth.uid);
     }
 
     match /test/{docId} {

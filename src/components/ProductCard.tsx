@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Lock, Star, ShoppingCart, Shield, PlayCircle } from 'lucide-react';
 import type { Product, SiteSettings } from '../types';
 import { formatPriceDisplay } from '../lib/api';
+import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 
 interface ProductCardProps {
   product: Product;
@@ -54,19 +55,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         >
           {!imgError && product.image_url ? (
             product.media_type === 'video' ? (
-              <video
+              <ResolvedVideo
                 src={product.image_url}
                 muted
                 loop
                 autoPlay
                 playsInline
+                preload="metadata"
                 onError={() => setImgError(true)}
                 className={`w-full h-full ${
                   product.media_size === 'contain' ? 'object-contain p-1' : 'object-cover'
                 }`}
               />
             ) : (
-              <img
+              <ResolvedImage
                 src={product.image_url}
                 alt={product.title}
                 referrerPolicy="no-referrer"

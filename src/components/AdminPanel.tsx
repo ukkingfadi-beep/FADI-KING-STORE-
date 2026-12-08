@@ -28,6 +28,9 @@ import {
   Video,
   Maximize2,
   Minimize2,
+  BellRing,
+  Send,
+  Smartphone,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
@@ -57,6 +60,7 @@ import {
   adminAddChannelPost,
   adminAdjustUserDoc,
   adminBroadcastNotification,
+  adminCountPushDevices,
   adminDeleteAnnouncement,
   adminDeleteBanner,
   adminDeleteCategory,
@@ -77,6 +81,14 @@ import {
   initializeStarterCatalogOnce,
   rejectDepositRequest,
 } from '../lib/firestoreStore';
+import {
+  fetchPushServerStatus,
+  getNotificationPermissionState,
+  registerPushDevice,
+  sendPushNotificationViaServer,
+  triggerLocalOSPushNotification,
+} from '../lib/fcm';
+import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 
 interface AdminPanelProps {
   user: UserProfile | null;
@@ -87,6 +99,8 @@ interface AdminPanelProps {
   announcements: Announcement[];
   channelPosts: ChannelPost[];
   settings: SiteSettings;
+  requestedSection?: AdminSection | null;
+  onSectionConsumed?: () => void;
   onOpenAuth: () => void;
   onBackToStore: () => void;
   onUsersLoaded: (users: UserProfile[]) => void;
@@ -110,6 +124,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   announcements,
   channelPosts,
   settings: liveSettings,
+  requestedSection,
+  onSectionConsumed,
   onOpenAuth,
   onBackToStore,
   onUsersLoaded,
@@ -143,6 +159,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [prodPassword, setProdPassword] = useState('');
   const [prodMsg, setProdMsg] = useState('');
   const [uploadingField, setUploadingField] = useState('');
+  const [uploadProgress, setUploadProgress] = useState('');
+  const [uploadError, setUploadError] = useState('');
 
   // Announcement / Channel / Broadcast state
   const [newAnnText, setNewAnnText] = useState('');
@@ -176,21 +194,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const [feedback, setFeedback] = useState('');
   const [seeding, setSeeding] = useState(false);
+  const [notifyUsersOnPublish, setNotifyUsersOnPublish] = useState(true);
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [adminPushPerm, setAdminPushPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  );
+  const [pushDevicesCount, setPushDevicesCount] = useState<{ total: number; admins: number }>({
+    total: 0,
+    admins: 0,
+  });
+  const [pushServerStatus, setPushServerStatus] = useState<{
+    fcmServerConfigured: boolean;
+    fcmVapidConfigured: boolean;
+  }>({ fcmServerConfigured: false, fcmVapidConfigured: false });
 
   useEffect(() => {
     setDraftSettings(liveSettings);
   }, [liveSettings]);
 
+  useEffect(() => {
+    if (requestedSection) {
+      setSection(requestedSection);
+      onSectionConsumed?.();
+    }
+  }, [requestedSection, onSectionConsumed]);
+
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) return;
-    const [fetchedUsers, fetchedDeposits, purchaseStats] = await Promise.all([
-      adminFetchAllUsers(),
-      adminFetchAllDeposits(),
-      adminFetchStatsAndAllPurchases(),
-    ]);
+    const [fetchedUsers, fetchedDeposits, purchaseStats, deviceCounts, serverPush] =
+      await Promise.all([
+        adminFetchAllUsers(),
+        adminFetchAllDeposits(),
+        adminFetchStatsAndAllPurchases(),
+        adminCountPushDevices(),
+        fetchPushServerStatus(),
+      ]);
     setUsers(fetchedUsers);
     onUsersLoaded(fetchedUsers);
     setDeposits(fetchedDeposits);
+    setPushDevicesCount(deviceCounts);
+    setPushServerStatus(serverPush);
 
     const defaults: Record<string, string> = {};
     for (const d of fetchedDeposits) {
@@ -335,18 +378,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setSection('banners');
   };
 
+  const looksLikeImageOnlyUrl = (url: string) =>
+    /^data:image\//i.test(url) || /\.(jpg|jpeg|png|webp|gif|svg)(\?|$)/i.test(url);
+
   const handleUpload = async (
     file: File | undefined,
     fieldKey: string,
-    onDone: (url: string, kind: 'image' | 'video' | 'audio') => void
+    onDone: (url: string, kind: 'image' | 'video' | 'audio') => void,
+    preferredKind?: 'image' | 'video' | 'audio'
   ) => {
     if (!file) return;
     setUploadingField(fieldKey);
+    setUploadError('');
+    setUploadProgress(`Preparing ${preferredKind || 'media'}...`);
     try {
-      const uploaded = await uploadMediaFile(file, fieldKey);
+      const uploaded = await uploadMediaFile(file, fieldKey, {
+        preferredKind,
+        onProgress: (msg) => setUploadProgress(msg),
+      });
       onDone(uploaded.url, uploaded.kind);
+      setUploadProgress('');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Upload failed.');
+      const msg = err instanceof Error ? err.message : 'Upload failed.';
+      setUploadError(msg);
+      setFeedback(msg);
+      setUploadProgress('');
     } finally {
       setUploadingField('');
     }
@@ -374,7 +430,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         purchaseMode: prodMode,
         accessPassword: prodPassword,
       });
-      setProdMsg(editingId ? 'Product updated in Firestore.' : 'Product published to Firestore.');
+
+      if (!editingId && notifyUsersOnPublish) {
+        const priceLabel = formatPriceDisplay(Number(prodPrice), liveSettings).primary;
+        const pushTitle = `New ${prodBadge || 'VIP'} Drop: ${prodTitle}`;
+        const pushBody = `Available now for ${priceLabel}. ${prodDesc.slice(0, 120)}`;
+        await adminBroadcastNotification(pushTitle, pushBody, 'release');
+        void sendPushNotificationViaServer('/api/push/broadcast', {
+          title: pushTitle,
+          body: pushBody,
+          url: '/?tab=catalog',
+          type: 'release',
+        });
+      }
+
+      setProdMsg(
+        editingId
+          ? 'Product updated in Firestore.'
+          : notifyUsersOnPublish
+          ? 'Product published & push alert sent to all users.'
+          : 'Product published to Firestore.'
+      );
       resetProductForm();
       await loadAdminData();
     } catch (err) {
@@ -514,6 +590,62 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Real-Time FCM Push Alerts & Device Registration Card */}
+          <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 font-display font-bold text-sm text-slate-900 dark:text-white">
+                <BellRing className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                Admin Deposit Alerts &amp; FCM Push Status
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Registered push devices: <strong>{pushDevicesCount.total}</strong> ({pushDevicesCount.admins}{' '}
+                admin) ·{' '}
+                {pushServerStatus.fcmServerConfigured && pushServerStatus.fcmVapidConfigured
+                  ? 'FCM Background HTTP v1 + Real-Time Alerts Active'
+                  : 'Real-Time Service Worker OS Alerts Active (Add FCM Service Account + VAPID key for closed-app background push)'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await registerPushDevice(user, isAdmin);
+                  setAdminPushPerm(getNotificationPermissionState());
+                  if (res.granted) {
+                    setFeedback('Admin device registered for high-priority deposit push alerts.');
+                    await loadAdminData();
+                  } else {
+                    setFeedback(res.error || 'Could not enable push alerts.');
+                  }
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 active:scale-95 ${
+                  adminPushPerm === 'granted'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                {adminPushPerm === 'granted' ? 'Admin Push Active' : 'Enable Admin Deposit Push'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void triggerLocalOSPushNotification({
+                    title: 'Test Deposit Alert: $25.00',
+                    body: '@testuser via EasyPaisa (TID: 9928371)',
+                    tag: `test-dep-${Date.now()}`,
+                    url: '/?tab=admin',
+                    highPriority: true,
+                  });
+                  setFeedback('Sent test high-priority deposit push alert to this device.');
+                }}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:border-blue-500 active:scale-95"
+              >
+                Test Alert
+              </button>
+            </div>
           </div>
 
           <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -709,10 +841,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
-                      handleUpload(file, 'products_img', (url) => {
-                        setProdImage(url);
-                        setProdMediaType('image');
-                      });
+                      handleUpload(
+                        file,
+                        'products_img',
+                        (url) => {
+                          setProdImage(url);
+                          setProdMediaType('image');
+                        },
+                        'image'
+                      );
                     }}
                     className="hidden"
                   />
@@ -720,22 +857,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                 <label className="h-10 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform border border-slate-700">
                   <Video className="w-4 h-4 text-blue-400" />
-                  {uploadingField === 'products_vid' ? 'Uploading...' : 'Video (Gallery)'}
+                  {uploadingField === 'products_vid' ? 'Uploading...' : 'Video (Max 40MB)'}
                   <input
                     type="file"
                     accept="video/*"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
-                      handleUpload(file, 'products_vid', (url) => {
-                        setProdImage(url);
-                        setProdMediaType('video');
-                      });
+                      handleUpload(
+                        file,
+                        'products_vid',
+                        (url) => {
+                          setProdImage(url);
+                          setProdMediaType('video');
+                          setProdMediaSize('contain');
+                        },
+                        'video'
+                      );
                     }}
                     className="hidden"
                   />
                 </label>
               </div>
+
+              {(uploadProgress || uploadError) && (
+                <div
+                  className={`p-2.5 rounded-xl text-xs font-medium ${
+                    uploadError
+                      ? 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                      : 'bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                  }`}
+                >
+                  {uploadError || uploadProgress}
+                </div>
+              )}
 
               <input
                 type="text"
@@ -754,17 +909,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 overflow-hidden transition-all"
                 >
                   {prodMediaType === 'video' ? (
-                    <video
-                      src={prodImage}
-                      controls
-                      muted
-                      playsInline
-                      className={`w-full h-full ${
-                        prodMediaSize === 'contain' ? 'object-contain' : 'object-cover'
-                      }`}
-                    />
+                    looksLikeImageOnlyUrl(prodImage) ? (
+                      <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 dark:text-slate-400 gap-1.5">
+                        <Video className="w-7 h-7 text-blue-500" />
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                          Ready for Video
+                        </span>
+                        <span>Tap &quot;Video (Gallery)&quot; above or paste an MP4/WebM video URL.</span>
+                      </div>
+                    ) : (
+                      <ResolvedVideo
+                        src={prodImage}
+                        controls
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className={`w-full h-full ${
+                          prodMediaSize === 'contain' ? 'object-contain' : 'object-cover'
+                        }`}
+                      />
+                    )
                   ) : (
-                    <img
+                    <ResolvedImage
                       src={prodImage}
                       alt="Product preview"
                       className={`w-full h-full ${
@@ -783,7 +949,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </label>
                   <select
                     value={prodMediaType}
-                    onChange={(e) => setProdMediaType(e.target.value as MediaType)}
+                    onChange={(e) => {
+                      const next = e.target.value as MediaType;
+                      setProdMediaType(next);
+                      if (next === 'video' && looksLikeImageOnlyUrl(prodImage)) {
+                        setProdImage('');
+                      }
+                    }}
                     className={inputCls}
                   >
                     <option value="image">Photo</option>
@@ -1038,6 +1210,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             )}
 
+            {!editingId && (
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 rounded-xl p-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={notifyUsersOnPublish}
+                  onChange={(e) => setNotifyUsersOnPublish(e.target.checked)}
+                />
+                <span>Send instant push notification to all app users on publish</span>
+              </label>
+            )}
+
             <button
               type="submit"
               className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-1.5"
@@ -1058,13 +1241,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {p.media_type === 'video' ? (
-                      <video
+                      <ResolvedVideo
                         src={p.image_url}
                         muted
+                        preload="metadata"
                         className="w-16 h-12 rounded-xl object-cover bg-slate-900 shrink-0"
                       />
                     ) : (
-                      <img
+                      <ResolvedImage
                         src={p.image_url}
                         alt={p.title}
                         className="w-16 h-12 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
@@ -1304,11 +1488,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   linkLabel: postLinkLabel,
                   isPinned: postPinned,
                 });
+                void sendPushNotificationViaServer('/api/push/broadcast', {
+                  title: postTitle,
+                  body: postContent.slice(0, 220),
+                  url: '/?tab=channel',
+                  type: 'release',
+                });
                 setPostTitle('');
                 setPostContent('');
                 setPostLink('');
                 setPostLinkLabel('');
-                setFeedback('Channel post published & notified.');
+                setFeedback('Channel post published & push notification dispatched.');
               }}
               className="w-full h-10 rounded-xl bg-blue-600 text-white text-xs font-semibold"
             >
@@ -1388,36 +1578,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
-              <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <Bell className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                Send Instant Alert Notification
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  Broadcast Push Notification to All Users
+                </h3>
+                <span className="text-[11px] font-mono text-blue-600 dark:text-blue-400 font-semibold">
+                  {pushDevicesCount.total} devices
+                </span>
+              </div>
               <input
                 type="text"
-                placeholder="Alert Title"
+                placeholder="Push Alert Title (e.g. New VIP Tool Released!)"
                 value={bcTitle}
                 onChange={(e) => setBcTitle(e.target.value)}
                 className={inputCls}
               />
-              <input
-                type="text"
-                placeholder="Alert message to all users..."
+              <textarea
+                rows={2}
+                placeholder="Push message body to alert all app users..."
                 value={bcBody}
                 onChange={(e) => setBcBody(e.target.value)}
-                className={inputCls}
+                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none"
               />
               <button
                 type="button"
+                disabled={sendingBroadcast}
                 onClick={async () => {
                   if (!bcTitle.trim() || !bcBody.trim()) return;
-                  await adminBroadcastNotification(bcTitle, bcBody);
-                  setBcTitle('');
-                  setBcBody('');
-                  setFeedback('Live notification broadcast sent.');
+                  setSendingBroadcast(true);
+                  try {
+                    await adminBroadcastNotification(bcTitle.trim(), bcBody.trim(), 'system');
+                    const pushRes = await sendPushNotificationViaServer('/api/push/broadcast', {
+                      title: bcTitle.trim(),
+                      body: bcBody.trim(),
+                      url: '/?tab=catalog',
+                      type: 'broadcast',
+                    });
+                    setBcTitle('');
+                    setBcBody('');
+                    setFeedback(
+                      pushRes.dispatched
+                        ? `Broadcast saved & FCM push sent to ${pushRes.dispatched} device(s).`
+                        : 'Live broadcast notification sent to all active users.'
+                    );
+                  } finally {
+                    setSendingBroadcast(false);
+                  }
                 }}
-                className="w-full h-10 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold"
+                className="w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98]"
               >
-                Broadcast Alert
+                <Send className="w-3.5 h-3.5" />
+                {sendingBroadcast ? 'Sending Push Broadcast...' : 'Send Push Notification to All Users'}
               </button>
             </div>
           </div>
@@ -1551,32 +1763,53 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
-                      handleUpload(file, 'banners_img', (url) => {
-                        setBanImage(url);
-                        setBanMediaType('image');
-                      });
+                      handleUpload(
+                        file,
+                        'banners_img',
+                        (url) => {
+                          setBanImage(url);
+                          setBanMediaType('image');
+                        },
+                        'image'
+                      );
                     }}
                     className="hidden"
                   />
                 </label>
                 <label className="h-10 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700 active:scale-95">
                   <Video className="w-3.5 h-3.5 text-blue-400" />
-                  {uploadingField === 'banners_vid' ? 'Uploading...' : 'Video (Gallery)'}
+                  {uploadingField === 'banners_vid' ? 'Uploading...' : 'Video (Max 40MB)'}
                   <input
                     type="file"
                     accept="video/*"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
-                      handleUpload(file, 'banners_vid', (url) => {
-                        setBanImage(url);
-                        setBanMediaType('video');
-                      });
+                      handleUpload(
+                        file,
+                        'banners_vid',
+                        (url) => {
+                          setBanImage(url);
+                          setBanMediaType('video');
+                        },
+                        'video'
+                      );
                     }}
                     className="hidden"
                   />
                 </label>
               </div>
+              {(uploadProgress || uploadError) && (
+                <div
+                  className={`p-2 rounded-xl text-xs font-medium ${
+                    uploadError
+                      ? 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                      : 'bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                  }`}
+                >
+                  {uploadError || uploadProgress}
+                </div>
+              )}
               <input
                 type="text"
                 placeholder="Or paste Banner Photo/Video URL"
@@ -1584,6 +1817,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 onChange={(e) => setBanImage(e.target.value)}
                 className={inputCls}
               />
+
+              {banImage && (
+                <div
+                  style={{ height: `${Math.min(200, Math.max(100, Math.round(banHeight * 0.5)))}px` }}
+                  className="w-full rounded-xl bg-slate-950 overflow-hidden border border-slate-200 dark:border-slate-700"
+                >
+                  {banMediaType === 'video' ? (
+                    looksLikeImageOnlyUrl(banImage) ? (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-center px-4 bg-slate-900 text-slate-300">
+                        <Video className="w-6 h-6 text-blue-400 mb-1" />
+                        <div className="text-xs font-semibold text-white">Video Mode Ready</div>
+                        <div className="text-[11px] text-slate-400">
+                          Tap Video (Gallery) above or paste an MP4/WebM link.
+                        </div>
+                      </div>
+                    ) : (
+                      <ResolvedVideo
+                        src={banImage}
+                        controls
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-cover"
+                      />
+                    )
+                  ) : (
+                    <ResolvedImage
+                      src={banImage}
+                      alt="Banner preview"
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </div>
+              )}
 
               {/* Banner & Video Size Increase/Decrease Controls */}
               <div className="space-y-1.5 pt-1">
@@ -1997,8 +2264,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     type="file"
                     accept="audio/*"
                     onChange={(e) =>
-                      handleUpload(e.target.files?.[0], 'audio', (url) =>
-                        setDraftSettings((prev) => ({ ...prev, audio_url: url }))
+                      handleUpload(
+                        e.target.files?.[0],
+                        'audio',
+                        (url) => setDraftSettings((prev) => ({ ...prev, audio_url: url })),
+                        'audio'
                       )
                     }
                     className="hidden"
@@ -2017,7 +2287,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 )}
               </div>
               {draftSettings.audio_url && (
-                <audio src={draftSettings.audio_url} controls className="w-full h-9" />
+                <ResolvedAudio src={draftSettings.audio_url} controls className="w-full h-9" />
               )}
             </div>
           </div>

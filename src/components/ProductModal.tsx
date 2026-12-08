@@ -18,6 +18,7 @@ import {
 import type { Product, PurchaseRecord, SiteSettings, UserProfile } from '../types';
 import { formatPriceDisplay } from '../lib/api';
 import { purchaseProductAtomic } from '../lib/firestoreStore';
+import { FullscreenMediaViewer, ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 
 interface ProductModalProps {
   product: Product | null;
@@ -48,12 +49,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [unlockedPurchase, setUnlockedPurchase] = useState<PurchaseRecord | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [mediaBoostPx, setMediaBoostPx] = useState(0);
+  const [isFullScreenModal, setIsFullScreenModal] = useState(false);
+  const [mediaLightboxOpen, setMediaLightboxOpen] = useState(false);
 
   useEffect(() => {
     setAccessKey('');
     setError('');
     setUnlockedPurchase(null);
     setMediaBoostPx(0);
+    setIsFullScreenModal(false);
+    setMediaLightboxOpen(false);
   }, [product?.id]);
 
   if (!product) return null;
@@ -62,6 +67,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const hasEnoughBalance = user ? user.wallet_balance >= product.price : false;
   const priceDisplay = formatPriceDisplay(product.price, settings);
   const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, settings) : null;
+  const isExpanded = mediaBoostPx > 0 || isFullScreenModal;
 
   const handleBuy = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,97 +98,161 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setTimeout(() => setCopiedKey(false), 1800);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
-        onClick={onClose}
-      />
-      <motion.div
-        initial={{ opacity: 0, y: 28, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.22 }}
-        className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#0D1424] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto"
-      >
-        <div className="sticky top-0 bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-md px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between z-10">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              {product.badge}
-            </span>
-            <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              {product.purchase_mode === 'password' ? 'Key Protected' : 'Direct Wallet Buy'}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+  const showUncropped =
+    isExpanded || product.media_type === 'video' || product.media_size === 'contain';
 
-        <div className="p-5 space-y-4">
-          {/* Product Photo or Video with Adjustable & Expandable Size */}
-          <div className="space-y-1.5">
-            <div
-              style={
-                mediaBoostPx > 0 || (product.media_height && product.media_height > 0)
-                  ? {
-                      height: `${Math.min(
-                        520,
-                        (product.media_height && product.media_height > 0
-                          ? Math.max(200, product.media_height)
-                          : 240) + mediaBoostPx
-                      )}px`,
-                    }
-                  : undefined
-              }
-              className={`relative w-full rounded-2xl bg-slate-50 dark:bg-slate-900 overflow-hidden border border-slate-100 dark:border-slate-800 transition-all duration-200 ${
-                mediaBoostPx > 0 || (product.media_height && product.media_height > 0)
-                  ? ''
-                  : 'aspect-[16/10]'
-              }`}
-            >
-              {product.media_type === 'video' ? (
-                <video
-                  src={product.image_url}
-                  controls
-                  playsInline
-                  className={`w-full h-full ${
-                    product.media_size === 'contain' ? 'object-contain' : 'object-cover'
-                  }`}
-                />
-              ) : (
-                <img
-                  src={product.image_url}
-                  alt={product.title}
-                  referrerPolicy="no-referrer"
-                  className={`w-full h-full ${
-                    product.media_size === 'contain' ? 'object-contain p-2' : 'object-cover'
-                  }`}
-                />
-              )}
+  return (
+    <>
+      <div
+        className={`fixed inset-0 z-50 flex justify-center ${
+          isFullScreenModal ? 'items-stretch p-0' : 'items-end sm:items-center p-0 sm:p-4'
+        }`}
+      >
+        {!isFullScreenModal && (
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={onClose}
+          />
+        )}
+        <motion.div
+          initial={{ opacity: 0, y: 28, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.22 }}
+          className={`relative z-10 w-full bg-white dark:bg-[#0D1424] overflow-y-auto ${
+            isFullScreenModal
+              ? 'h-[100dvh] max-w-none max-h-none rounded-none border-0'
+              : 'sm:max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[94dvh]'
+          }`}
+        >
+          <div className="sticky top-0 bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-md px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 z-20">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 shrink-0">
+                {product.badge}
+              </span>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {product.purchase_mode === 'password' ? 'Key Protected' : 'Direct Wallet Buy'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setMediaBoostPx((prev) => (prev >= 180 ? 0 : prev + 90))}
-                className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1.5 rounded-full bg-slate-950/75 hover:bg-blue-600 text-white text-[11px] font-semibold flex items-center gap-1 backdrop-blur-xs transition-colors active:scale-95"
+                onClick={() => setIsFullScreenModal((prev) => !prev)}
+                className={`h-9 px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors active:scale-95 ${
+                  isFullScreenModal
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-blue-500'
+                }`}
               >
-                {mediaBoostPx >= 180 ? (
+                {isFullScreenModal ? (
                   <>
-                    <Minimize2 className="w-3 h-3" />
-                    Reset Size
+                    <Minimize2 className="w-3.5 h-3.5" />
+                    Normal
                   </>
                 ) : (
                   <>
-                    <Maximize2 className="w-3 h-3" />
-                    + Increase Size
+                    <Maximize2 className="w-3.5 h-3.5" />
+                    Full Screen
                   </>
                 )}
               </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
           </div>
+
+          <div className={`p-4 sm:p-5 space-y-4 ${isFullScreenModal ? 'max-w-4xl mx-auto pb-12' : ''}`}>
+            {/* Product Photo or Video with True Full-Screen & Full-View Support */}
+            <div className="space-y-2">
+              <div
+                style={
+                  isFullScreenModal
+                    ? { height: '68dvh' }
+                    : mediaBoostPx > 0
+                    ? {
+                        height: `${Math.min(
+                          620,
+                          (product.media_height && product.media_height > 0
+                            ? Math.max(240, product.media_height)
+                            : 280) + mediaBoostPx
+                        )}px`,
+                      }
+                    : product.media_height && product.media_height > 0
+                    ? { height: `${Math.max(220, product.media_height)}px` }
+                    : undefined
+                }
+                className={`relative w-full rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 transition-all duration-200 ${
+                  showUncropped ? 'bg-black' : 'bg-slate-50 dark:bg-slate-900'
+                } ${
+                  isFullScreenModal || mediaBoostPx > 0 || (product.media_height && product.media_height > 0)
+                    ? ''
+                    : product.media_type === 'video'
+                    ? 'h-[320px] sm:h-[380px]'
+                    : 'aspect-[16/10]'
+                }`}
+              >
+                {product.media_type === 'video' ? (
+                  <ResolvedVideo
+                    src={product.image_url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className={`w-full h-full ${
+                      showUncropped ? 'object-contain' : 'object-cover'
+                    }`}
+                  />
+                ) : (
+                  <ResolvedImage
+                    src={product.image_url}
+                    alt={product.title}
+                    referrerPolicy="no-referrer"
+                    onClick={() => setMediaLightboxOpen(true)}
+                    className={`w-full h-full cursor-zoom-in ${
+                      showUncropped ? 'object-contain' : 'object-cover'
+                    }`}
+                  />
+                )}
+              </div>
+
+              {/* Clean External Controls Row (Never covers video playback controls!) */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {product.media_type === 'video' ? 'Full video frame view' : 'Preview media'}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMediaBoostPx((prev) => (prev >= 240 ? 0 : prev + 120))}
+                    className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 active:scale-95"
+                  >
+                    {mediaBoostPx >= 240 ? (
+                      <>
+                        <Minimize2 className="w-3 h-3" />
+                        Reset Height
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="w-3 h-3" />
+                        + Taller View
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaLightboxOpen(true)}
+                    className="h-8 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold flex items-center gap-1 shadow-xs active:scale-95"
+                  >
+                    <Maximize2 className="w-3 h-3" />
+                    Full Screen
+                  </button>
+                </div>
+              </div>
+            </div>
 
           {/* Title & Dual-Currency Price */}
           <div className="flex items-start justify-between gap-4">
@@ -356,5 +426,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
       </motion.div>
     </div>
+
+    <FullscreenMediaViewer
+      open={mediaLightboxOpen}
+      src={product.image_url}
+      type={product.media_type === 'video' ? 'video' : 'image'}
+      title={product.title}
+      onClose={() => setMediaLightboxOpen(false)}
+    />
+    </>
   );
 };

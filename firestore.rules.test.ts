@@ -18,11 +18,12 @@ export const DIRTY_DOZEN_EXPECTATIONS = [
   { id: 'id_poisoning_long_id', path: '/products/' + 'a'.repeat(500), op: 'create', expected: 'PERMISSION_DENIED' },
   { id: 'timestamp_forgery', path: '/deposit_requests/d2', op: 'create', expected: 'PERMISSION_DENIED' },
   { id: 'non_admin_settings_write', path: '/settings/store', op: 'update', expected: 'PERMISSION_DENIED' },
+  { id: 'fcm_token_admin_spoof', path: '/fcm_tokens/u1_dev1', op: 'create', expected: 'PERMISSION_DENIED' },
 ] as const;
 
-describe('Firestore Security Rules Dirty Dozen Spec', () => {
-  it('enforces all 12 security invariants', () => {
-    assert.equal(DIRTY_DOZEN_EXPECTATIONS.length, 12);
+describe('Firestore Security Rules Security Spec', () => {
+  it('enforces all security invariants', () => {
+    assert.equal(DIRTY_DOZEN_EXPECTATIONS.length, 13);
     for (const item of DIRTY_DOZEN_EXPECTATIONS) {
       assert.equal(item.expected, 'PERMISSION_DENIED');
     }

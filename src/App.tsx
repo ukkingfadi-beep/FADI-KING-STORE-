@@ -32,6 +32,9 @@ import {
   LogOut,
   Zap,
   ShoppingCart,
+  Bell,
+  BellRing,
+  X,
 } from 'lucide-react';
 import type {
   Announcement,
@@ -81,6 +84,12 @@ import {
   STARTER_PRODUCTS,
 } from './lib/firestoreStore';
 import { isSoundMuted, playTikSound, setSoundMuted } from './lib/sound';
+import {
+  getNotificationPermissionState,
+  listenForegroundFcm,
+  registerPushDevice,
+  triggerLocalOSPushNotification,
+} from './lib/fcm';
 import { HeaderAndNav, type ActiveTab } from './components/HeaderAndNav';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
@@ -89,6 +98,8 @@ import { ChatRoom } from './components/ChatRoom';
 import { OfficialChannel } from './components/OfficialChannel';
 import { WalletView, PurchasesView } from './components/WalletAndPurchases';
 import { AdminPanel } from './components/AdminPanel';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
+import { ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -102,13 +113,44 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 
 const DARK_MODE_STORAGE_KEY = 'fkmd_dark_mode';
 
+function resolveInitialTab(): ActiveTab {
+  if (typeof window === 'undefined') return 'home';
+  const param = new URLSearchParams(window.location.search).get('tab');
+  const valid: ActiveTab[] = [
+    'home',
+    'catalog',
+    'channel',
+    'chat',
+    'wallet',
+    'purchases',
+    'account',
+    'admin',
+  ];
+  return param && valid.includes(param as ActiveTab) ? (param as ActiveTab) : 'home';
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(resolveInitialTab);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminUsersMap, setAdminUsersMap] = useState<Record<string, UserProfile>>({});
   const [hasBootstrapped, setHasBootstrapped] = useState<boolean | null>(null);
+  const [adminRequestedSection, setAdminRequestedSection] = useState<'overview' | 'deposits' | null>(null);
+
+  // Push Notification & Live Alert Toast state
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  );
+  const [pushRegistering, setPushRegistering] = useState(false);
+  const [pushStatusNote, setPushStatusNote] = useState('');
+  const [liveToast, setLiveToast] = useState<{
+    id: string;
+    title: string;
+    body: string;
+    url?: string;
+  } | null>(null);
+  const [liveDepositAlert, setLiveDepositAlert] = useState<DepositRequest | null>(null);
 
   // Theme & Sound state
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -143,6 +185,8 @@ export default function App() {
 
   const deliverablesCacheRef = useRef<Record<string, string>>({});
   const pointerStartXRef = useRef<number | null>(null);
+  const seenNotificationIdsRef = useRef<Set<string> | null>(null);
+  const seenPendingDepositIdsRef = useRef<Set<string> | null>(null);
 
   // Sync Dark Mode class on <html>
   useEffect(() => {
@@ -210,6 +254,9 @@ export default function App() {
         ]);
         setUser(profile);
         setIsAdmin(adminFlag);
+        if (getNotificationPermissionState() === 'granted') {
+          registerPushDevice(profile, adminFlag).catch(() => {});
+        }
         if (adminFlag) {
           initializeStarterCatalogOnce(fbUser.uid)
             .then((seeded) => {
@@ -233,6 +280,50 @@ export default function App() {
     });
     return unsub;
   }, []);
+
+  // Foreground FCM Push Listener
+  useEffect(() => {
+    let unsub: () => void = () => {};
+    listenForegroundFcm((payload) => {
+      void triggerLocalOSPushNotification({
+        title: payload.title,
+        body: payload.body,
+        url: payload.url,
+        highPriority: payload.highPriority,
+      });
+      setLiveToast({
+        id: `fcm_${Date.now()}`,
+        title: payload.title,
+        body: payload.body,
+        url: payload.url,
+      });
+    })
+      .then((fn) => {
+        unsub = fn;
+      })
+      .catch(() => {});
+    return () => unsub();
+  }, []);
+
+  const handleEnablePushAlerts = async () => {
+    setPushRegistering(true);
+    setPushStatusNote('');
+    try {
+      const res = await registerPushDevice(user, isAdmin);
+      setPushPermission(getNotificationPermissionState());
+      if (res.granted) {
+        setPushStatusNote(
+          res.hasFcmToken
+            ? 'FCM background push + real-time alerts enabled on this device.'
+            : 'Real-time device push alerts enabled on this device.'
+        );
+      } else {
+        setPushStatusNote(res.error || 'Permission not granted.');
+      }
+    } finally {
+      setPushRegistering(false);
+    }
+  };
 
   // Public Storefront Live Listeners (bounded with limit)
   useEffect(() => {
@@ -402,9 +493,34 @@ export default function App() {
       onSnapshot(
         query(collection(db, 'notifications'), where('userId', 'in', [uid, 'ALL']), limit(30)),
         (snap) => {
-          setNotifications(
-            sortByCreatedDesc(snap.docs.map((d) => mapNotification(d.id, d.data())))
-          );
+          const mapped = sortByCreatedDesc(snap.docs.map((d) => mapNotification(d.id, d.data())));
+          setNotifications(mapped);
+
+          const prevSeen = seenNotificationIdsRef.current;
+          if (!prevSeen) {
+            seenNotificationIdsRef.current = new Set(mapped.map((n) => n.id));
+          } else {
+            for (const item of mapped) {
+              if (!prevSeen.has(item.id)) {
+                prevSeen.add(item.id);
+                if (!item.is_read) {
+                  void triggerLocalOSPushNotification({
+                    title: item.title,
+                    body: item.body,
+                    tag: `ntf-${item.id}`,
+                    url: item.type === 'deposit' ? '/?tab=wallet' : '/',
+                    highPriority: item.type === 'release',
+                  });
+                  setLiveToast({
+                    id: item.id,
+                    title: item.title,
+                    body: item.body,
+                    url: item.type === 'deposit' ? '/?tab=wallet' : '/?tab=catalog',
+                  });
+                }
+              }
+            }
+          }
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
       )
@@ -424,6 +540,88 @@ export default function App() {
       for (const u of unsubs) u();
     };
   }, [authReady, uid, isAdmin]);
+
+  // Guest Broadcast Notifications Listener (when signed out)
+  useEffect(() => {
+    if (!authReady || uid) return;
+    seenNotificationIdsRef.current = null;
+    const unsub = onSnapshot(
+      query(collection(db, 'notifications'), where('userId', '==', 'ALL'), limit(20)),
+      (snap) => {
+        const mapped = sortByCreatedDesc(snap.docs.map((d) => mapNotification(d.id, d.data())));
+        setNotifications(mapped);
+
+        const prevSeen = seenNotificationIdsRef.current;
+        if (!prevSeen) {
+          seenNotificationIdsRef.current = new Set(mapped.map((n) => n.id));
+        } else {
+          for (const item of mapped) {
+            if (!prevSeen.has(item.id)) {
+              prevSeen.add(item.id);
+              void triggerLocalOSPushNotification({
+                title: item.title,
+                body: item.body,
+                tag: `ntf-${item.id}`,
+                url: '/?tab=catalog',
+                highPriority: item.type === 'release',
+              });
+              setLiveToast({
+                id: item.id,
+                title: item.title,
+                body: item.body,
+                url: '/?tab=catalog',
+              });
+            }
+          }
+        }
+      },
+      () => {}
+    );
+    return unsub;
+  }, [authReady, uid]);
+
+  // Real-Time High-Priority Admin Deposit Request Alert Listener
+  useEffect(() => {
+    if (!authReady || !uid || !isAdmin) {
+      seenPendingDepositIdsRef.current = null;
+      return;
+    }
+
+    const q = query(
+      collection(db, 'deposit_requests'),
+      where('status', '==', 'pending'),
+      limit(25)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const pending = sortByCreatedDesc(
+          snap.docs.map((d) => mapDepositRequest(d.id, d.data()))
+        );
+        const prevSeen = seenPendingDepositIdsRef.current;
+        if (!prevSeen) {
+          seenPendingDepositIdsRef.current = new Set(pending.map((d) => d.id));
+          return;
+        }
+        for (const dep of pending) {
+          if (!prevSeen.has(dep.id)) {
+            prevSeen.add(dep.id);
+            const priceLabel = formatPriceDisplay(dep.amount_submitted, settings).primary;
+            void triggerLocalOSPushNotification({
+              title: `New Deposit Alert: ${priceLabel}`,
+              body: `@${dep.username} via ${dep.payment_method} (TID: ${dep.transaction_ref})`,
+              tag: `dep-${dep.id}`,
+              url: '/?tab=admin',
+              highPriority: true,
+            });
+            setLiveDepositAlert(dep);
+          }
+        }
+      },
+      () => {}
+    );
+    return unsub;
+  }, [authReady, uid, isAdmin, settings]);
 
   // Live Chat Room Listener (Revoked immediately if email blocked or banned)
   const isChatRevoked = Boolean(user && (user.is_chat_blocked || user.is_banned) && !isAdmin);
@@ -606,7 +804,7 @@ export default function App() {
           aria-hidden="true"
           className="fixed inset-0 z-0 pointer-events-none"
         >
-          <img
+          <ResolvedImage
             src={settings.wallpaper_url}
             alt=""
             className="w-full h-full object-cover opacity-20 dark:opacity-15"
@@ -635,6 +833,100 @@ export default function App() {
         />
 
         <main className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 space-y-6">
+          {/* High-Priority Real-Time Admin Deposit Alert Banner */}
+          {isAdmin && liveDepositAlert && (
+            <motion.div
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-2xl bg-[#0B1324] dark:bg-blue-950/90 text-white border border-blue-500/60 p-4 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 animate-pulse">
+                  <BellRing className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
+                    High-Priority Admin Deposit Alert
+                  </div>
+                  <div className="font-display font-bold text-sm sm:text-base">
+                    @{liveDepositAlert.username} submitted{' '}
+                    <span className="text-blue-400 font-mono">
+                      {formatPriceDisplay(liveDepositAlert.amount_submitted, settings).primary}
+                    </span>{' '}
+                    via {liveDepositAlert.payment_method}
+                  </div>
+                  <div className="text-xs text-slate-300 font-mono">
+                    TID: {liveDepositAlert.transaction_ref}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminRequestedSection('deposits');
+                    setActiveTab('admin');
+                    setLiveDepositAlert(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold active:scale-95"
+                >
+                  Review &amp; Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLiveDepositAlert(null)}
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200"
+                  aria-label="Dismiss deposit alert"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Live User Push / Broadcast Toast */}
+          {liveToast && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-2xl bg-blue-600 text-white p-3.5 shadow-lg flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Bell className="w-5 h-5 shrink-0" />
+                <div className="min-w-0">
+                  <div className="font-display font-bold text-xs sm:text-sm truncate">
+                    {liveToast.title}
+                  </div>
+                  <div className="text-xs text-blue-100 line-clamp-2">{liveToast.body}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {liveToast.url && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (liveToast.url?.includes('tab=wallet')) setActiveTab('wallet');
+                      else if (liveToast.url?.includes('tab=catalog')) setActiveTab('catalog');
+                      else if (liveToast.url?.includes('tab=channel')) setActiveTab('channel');
+                      setLiveToast(null);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white text-blue-700 text-xs font-bold"
+                  >
+                    Open
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLiveToast(null)}
+                  className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25"
+                  aria-label="Dismiss notification"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+
           {/* Search Bar + Filter Button */}
           {(activeTab === 'home' || activeTab === 'catalog') && (
             <motion.section
@@ -739,16 +1031,17 @@ export default function App() {
                       className="absolute inset-0"
                     >
                       {activeHero.media_type === 'video' ? (
-                        <video
+                        <ResolvedVideo
                           src={activeHero.image_url}
                           autoPlay
                           muted
                           loop
                           playsInline
+                          preload="metadata"
                           className="w-full h-full object-cover opacity-95"
                         />
                       ) : (
-                        <img
+                        <ResolvedImage
                           src={activeHero.image_url}
                           alt={activeHero.title}
                           referrerPolicy="no-referrer"
@@ -960,16 +1253,17 @@ export default function App() {
                   className="relative rounded-3xl overflow-hidden bg-[#071127] text-white p-6 sm:p-8 flex items-center justify-between gap-4 border border-slate-800"
                 >
                   {secondaryBanner.media_type === 'video' ? (
-                    <video
+                    <ResolvedVideo
                       src={secondaryBanner.image_url}
                       autoPlay
                       muted
                       loop
                       playsInline
+                      preload="metadata"
                       className="absolute inset-0 w-full h-full object-cover opacity-60"
                     />
                   ) : (
-                    <img
+                    <ResolvedImage
                       src={secondaryBanner.image_url}
                       alt={secondaryBanner.title}
                       referrerPolicy="no-referrer"
@@ -1256,6 +1550,48 @@ export default function App() {
                   );
                 })}
               </div>
+
+              {/* Mobile App Install & Real-Time Push Alerts Card */}
+              <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 font-display font-bold text-sm text-slate-900 dark:text-white">
+                    <BellRing className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    Real-Time Push Alerts &amp; Mobile App
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {pushPermission === 'granted'
+                      ? 'Push alerts are active on this device for new VIP tool drops, broadcasts, and wallet credits.'
+                      : 'Enable instant notifications for new tool releases, deposit approvals, and store updates.'}
+                  </p>
+                  {pushStatusNote && (
+                    <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                      {pushStatusNote}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={pushRegistering || pushPermission === 'unsupported'}
+                    onClick={handleEnablePushAlerts}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 ${
+                      pushPermission === 'granted'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    }`}
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    {pushRegistering
+                      ? 'Enabling...'
+                      : pushPermission === 'granted'
+                      ? 'Push Alerts Active'
+                      : 'Enable Push Alerts'}
+                  </button>
+                  <div className="sm:w-44">
+                    <PWAInstallButton />
+                  </div>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -1270,12 +1606,16 @@ export default function App() {
               announcements={announcements}
               channelPosts={channelPosts}
               settings={settings}
+              requestedSection={adminRequestedSection}
+              onSectionConsumed={() => setAdminRequestedSection(null)}
               onOpenAuth={() => setAuthModalOpen(true)}
               onBackToStore={() => setActiveTab('home')}
               onUsersLoaded={handleUsersLoaded}
             />
           )}
         </main>
+
+        <OfflineIndicator />
 
         {/* Product Detail & Content-Locked Checkout Modal */}
         <ProductModal

@@ -17,6 +17,12 @@ import {
   sanitizeText,
 } from './server/auth.ts';
 import type { AuthTokenPayload } from './server/auth.ts';
+import {
+  dispatchFcmPush,
+  isFcmServerConfigured,
+  isVerifiedAdminUser,
+  verifyFirebaseIdToken,
+} from './server/fcm.ts';
 
 seedInitialData();
 
@@ -1524,6 +1530,90 @@ app.post('/api/admin/notifications/broadcast', requireAdminAuth, (req, res) => {
     created_at: now,
   });
   res.status(201).json({ ok: true });
+});
+
+// ============================================================================
+// Firebase Cloud Messaging (FCM) Push Notification Dispatch Routes
+// ============================================================================
+app.get('/api/push/status', (_req, res) => {
+  res.json({
+    fcmServerConfigured: isFcmServerConfigured(),
+  });
+});
+
+app.post('/api/push/deposit-alert', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const fbUser = bearer ? await verifyFirebaseIdToken(bearer) : null;
+  if (!fbUser) {
+    res.status(401).json({ error: 'Valid Firebase authentication required.' });
+    return;
+  }
+
+  const amount = Number(req.body?.amountSubmitted);
+  const paymentMethod = sanitizeText(req.body?.paymentMethod, 60);
+  const transactionRef = sanitizeText(req.body?.transactionRef, 120);
+  const username = sanitizeText(req.body?.username, 40) || fbUser.email.split('@')[0] || 'User';
+
+  if (!Number.isFinite(amount) || amount <= 0 || !paymentMethod || !transactionRef) {
+    res.status(400).json({ error: 'Invalid deposit alert payload.' });
+    return;
+  }
+
+  try {
+    const result = await dispatchFcmPush({
+      roleFilter: 'admin',
+      title: `New Deposit Request: $${amount.toFixed(2)}`,
+      body: `@${username} submitted ${paymentMethod} (TID: ${transactionRef}). Tap to verify.`,
+      url: '/?tab=admin',
+      tag: `deposit-${Date.now()}`,
+      type: 'deposit_alert',
+      highPriority: true,
+    });
+    res.json({ ok: true, ...result });
+  } catch {
+    res.json({ ok: true, dispatched: 0, mode: 'realtime-firestore' });
+  }
+});
+
+app.post('/api/push/broadcast', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const fbUser = bearer ? await verifyFirebaseIdToken(bearer) : null;
+  if (!fbUser) {
+    res.status(401).json({ error: 'Valid Firebase authentication required.' });
+    return;
+  }
+
+  const adminOk = await isVerifiedAdminUser(fbUser);
+  if (!adminOk) {
+    res.status(403).json({ error: 'Admin role required to send push broadcasts.' });
+    return;
+  }
+
+  const title = sanitizeText(req.body?.title, 100);
+  const body = sanitizeText(req.body?.body, 300);
+  const url = typeof req.body?.url === 'string' && req.body.url.startsWith('/') ? req.body.url : '/';
+  const type = req.body?.type === 'release' ? 'release' : 'broadcast';
+
+  if (!title || !body) {
+    res.status(400).json({ error: 'Broadcast title and body are required.' });
+    return;
+  }
+
+  try {
+    const result = await dispatchFcmPush({
+      title,
+      body,
+      url,
+      tag: `broadcast-${Date.now()}`,
+      type,
+      highPriority: type === 'release',
+    });
+    res.json({ ok: true, ...result });
+  } catch {
+    res.json({ ok: true, dispatched: 0, mode: 'realtime-firestore' });
+  }
 });
 
 // ============================================================================

@@ -16,6 +16,7 @@ import {
   Mic,
   Square,
   Lock,
+  Maximize2,
 } from 'lucide-react';
 import type { ChatMessage, UserProfile } from '../types';
 import { formatTimeAgo, uploadMediaFile } from '../lib/api';
@@ -26,6 +27,12 @@ import {
   sendChatMessage,
   togglePinChatMessage,
 } from '../lib/firestoreStore';
+import {
+  FullscreenMediaViewer,
+  ResolvedAudio,
+  ResolvedImage,
+  ResolvedVideo,
+} from './ResolvedMedia';
 
 const QUICK_EMOJIS = ['😀', '😂', '🔥', '🛡️', '💻', '🔑', '✅', '🚀', '⚡', '❤️', '🎉', '🤝'];
 
@@ -49,10 +56,16 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
   const [error, setError] = useState('');
   const [replyAsAdmin, setReplyAsAdmin] = useState(true);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [deleteMenuId, setDeleteMenuId] = useState<string | null>(null);
+  const [lightboxMedia, setLightboxMedia] = useState<{
+    src: string;
+    type: 'image' | 'video';
+    title: string;
+  } | null>(null);
 
   // Voice Note recording
   const [recording, setRecording] = useState(false);
@@ -103,7 +116,10 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
     await sendChatPayload({ msg_type: 'text', message: text });
   };
 
-  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    preferredKind?: 'image' | 'video'
+  ) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !user) {
@@ -112,8 +128,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
     }
     setError('');
     setUploading(true);
+    setUploadProgress(`Preparing ${preferredKind || 'media'}...`);
     try {
-      const uploaded = await uploadMediaFile(file, 'chat');
+      const uploaded = await uploadMediaFile(file, 'chat', {
+        preferredKind,
+        onProgress: (msg) => setUploadProgress(msg),
+      });
       const msgType = uploaded.kind === 'video' ? 'video' : uploaded.kind === 'audio' ? 'audio' : 'image';
       await sendChatPayload({
         msg_type: msgType,
@@ -125,6 +145,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
       setError(err instanceof Error ? err.message : 'Failed to upload media.');
     } finally {
       setUploading(false);
+      setUploadProgress('');
     }
   };
 
@@ -224,6 +245,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
   }
 
   return (
+    <>
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
@@ -327,22 +349,48 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                   }`}
                 >
                   {msg.msg_type === 'image' && msg.media_url && (
-                    <img
-                      src={msg.media_url}
-                      alt="Chat attachment"
-                      className="rounded-xl max-h-60 w-auto object-cover border border-black/10"
-                    />
+                    <div className="relative group">
+                      <ResolvedImage
+                        src={msg.media_url}
+                        alt="Chat attachment"
+                        onClick={() =>
+                          setLightboxMedia({
+                            src: msg.media_url!,
+                            type: 'image',
+                            title: `${msg.username} · Photo`,
+                          })
+                        }
+                        className="rounded-xl max-h-64 w-auto object-contain bg-black/20 border border-black/10 cursor-zoom-in"
+                      />
+                    </div>
                   )}
                   {msg.msg_type === 'video' && msg.media_url && (
-                    <video
-                      src={msg.media_url}
-                      controls
-                      playsInline
-                      className="rounded-xl max-h-60 w-full bg-black"
-                    />
+                    <div className="space-y-1.5">
+                      <ResolvedVideo
+                        src={msg.media_url}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="rounded-xl max-h-72 w-full bg-black object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxMedia({
+                            src: msg.media_url!,
+                            type: 'video',
+                            title: `${msg.username} · Video`,
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-black/30 hover:bg-black/50 text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        Full Screen
+                      </button>
+                    </div>
                   )}
                   {msg.msg_type === 'audio' && msg.media_url && (
-                    <audio
+                    <ResolvedAudio
                       src={msg.media_url}
                       controls
                       className="h-9 max-w-[240px]"
@@ -439,6 +487,11 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
       {/* Composer */}
       <div className="p-3 sm:p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 relative">
+        {uploadProgress && (
+          <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mb-2">
+            {uploadProgress}
+          </p>
+        )}
         {error && <p className="text-xs text-rose-600 dark:text-rose-400 mb-2">{error}</p>}
 
         {emojiOpen && (
@@ -494,7 +547,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               <input
                 type="file"
                 accept="image/*"
-                onChange={handleMediaUpload}
+                onChange={(e) => handleMediaUpload(e, 'image')}
                 className="hidden"
               />
             </label>
@@ -508,7 +561,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
               <input
                 type="file"
                 accept="video/*"
-                onChange={handleMediaUpload}
+                onChange={(e) => handleMediaUpload(e, 'video')}
                 className="hidden"
               />
             </label>
@@ -553,5 +606,14 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         )}
       </div>
     </motion.section>
+
+    <FullscreenMediaViewer
+      open={Boolean(lightboxMedia)}
+      src={lightboxMedia?.src || ''}
+      type={lightboxMedia?.type || 'image'}
+      title={lightboxMedia?.title}
+      onClose={() => setLightboxMedia(null)}
+    />
+    </>
   );
 };
