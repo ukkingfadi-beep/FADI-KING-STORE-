@@ -217,7 +217,20 @@ app.get('/uploads/:filename', (req, res) => {
 // WebSocket Setup for Real-Time Chat, Wallet, User Blocking & Notifications
 // ============================================================================
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ noServer: true });
+
+server.on('upgrade', (req, socket, head) => {
+  try {
+    const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+    if (pathname === '/ws') {
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    }
+  } catch {
+    // Ignore malformed upgrade URLs
+  }
+});
 
 interface ClientMeta {
   ws: WebSocket;
@@ -1623,9 +1636,26 @@ const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer(): Promise<void> {
   if (process.env.NODE_ENV !== 'production') {
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
+    if (hmrDisabled) {
+      app.get('/@vite/client', (_req, res) => {
+        res.type('application/javascript').send(
+          'export class ErrorOverlay {}\n' +
+            'export function createHotContext() { return { accept() {}, prune() {}, dispose() {}, decline() {}, invalidate() {}, on() {}, off() {}, send() {}, data: {} }; }\n' +
+            'export function updateStyle(id, css) { let s = document.querySelector(`style[data-vite-dev-id="${id}"]`); if (!s) { s = document.createElement("style"); s.setAttribute("data-vite-dev-id", id); document.head.appendChild(s); } s.textContent = css; }\n' +
+            'export function removeStyle(id) { document.querySelectorAll(`style[data-vite-dev-id="${id}"]`).forEach((el) => el.remove()); }\n' +
+            'export function injectQuery(url) { return url; }\n'
+        );
+      });
+    }
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: hmrDisabled ? false : { server },
+        ws: hmrDisabled ? false : { server },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
