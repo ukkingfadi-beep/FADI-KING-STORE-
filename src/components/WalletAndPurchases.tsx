@@ -91,7 +91,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
     );
   }
 
-  const isPkrMode = settings.currency_mode === 'PKR';
+  const isPkrMode = settings.currency_mode !== 'USD';
   const walletDisplay = formatPriceDisplay(user.wallet_balance, settings);
   const parsedAmount = Number(amount);
   const usdEquivalent = isPkrMode
@@ -149,14 +149,14 @@ export const WalletView: React.FC<WalletViewProps> = ({
     try {
       const deposit = await submitDepositRequest({
         user,
-        amountSubmitted: Number(numUsd.toFixed(2)),
+        amountSubmitted: Number(numUsd.toFixed(4)),
         paymentMethod: method,
         transactionRef: cleanedTid,
         proofNote: cleanedNote,
         proofImageUrl: proofImage,
       });
       void sendPushNotificationViaServer('/api/push/deposit-alert', {
-        amountSubmitted: Number(numUsd.toFixed(2)),
+        amountSubmitted: Number(numUsd.toFixed(4)),
         paymentMethod: method,
         transactionRef: cleanedTid,
         username: user.username,

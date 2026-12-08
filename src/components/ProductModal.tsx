@@ -65,7 +65,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const activePurchase = unlockedPurchase || existingPurchase || null;
   const hasEnoughBalance = user ? user.wallet_balance >= product.price : false;
-  const priceDisplay = formatPriceDisplay(product.price, settings);
+  const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
   const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, settings) : null;
   const isExpanded = mediaBoostPx > 0 || isFullScreenModal;
 
@@ -187,7 +187,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     : undefined
                 }
                 className={`relative w-full rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 transition-all duration-200 ${
-                  showUncropped ? 'bg-black' : 'bg-slate-50 dark:bg-slate-900'
+                  product.media_type === 'video'
+                    ? 'bg-black'
+                    : showUncropped
+                    ? 'bg-gradient-to-br from-slate-100 to-slate-200/70 dark:from-slate-900 dark:to-slate-800/80'
+                    : 'bg-slate-50 dark:bg-slate-900'
                 } ${
                   isFullScreenModal || mediaBoostPx > 0 || (product.media_height && product.media_height > 0)
                     ? ''

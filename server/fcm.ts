@@ -36,20 +36,23 @@ function getEnvDatabaseId(): string {
 }
 
 function resolveServerFirebaseConfig(saProjectId?: string): FirebaseAppletConfig {
-  const envProjectId = getEnvProjectId() || (saProjectId ? saProjectId.trim() : '');
-  const envDatabaseId = getEnvDatabaseId();
+  const bundled = readBundledAppletConfig();
+  const bundledProjectId = String(bundled.projectId || '').trim();
+  const bundledDbId = String(bundled.firestoreDatabaseId || '').trim();
 
-  if (envProjectId) {
+  if (bundledProjectId && bundledProjectId !== 'remixed-project-id') {
     return {
-      projectId: envProjectId,
-      firestoreDatabaseId: envDatabaseId || '(default)',
+      projectId: (saProjectId ? saProjectId.trim() : '') || bundledProjectId,
+      firestoreDatabaseId: bundledDbId || '(default)',
     };
   }
 
-  const bundled = readBundledAppletConfig();
+  const envProjectId = getEnvProjectId() || (saProjectId ? saProjectId.trim() : '');
+  const envDatabaseId = getEnvDatabaseId();
+
   return {
-    projectId: String(bundled.projectId || '').trim(),
-    firestoreDatabaseId: envDatabaseId || String(bundled.firestoreDatabaseId || '(default)').trim(),
+    projectId: envProjectId,
+    firestoreDatabaseId: envDatabaseId || '(default)',
   };
 }
 

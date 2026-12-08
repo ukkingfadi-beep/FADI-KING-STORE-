@@ -39,6 +39,7 @@ export interface Product {
   media_size: 'cover' | 'contain';
   media_height?: number;
   price: number;
+  price_pkr?: number;
   category_slug: string;
   badge: string;
   tags: string;

@@ -125,6 +125,7 @@ import { WalletView, PurchasesView } from './components/WalletAndPurchases';
 import { AdminPanel } from './components/AdminPanel';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
+import { InfinitySplashScreen } from './components/InfinitySplashScreen';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -239,6 +240,17 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [minSplashElapsed, setMinSplashElapsed] = useState(false);
+  const [splashForceClose, setSplashForceClose] = useState(false);
+
+  useEffect(() => {
+    const minTimer = window.setTimeout(() => setMinSplashElapsed(true), 1850);
+    const maxTimer = window.setTimeout(() => setSplashForceClose(true), 3400);
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, []);
 
   const deliverablesCacheRef = useRef<Record<string, string>>({});
   const pointerStartXRef = useRef<number | null>(null);
@@ -780,7 +792,7 @@ export default function App() {
     );
 
     const productSlides: Banner[] = products.slice(0, 4).map((prod, idx) => {
-      const priceText = formatPriceDisplay(prod.price, effectiveSettings).primary;
+      const priceText = formatPriceDisplay(prod.price, effectiveSettings, prod.price_pkr).primary;
       return {
         id: `hero_prod_${prod.id}`,
         kicker: `${prod.badge || 'FEATURED'} · ${priceText}`,
@@ -990,9 +1002,16 @@ export default function App() {
   const activeHero = heroBanners[heroIndex % Math.max(1, heroBanners.length)] || null;
   const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, effectiveSettings) : null;
   const ownerContactReady = isValidOwnerContactNumber(settings.owner_contact_number);
+  const showSplash = !splashForceClose && !(minSplashElapsed && authReady);
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#060B16] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
+      <AnimatePresence>
+        {showSplash && (
+          <InfinitySplashScreen key="infinity-splash" brandName="FADI KING STORE" />
+        )}
+      </AnimatePresence>
+
       {/* Custom Uploaded Wallpaper Layer */}
       {settings.wallpaper_url && (
         <div

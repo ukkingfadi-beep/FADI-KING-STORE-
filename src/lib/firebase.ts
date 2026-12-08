@@ -35,9 +35,19 @@ function readEnv(key: string): string {
 
 const envProjectId = readEnv('VITE_FIREBASE_PROJECT_ID');
 const envApiKey = readEnv('VITE_FIREBASE_API_KEY');
-const hasEnvFirebaseConfig = Boolean(envProjectId && envApiKey);
+const hasBundledFirebaseConfig = Boolean(
+  bundledFirebaseConfig?.projectId &&
+    bundledFirebaseConfig?.apiKey &&
+    bundledFirebaseConfig.projectId !== 'remixed-project-id'
+);
+const hasValidEnvFirebaseConfig = Boolean(
+  envProjectId &&
+    envApiKey &&
+    envProjectId !== 'remixed-project-id' &&
+    !hasBundledFirebaseConfig
+);
 
-export const activeFirebaseConfig = hasEnvFirebaseConfig
+export const activeFirebaseConfig = hasValidEnvFirebaseConfig
   ? {
       apiKey: envApiKey,
       authDomain: readEnv('VITE_FIREBASE_AUTH_DOMAIN') || `${envProjectId}.firebaseapp.com`,
@@ -199,7 +209,12 @@ export function getFirebaseQuotaConsoleUrl(): string {
   return `https://console.firebase.google.com/project/${activeFirebaseConfig.projectId}/firestore/databases/${activeFirebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
 }
 
-export function compressImageToDataUrl(file: File | Blob, maxDim = 720, quality = 0.78): Promise<string> {
+export function compressImageToDataUrl(
+  file: File | Blob,
+  maxDim = 720,
+  quality = 0.78,
+  preserveAlpha = false
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -214,8 +229,13 @@ export function compressImageToDataUrl(file: File | Blob, maxDim = 720, quality 
           reject(new Error('Could not process image.'));
           return;
         }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+        const isPng =
+          preserveAlpha ||
+          (file.type || '').toLowerCase() === 'image/png' ||
+          ('name' in file && String(file.name || '').toLowerCase().endsWith('.png'));
+        resolve(isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.src = String(reader.result);
@@ -443,20 +463,27 @@ export async function uploadMediaAsset(
     );
     return { url, kind };
   } catch (storageErr) {
-    if (kind === 'image') {
-      let dataUrl = await compressImageToDataUrl(fileOrBlob, 720, 0.78);
-      if (dataUrl.length > 140000) {
-        dataUrl = await compressImageToDataUrl(fileOrBlob, 480, 0.65);
-      }
-      if (dataUrl.length <= 145000) {
-        return { url: dataUrl, kind };
-      }
-    }
-
-    if (fileOrBlob.size <= 100000) {
+    if (fileOrBlob.size <= 105000) {
       const rawUrl = await blobToDataUrl(fileOrBlob);
       if (rawUrl.length <= 145000) {
         return { url: rawUrl, kind };
+      }
+    }
+
+    if (kind === 'image') {
+      const isPng = mime === 'image/png';
+      let dataUrl = await compressImageToDataUrl(fileOrBlob, isPng ? 640 : 720, 0.78, isPng);
+      if (dataUrl.length > 140000) {
+        dataUrl = await compressImageToDataUrl(fileOrBlob, isPng ? 440 : 480, 0.65, isPng);
+      }
+      if (isPng && dataUrl.length > 145000) {
+        dataUrl = await compressImageToDataUrl(fileOrBlob, 320, 0.65, true);
+      }
+      if (isPng && dataUrl.length > 145000) {
+        dataUrl = await compressImageToDataUrl(fileOrBlob, 240, 0.65, true);
+      }
+      if (dataUrl.length <= 145000) {
+        return { url: dataUrl, kind };
       }
     }
 

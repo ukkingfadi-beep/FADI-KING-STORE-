@@ -41,6 +41,47 @@
   animation-play-state: paused;
 }
 
+@keyframes brand-color-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-brand-color-sweep {
+  background-image: linear-gradient(
+    105deg,
+    #67e8f9 0%,
+    #38bdf8 20%,
+    #818cf8 42%,
+    #e879f9 64%,
+    #fde047 84%,
+    #67e8f9 100%
+  );
+  background-size: 240% 240%;
+  animation: brand-color-sweep 3.2s ease-in-out infinite;
+}
+
+@keyframes splash-ambient-breathe {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+.animate-splash-ambient {
+  animation: splash-ambient-breathe 3.6s ease-in-out infinite;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -51,7 +92,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
+  .animate-marquee,
+  .animate-brand-color-sweep,
+  .animate-splash-ambient {
     animation: none;
   }
 }

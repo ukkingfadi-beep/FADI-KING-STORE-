@@ -77,6 +77,7 @@
         "mediaSize": { "type": "string", "enum": ["cover", "contain"] },
         "mediaHeight": { "type": "number" },
         "price": { "type": "number" },
+        "pricePkr": { "type": "number" },
         "categorySlug": { "type": "string", "maxLength": 60 },
         "badge": { "type": "string", "maxLength": 24 },
         "tags": { "type": "string", "maxLength": 140 },

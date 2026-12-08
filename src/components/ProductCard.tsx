@@ -29,7 +29,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     NEW: 'bg-sky-600 text-white',
   };
   const badgeClass = badgeColors[product.badge?.toUpperCase()] || 'bg-blue-600 text-white';
-  const priceDisplay = formatPriceDisplay(product.price, settings);
+  const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
 
   return (
     <motion.article
@@ -49,7 +49,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ? { height: `${Math.min(340, Math.max(110, product.media_height))}px` }
               : undefined
           }
-          className={`relative w-full rounded-xl bg-slate-50 dark:bg-slate-900 overflow-hidden mb-2.5 ${
+          className={`relative w-full rounded-xl overflow-hidden mb-2.5 ${
+            product.media_size === 'contain' && product.media_type !== 'video'
+              ? 'bg-gradient-to-br from-slate-100 to-slate-200/60 dark:from-slate-900 dark:to-slate-800/80'
+              : 'bg-slate-50 dark:bg-slate-900'
+          } ${
             product.media_height && product.media_height > 0 ? '' : 'aspect-[4/3]'
           }`}
         >

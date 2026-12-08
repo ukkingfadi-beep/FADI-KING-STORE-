@@ -36,6 +36,7 @@ import {
   Search,
   Headphones,
   X,
+  Wand2,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
@@ -57,11 +58,16 @@ import type {
   UserProfile,
 } from '../types';
 import {
+  formatMoney,
+  formatPkr,
   formatPriceDisplay,
   formatTimeAgo,
   isValidOwnerContactNumber,
+  pkrToUsd,
   uploadMediaFile,
+  usdToPkrNumber,
 } from '../lib/api';
+import { removeImageBackground } from '../lib/bgRemove';
 import {
   adminAddAnnouncement,
   adminAddBanner,
@@ -150,6 +156,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [creditAmounts, setCreditAmounts] = useState<Record<string, string>>({});
   const [depNotes, setDepNotes] = useState<Record<string, string>>({});
   const [walletDeltas, setWalletDeltas] = useState<Record<string, string>>({});
+  const [adminInputCurrency, setAdminInputCurrency] = useState<'PKR' | 'USD'>(() =>
+    liveSettings.currency_mode === 'USD' ? 'USD' : 'PKR'
+  );
 
   // Product editor state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -158,7 +167,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [prodMediaType, setProdMediaType] = useState<MediaType>('image');
   const [prodMediaSize, setProdMediaSize] = useState<'cover' | 'contain'>('cover');
   const [prodMediaHeight, setProdMediaHeight] = useState<number>(210);
-  const [prodPrice, setProdPrice] = useState('29.99');
+  const [prodPriceCurrency, setProdPriceCurrency] = useState<'PKR' | 'USD'>('PKR');
+  const [prodPrice, setProdPrice] = useState('1500');
   const [prodDeliveryUrl, setProdDeliveryUrl] = useState('');
   const [prodKeyTemplate, setProdKeyTemplate] = useState('FKMD-PRO-{RAND}');
   const [prodCategory, setProdCategory] = useState('security-tools');
@@ -169,6 +179,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [prodMode, setProdMode] = useState<PurchaseMode>('direct');
   const [prodPassword, setProdPassword] = useState('');
   const [prodMsg, setProdMsg] = useState('');
+  const [autoRemoveBg, setAutoRemoveBg] = useState(true);
+  const [removingBg, setRemovingBg] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
   const [uploadProgress, setUploadProgress] = useState('');
   const [uploadError, setUploadError] = useState('');
@@ -255,7 +267,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     const defaults: Record<string, string> = {};
     for (const d of fetchedDeposits) {
-      defaults[d.id] = String(d.amount_submitted);
+      defaults[d.id] =
+        adminInputCurrency === 'PKR'
+          ? String(usdToPkrNumber(d.amount_submitted, liveSettings.usd_to_pkr_rate))
+          : String(d.amount_submitted);
     }
     setCreditAmounts(defaults);
 
@@ -267,7 +282,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       pending_deposits: fetchedDeposits.filter((d) => d.status === 'pending').length,
       online_clients: Math.max(1, fetchedUsers.length),
     });
-  }, [isAdmin, products.length, onUsersLoaded]);
+  }, [isAdmin, products.length, onUsersLoaded, adminInputCurrency, liveSettings.usd_to_pkr_rate]);
 
   useEffect(() => {
     if (isAdmin && user) {
@@ -330,7 +345,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setProdMediaType('image');
     setProdMediaSize('cover');
     setProdMediaHeight(210);
-    setProdPrice('29.99');
+    setProdPriceCurrency('PKR');
+    setProdPrice('1500');
     setProdDeliveryUrl('');
     setProdKeyTemplate('FKMD-PRO-{RAND}');
     setProdCategory(categories[0]?.slug || 'security-tools');
@@ -349,7 +365,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setProdMediaType(p.media_type || 'image');
     setProdMediaSize(p.media_size || 'cover');
     setProdMediaHeight(p.media_height && p.media_height > 0 ? p.media_height : 210);
-    setProdPrice(String(p.price));
+    setProdPriceCurrency('PKR');
+    setProdPrice(
+      String(
+        p.price_pkr !== undefined && p.price_pkr !== null
+          ? Math.round(p.price_pkr)
+          : usdToPkrNumber(p.price, liveSettings.usd_to_pkr_rate)
+      )
+    );
     setProdCategory(p.category_slug);
     setProdBadge(p.badge);
     setProdTags(p.tags || '');
@@ -403,14 +426,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     file: File | undefined,
     fieldKey: string,
     onDone: (url: string, kind: 'image' | 'video' | 'audio') => void,
-    preferredKind?: 'image' | 'video' | 'audio'
+    preferredKind?: 'image' | 'video' | 'audio',
+    stripBackground = false
   ) => {
     if (!file) return;
     setUploadingField(fieldKey);
     setUploadError('');
     setUploadProgress(`Preparing ${preferredKind || 'media'}...`);
     try {
-      const uploaded = await uploadMediaFile(file, fieldKey, {
+      let targetFile: File | Blob = file;
+      if (stripBackground && (preferredKind === 'image' || file.type.startsWith('image/'))) {
+        setUploadProgress('Removing photo background automatically...');
+        targetFile = await removeImageBackground(file);
+      }
+      const uploaded = await uploadMediaFile(targetFile, fieldKey, {
         preferredKind,
         onProgress: (msg) => setUploadProgress(msg),
       });
@@ -426,9 +455,41 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
+  const handleRemoveBgFromCurrentPreview = async () => {
+    if (!prodImage || prodMediaType !== 'image') return;
+    setRemovingBg(true);
+    setUploadError('');
+    setUploadProgress('Removing photo background...');
+    try {
+      const cutoutFile = await removeImageBackground(prodImage);
+      const uploaded = await uploadMediaFile(cutoutFile, 'products_img', {
+        preferredKind: 'image',
+        onProgress: (msg) => setUploadProgress(msg),
+      });
+      setProdImage(uploaded.url);
+      setProdMediaSize('contain');
+      setUploadProgress('');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Could not remove background.');
+      setUploadProgress('');
+    } finally {
+      setRemovingBg(false);
+    }
+  };
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setProdMsg('');
+    const rawNum = Math.max(0, Number(prodPrice) || 0);
+    const priceUsd =
+      prodPriceCurrency === 'PKR'
+        ? pkrToUsd(rawNum, liveSettings.usd_to_pkr_rate)
+        : Number(rawNum.toFixed(4));
+    const pricePkr =
+      prodPriceCurrency === 'PKR'
+        ? Math.round(rawNum)
+        : usdToPkrNumber(rawNum, liveSettings.usd_to_pkr_rate);
+
     try {
       await adminSaveProduct({
         editingId,
@@ -437,7 +498,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         mediaType: prodMediaType,
         mediaSize: prodMediaSize,
         mediaHeight: prodMediaHeight,
-        price: Number(prodPrice),
+        price: priceUsd,
+        pricePkr,
         deliveryUrl: prodDeliveryUrl,
         licenseKeyTemplate: prodKeyTemplate,
         categorySlug: prodCategory,
@@ -450,7 +512,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       });
 
       if (!editingId && notifyUsersOnPublish) {
-        const priceLabel = formatPriceDisplay(Number(prodPrice), liveSettings).primary;
+        const priceLabel = formatPriceDisplay(priceUsd, liveSettings, pricePkr).primary;
         const pushTitle = `New ${prodBadge || 'VIP'} Drop: ${prodTitle}`;
         const pushBody = `Available now for ${priceLabel}. ${prodDesc.slice(0, 120)}`;
         await adminBroadcastNotification(pushTitle, pushBody, 'release');
@@ -740,66 +802,108 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     />
                   )}
 
-                  {dep.status === 'pending' && (
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <div className="w-full sm:w-40">
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
-                          Exact Credit (USD)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          value={creditAmounts[dep.id] ?? String(dep.amount_submitted)}
-                          onChange={(e) =>
-                            setCreditAmounts((p) => ({ ...p, [dep.id]: e.target.value }))
-                          }
-                          className={inputCls}
-                        />
+                  {dep.status === 'pending' && (() => {
+                    const defaultVal =
+                      adminInputCurrency === 'PKR'
+                        ? String(usdToPkrNumber(dep.amount_submitted, liveSettings.usd_to_pkr_rate))
+                        : String(dep.amount_submitted);
+                    const rawInput = creditAmounts[dep.id] ?? defaultVal;
+                    const parsedVal = Number(rawInput);
+                    const equivHint =
+                      Number.isFinite(parsedVal) && parsedVal >= 0
+                        ? adminInputCurrency === 'PKR'
+                          ? `≈ ${formatMoney(pkrToUsd(parsedVal, liveSettings.usd_to_pkr_rate), liveSettings.currency_symbol)}`
+                          : `≈ ${formatPkr(parsedVal, liveSettings.usd_to_pkr_rate)}`
+                        : '';
+                    return (
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div className="w-full sm:w-48">
+                          <div className="flex items-center justify-between gap-1 mb-1">
+                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                              Credit ({adminInputCurrency})
+                            </label>
+                            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
+                              {(['PKR', 'USD'] as const).map((curr) => (
+                                <button
+                                  key={curr}
+                                  type="button"
+                                  onClick={() => setAdminInputCurrency(curr)}
+                                  className={`px-1.5 py-0.5 rounded-md ${
+                                    adminInputCurrency === curr
+                                      ? 'bg-blue-600 text-white'
+                                      : 'text-slate-500 dark:text-slate-400'
+                                  }`}
+                                >
+                                  {curr}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <input
+                            type="number"
+                            step={adminInputCurrency === 'PKR' ? '1' : '0.01'}
+                            value={rawInput}
+                            onChange={(e) =>
+                              setCreditAmounts((p) => ({ ...p, [dep.id]: e.target.value }))
+                            }
+                            className={inputCls}
+                          />
+                          {equivHint && (
+                            <span className="text-[10px] font-mono text-blue-600 dark:text-blue-400 block mt-0.5">
+                              {equivHint}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                            Admin Note (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={depNotes[dep.id] || ''}
+                            onChange={(e) =>
+                              setDepNotes((p) => ({ ...p, [dep.id]: e.target.value }))
+                            }
+                            placeholder="Verified EasyPaisa / JazzCash TID"
+                            className={inputCls}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const amountNum = Number(rawInput);
+                            const amountApprovedUsd =
+                              adminInputCurrency === 'PKR'
+                                ? pkrToUsd(amountNum, liveSettings.usd_to_pkr_rate)
+                                : amountNum;
+                            await approveDepositAtomic({
+                              deposit: dep,
+                              amountApproved: amountApprovedUsd,
+                              adminNote: depNotes[dep.id] || '',
+                            });
+                            setFeedback(`Credited wallet for @${dep.username}.`);
+                            await loadAdminData();
+                          }}
+                          className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          Approve & Credit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await rejectDepositRequest(dep.id, depNotes[dep.id] || '', dep.user_id);
+                            setFeedback(`Rejected deposit for @${dep.username}.`);
+                            await loadAdminData();
+                          }}
+                          className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
+                        >
+                          <XCircle className="w-4 h-4" />
+                          Reject
+                        </button>
                       </div>
-                      <div className="flex-1">
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
-                          Admin Note (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={depNotes[dep.id] || ''}
-                          onChange={(e) =>
-                            setDepNotes((p) => ({ ...p, [dep.id]: e.target.value }))
-                          }
-                          placeholder="Verified EasyPaisa / JazzCash TID"
-                          className={inputCls}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await approveDepositAtomic({
-                            deposit: dep,
-                            amountApproved: Number(creditAmounts[dep.id] ?? dep.amount_submitted),
-                            adminNote: depNotes[dep.id] || '',
-                          });
-                          setFeedback(`Credited wallet for @${dep.username}.`);
-                          await loadAdminData();
-                        }}
-                        className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        Approve & Credit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await rejectDepositRequest(dep.id, depNotes[dep.id] || '', dep.user_id);
-                          setFeedback(`Rejected deposit for @${dep.username}.`);
-                          await loadAdminData();
-                        }}
-                        className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
-                      >
-                        <XCircle className="w-4 h-4" />
-                        Reject
-                      </button>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               );
             })
@@ -844,15 +948,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div className="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-              <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
-                Product Photo / Video (Direct Gallery Upload or URL)
-              </label>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  Product Photo / Video (Gallery or URL)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setAutoRemoveBg((v) => !v)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition-colors ${
+                    autoRemoveBg
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Wand2 className="w-3 h-3" />
+                  Auto BG Remove: {autoRemoveBg ? 'ON' : 'OFF'}
+                </button>
+              </div>
 
               {/* Direct Separate Gallery Upload Buttons for Photo & Video */}
               <div className="grid grid-cols-2 gap-2">
                 <label className="h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
                   <ImageIcon className="w-4 h-4" />
-                  {uploadingField === 'products_img' ? 'Uploading...' : 'Photo (Gallery)'}
+                  {uploadingField === 'products_img' ? 'Processing...' : 'Photo (Gallery)'}
                   <input
                     type="file"
                     accept="image/*"
@@ -865,8 +983,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         (url) => {
                           setProdImage(url);
                           setProdMediaType('image');
+                          if (autoRemoveBg) {
+                            setProdMediaSize('contain');
+                          }
                         },
-                        'image'
+                        'image',
+                        autoRemoveBg
                       );
                     }}
                     className="hidden"
@@ -920,41 +1042,61 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               {/* Live Preview Box */}
               {prodImage && (
-                <div
-                  style={{
-                    height: `${prodMediaHeight > 0 ? Math.min(320, Math.max(110, prodMediaHeight)) : 165}px`,
-                  }}
-                  className="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 overflow-hidden transition-all"
-                >
-                  {prodMediaType === 'video' ? (
-                    looksLikeImageOnlyUrl(prodImage) ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 dark:text-slate-400 gap-1.5">
-                        <Video className="w-7 h-7 text-blue-500" />
-                        <span className="font-semibold text-slate-700 dark:text-slate-200">
-                          Ready for Video
-                        </span>
-                        <span>Tap &quot;Video (Gallery)&quot; above or paste an MP4/WebM video URL.</span>
-                      </div>
+                <div className="space-y-2">
+                  <div
+                    style={{
+                      height: `${prodMediaHeight > 0 ? Math.min(320, Math.max(110, prodMediaHeight)) : 165}px`,
+                    }}
+                    className="relative w-full rounded-xl bg-gradient-to-br from-slate-100 to-slate-200/70 dark:from-slate-900 dark:to-slate-800/80 border border-slate-200 dark:border-slate-700 overflow-hidden transition-all"
+                  >
+                    {prodMediaType === 'video' ? (
+                      looksLikeImageOnlyUrl(prodImage) ? (
+                        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 dark:text-slate-400 gap-1.5">
+                          <Video className="w-7 h-7 text-blue-500" />
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">
+                            Ready for Video
+                          </span>
+                          <span>Tap &quot;Video (Gallery)&quot; above or paste an MP4/WebM video URL.</span>
+                        </div>
+                      ) : (
+                        <ResolvedVideo
+                          src={prodImage}
+                          controls
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className={`w-full h-full ${
+                            prodMediaSize === 'contain' ? 'object-contain' : 'object-cover'
+                          }`}
+                        />
+                      )
                     ) : (
-                      <ResolvedVideo
+                      <ResolvedImage
                         src={prodImage}
-                        controls
-                        muted
-                        playsInline
-                        preload="metadata"
+                        alt="Product preview"
                         className={`w-full h-full ${
-                          prodMediaSize === 'contain' ? 'object-contain' : 'object-cover'
+                          prodMediaSize === 'contain' ? 'object-contain p-2' : 'object-cover'
                         }`}
                       />
-                    )
-                  ) : (
-                    <ResolvedImage
-                      src={prodImage}
-                      alt="Product preview"
-                      className={`w-full h-full ${
-                        prodMediaSize === 'contain' ? 'object-contain p-1' : 'object-cover'
-                      }`}
-                    />
+                    )}
+                  </div>
+                  {prodMediaType === 'image' && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {autoRemoveBg
+                          ? 'Gallery photos automatically get transparent PNG cutout.'
+                          : 'Auto BG removal is paused for uploads.'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={removingBg || uploadingField === 'products_img'}
+                        onClick={handleRemoveBgFromCurrentPreview}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 disabled:opacity-60 text-white text-[11px] font-semibold flex items-center gap-1 shrink-0 active:scale-95"
+                      >
+                        <Wand2 className="w-3 h-3" />
+                        {removingBg ? 'Removing BG...' : 'Remove BG Now'}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
@@ -1079,20 +1221,57 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Price USD (≈ {formatPriceDisplay(Number(prodPrice) || 0, { ...liveSettings, currency_mode: 'PKR' }).primary})
-                </label>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {prodPriceCurrency === 'PKR' ? 'Price PKR (Rs)' : 'Price USD ($)'}
+                  </label>
+                  <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
+                    {(['PKR', 'USD'] as const).map((curr) => (
+                      <button
+                        key={curr}
+                        type="button"
+                        onClick={() => {
+                          if (curr === prodPriceCurrency) return;
+                          const num = Number(prodPrice) || 0;
+                          if (curr === 'USD') {
+                            setProdPrice(
+                              String(Number(pkrToUsd(num, liveSettings.usd_to_pkr_rate).toFixed(2)))
+                            );
+                          } else {
+                            setProdPrice(
+                              String(usdToPkrNumber(num, liveSettings.usd_to_pkr_rate))
+                            );
+                          }
+                          setProdPriceCurrency(curr);
+                        }}
+                        className={`px-2 py-0.5 rounded-md transition-colors ${
+                          prodPriceCurrency === curr
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {curr}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <input
                   type="number"
-                  step="0.01"
+                  step={prodPriceCurrency === 'PKR' ? '1' : '0.01'}
                   min="0"
                   required
                   value={prodPrice}
                   onChange={(e) => setProdPrice(e.target.value)}
-                  className={inputCls}
+                  placeholder={prodPriceCurrency === 'PKR' ? '1500' : '5.50'}
+                  className={`${inputCls} font-mono font-bold`}
                 />
+                <div className="text-[11px] font-mono text-blue-600 dark:text-blue-400 mt-1">
+                  {prodPriceCurrency === 'PKR'
+                    ? `≈ ${formatMoney(pkrToUsd(Number(prodPrice) || 0, liveSettings.usd_to_pkr_rate), liveSettings.currency_symbol)} USD`
+                    : `≈ ${formatPkr(Number(prodPrice) || 0, liveSettings.usd_to_pkr_rate)} PKR`}
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -1251,7 +1430,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           {/* Existing Products List */}
           <div className="lg:col-span-3 space-y-3">
             {products.map((p) => {
-              const pd = formatPriceDisplay(p.price, liveSettings);
+              const pd = formatPriceDisplay(p.price, liveSettings, p.price_pkr);
               return (
                 <div
                   key={p.id}
@@ -1422,29 +1601,51 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         Purchases ({userPurchases.length})
                       </button>
 
+                      <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
+                        {(['PKR', 'USD'] as const).map((curr) => (
+                          <button
+                            key={curr}
+                            type="button"
+                            onClick={() => setAdminInputCurrency(curr)}
+                            className={`px-1.5 py-1 rounded-md ${
+                              adminInputCurrency === curr
+                                ? 'bg-blue-600 text-white'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {curr}
+                          </button>
+                        ))}
+                      </div>
                       <input
                         type="number"
-                        step="0.01"
-                        placeholder="+10 or -5"
+                        step={adminInputCurrency === 'PKR' ? '1' : '0.01'}
+                        placeholder={adminInputCurrency === 'PKR' ? '+1000 or -500 Rs' : '+10 or -5 $'}
                         value={walletDeltas[u.id] || ''}
                         onChange={(e) =>
                           setWalletDeltas((p) => ({ ...p, [u.id]: e.target.value }))
                         }
-                        className="w-24 h-9 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono"
+                        className="w-32 h-9 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono"
                       />
                       <button
                         type="button"
                         onClick={async () => {
-                          const delta = Number(walletDeltas[u.id]);
-                          if (!Number.isFinite(delta) || delta === 0) return;
-                          await adminAdjustUserDoc({ targetUser: u, walletDelta: delta });
+                          const raw = Number(walletDeltas[u.id]);
+                          if (!Number.isFinite(raw) || raw === 0) return;
+                          const deltaUsd =
+                            adminInputCurrency === 'PKR'
+                              ? Math.sign(raw) *
+                                pkrToUsd(Math.abs(raw), liveSettings.usd_to_pkr_rate)
+                              : raw;
+                          if (!deltaUsd) return;
+                          await adminAdjustUserDoc({ targetUser: u, walletDelta: deltaUsd });
                           setWalletDeltas((p) => ({ ...p, [u.id]: '' }));
                           setFeedback(`Adjusted wallet for ${u.email}.`);
                           await loadAdminData();
                         }}
                         className="h-9 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold"
                       >
-                        Credit / Deduct
+                        Credit / Deduct ({adminInputCurrency})
                       </button>
 
                       {!targetIsOwner && (
@@ -1848,7 +2049,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     setBanHighlight(found.badge || 'INSTANT UNLOCK');
                     setBanSubtitle(found.notice_text || found.description);
                     setBanTarget('product');
-                    setBanCta(`BUY NOW · ${formatPriceDisplay(found.price, liveSettings).primary}`);
+                    setBanCta(`BUY NOW · ${formatPriceDisplay(found.price, liveSettings, found.price_pkr).primary}`);
                   }
                 }}
                 className={inputCls}
@@ -1856,7 +2057,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <option value="">-- Choose Product Photo / Video (Optional) --</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} ({formatPriceDisplay(p.price, liveSettings).primary})
+                    {p.title} ({formatPriceDisplay(p.price, liveSettings, p.price_pkr).primary})
                   </option>
                 ))}
               </select>
@@ -2375,7 +2576,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   Display Currency Mode
                 </label>
                 <select
-                  value={draftSettings.currency_mode || 'BOTH'}
+                  value={draftSettings.currency_mode || 'PKR'}
                   onChange={(e) =>
                     setDraftSettings((prev) => ({
                       ...prev,

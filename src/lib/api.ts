@@ -9,7 +9,7 @@ export function getUsdToPkrRate(rateStr?: string): number {
 export function pkrToUsd(pkrAmount: number, rateStr?: string): number {
   const rate = getUsdToPkrRate(rateStr);
   if (!Number.isFinite(pkrAmount) || pkrAmount <= 0) return 0;
-  return Number((pkrAmount / rate).toFixed(2));
+  return Number((pkrAmount / rate).toFixed(4));
 }
 
 export function usdToPkrNumber(usdAmount: number, rateStr?: string): number {
@@ -23,7 +23,14 @@ export function formatMoney(amount: number, symbol = '$'): string {
   return `${symbol}${safe.toFixed(2)}`;
 }
 
-export function formatPkr(usdAmount: number, rateStr?: string): string {
+export function formatPkr(
+  usdAmount: number,
+  rateStr?: string,
+  exactPkr?: number | null
+): string {
+  if (exactPkr !== undefined && exactPkr !== null && Number.isFinite(exactPkr)) {
+    return `Rs ${Math.round(exactPkr).toLocaleString()}`;
+  }
   const rate = getUsdToPkrRate(rateStr);
   const pkr = Math.round((Number.isFinite(usdAmount) ? usdAmount : 0) * rate);
   return `Rs ${pkr.toLocaleString()}`;
@@ -31,17 +38,18 @@ export function formatPkr(usdAmount: number, rateStr?: string): string {
 
 export function formatPriceDisplay(
   usdAmount: number,
-  settings: Pick<SiteSettings, 'currency_symbol' | 'currency_mode' | 'usd_to_pkr_rate'>
+  settings: Pick<SiteSettings, 'currency_symbol' | 'currency_mode' | 'usd_to_pkr_rate'>,
+  exactPkr?: number | null
 ): { primary: string; secondary?: string } {
   const usd = formatMoney(usdAmount, settings.currency_symbol || '$');
-  const pkr = formatPkr(usdAmount, settings.usd_to_pkr_rate);
+  const pkr = formatPkr(usdAmount, settings.usd_to_pkr_rate, exactPkr);
   if (settings.currency_mode === 'PKR') {
     return { primary: pkr };
   }
   if (settings.currency_mode === 'USD') {
     return { primary: usd };
   }
-  return { primary: usd, secondary: pkr };
+  return { primary: pkr, secondary: usd };
 }
 
 export function sanitizeDepositTidInput(raw: string): string {

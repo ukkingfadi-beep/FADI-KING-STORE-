@@ -62,7 +62,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   site_name: 'FADI KING MD',
   site_tagline: 'VIP TOOLKIT. UNLOCKED.',
   currency_symbol: '$',
-  currency_mode: 'BOTH',
+  currency_mode: 'PKR',
   usd_to_pkr_rate: '278.5',
   wallpaper_url: '',
   audio_url: '',
@@ -304,6 +304,10 @@ export function mapProduct(id: string, data: Record<string, unknown>): Product {
     media_size: data.mediaSize === 'contain' ? 'contain' : 'cover',
     media_height: Number(data.mediaHeight ?? 0) || undefined,
     price: Number(data.price ?? 0),
+    price_pkr:
+      data.pricePkr !== undefined && data.pricePkr !== null
+        ? Number(data.pricePkr)
+        : undefined,
     category_slug: String(data.categorySlug || 'security-tools'),
     badge: String(data.badge || 'TOOL'),
     tags: String(data.tags || ''),
@@ -439,7 +443,7 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
     site_name: String(data.siteName || DEFAULT_SITE_SETTINGS.site_name),
     site_tagline: String(data.siteTagline || DEFAULT_SITE_SETTINGS.site_tagline),
     currency_symbol: String(data.currencySymbol || '$'),
-    currency_mode: (data.currencyMode as CurrencyMode) || 'BOTH',
+    currency_mode: (data.currencyMode as CurrencyMode) || 'PKR',
     usd_to_pkr_rate: String(data.usdToPkrRate || '278.5'),
     wallpaper_url: String(data.wallpaperUrl || ''),
     audio_url: String(data.audioUrl || ''),
@@ -736,7 +740,7 @@ export async function purchaseProductAtomic(params: {
 
   const randCode = Math.random().toString(36).slice(2, 8).toUpperCase();
   const licenseKey = `FKMD-${randCode}-${Date.now().toString(36).toUpperCase().slice(-4)}`;
-  const newBalance = Math.max(0, Number((user.wallet_balance - product.price).toFixed(2)));
+  const newBalance = Math.max(0, Number((user.wallet_balance - product.price).toFixed(4)));
   const notifId = `pur_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
   const batch = writeBatch(db);
@@ -870,7 +874,7 @@ export async function approveDepositAtomic(params: {
   try {
     const userSnap = await getDoc(userRef);
     const currentBal = userSnap.exists() ? Number(userSnap.data().walletBalance ?? 0) : 0;
-    const nextBal = Number((currentBal + safeCredit).toFixed(2));
+    const nextBal = Number((currentBal + safeCredit).toFixed(4));
 
     const batch = writeBatch(db);
     batch.update(depRef, {
@@ -1073,7 +1077,7 @@ export async function adminAdjustUserDoc(params: {
       updatedAt: serverTimestamp(),
     };
     if (walletDelta !== undefined && Number.isFinite(walletDelta) && walletDelta !== 0) {
-      updates.walletBalance = Math.max(0, Number((targetUser.wallet_balance + walletDelta).toFixed(2)));
+      updates.walletBalance = Math.max(0, Number((targetUser.wallet_balance + walletDelta).toFixed(4)));
     }
     if (isChatBlocked !== undefined) updates.isChatBlocked = isChatBlocked;
     if (isBanned !== undefined) updates.isBanned = isBanned;
@@ -1093,6 +1097,7 @@ export async function adminSaveProduct(params: {
   mediaSize: 'cover' | 'contain';
   mediaHeight?: number;
   price: number;
+  pricePkr?: number;
   deliveryUrl: string;
   licenseKeyTemplate: string;
   categorySlug: string;
@@ -1107,13 +1112,16 @@ export async function adminSaveProduct(params: {
   const batch = writeBatch(db);
   const clampedHeight = Math.min(560, Math.max(0, Number(params.mediaHeight) || 0));
 
-  const productData = {
+  const productData: Record<string, unknown> = {
     title: clip(params.title, 120),
     mediaUrl: clip(params.mediaUrl, 150000),
     mediaType: params.mediaType,
     mediaSize: params.mediaSize,
     mediaHeight: clampedHeight,
-    price: Math.max(0, Number(params.price)),
+    price: Math.max(0, Number(Number(params.price).toFixed(4))),
+    ...(params.pricePkr !== undefined && Number.isFinite(params.pricePkr)
+      ? { pricePkr: Math.max(0, Math.round(params.pricePkr)) }
+      : {}),
     categorySlug: clip(params.categorySlug || 'security-tools', 60),
     badge: clip(params.badge || 'NEW', 24),
     tags: clip(params.tags, 140),
@@ -1453,7 +1461,7 @@ export async function adminSaveStoreSettings(settings: SiteSettings): Promise<vo
       siteName: clip(settings.site_name || 'FADI KING MD', 40),
       siteTagline: clip(settings.site_tagline || 'VIP TOOLKIT. UNLOCKED.', 60),
       currencySymbol: clip(settings.currency_symbol || '$', 6),
-      currencyMode: settings.currency_mode || 'BOTH',
+      currencyMode: settings.currency_mode || 'PKR',
       usdToPkrRate: clip(settings.usd_to_pkr_rate || '278.5', 16),
       wallpaperUrl: clip(settings.wallpaper_url, 150000),
       audioUrl: clip(settings.audio_url, 150000),

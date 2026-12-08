@@ -194,7 +194,7 @@ service cloud.firestore {
         'purchaseMode', 'rating', 'salesCount', 'isFeatured', 'createdAt'
       ])
       && data.keys().hasOnly([
-        'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price',
+        'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price', 'pricePkr',
         'categorySlug', 'badge', 'tags', 'description', 'noticeText',
         'purchaseMode', 'rating', 'salesCount', 'isFeatured', 'createdAt'
       ])
@@ -206,6 +206,7 @@ service cloud.firestore {
       && data.price is number
       && data.price >= 0
       && data.price <= 100000
+      && (!data.keys().hasAny(['pricePkr']) || (data.pricePkr is number && data.pricePkr >= 0 && data.pricePkr <= 100000000))
       && isStringBetween(data.categorySlug, 1, 60)
       && isOptionalStringMax(data.badge, 24)
       && isOptionalStringMax(data.tags, 140)
@@ -537,7 +538,7 @@ service cloud.firestore {
         && isValidProduct(incoming())
         && (
           (isAdmin() && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price', 'categorySlug',
+            'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price', 'pricePkr', 'categorySlug',
             'badge', 'tags', 'description', 'noticeText', 'purchaseMode', 'rating', 'isFeatured'
           ])) ||
           (
