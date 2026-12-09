@@ -5,6 +5,7 @@ import {
   Loader2,
   Lock,
   MonitorPlay,
+  RefreshCw,
   Volume2,
   VolumeX,
   X,
@@ -48,66 +49,38 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
     : effectiveUrl;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const autoRetriedRef = useRef(false);
+
   const [muted, setMuted] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [buffering, setBuffering] = useState(false);
   const [driveBlocked, setDriveBlocked] = useState(false);
   const [playbackError, setPlaybackError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!open) return;
 
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') onClose();
+      if (ev.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
 
-    let cancelled = false;
-    setLoading(true);
+    autoRetriedRef.current = false;
+    setInitialLoading(true);
+    setBuffering(false);
     setDriveBlocked(false);
     setPlaybackError('');
 
-    if (driveFileId) {
-      // Probe proxy range first to verify if the Drive file is public ("Anyone with the link")
-      fetch(proxyStreamUrl, {
-        method: 'GET',
-        headers: { Range: 'bytes=0-1' },
-      })
-        .then(async (res) => {
-          if (cancelled) return;
-          if (res.status === 403) {
-            setDriveBlocked(true);
-            setLoading(false);
-            return;
-          }
-          if (!res.ok) {
-            const payload = await res.json().catch(() => ({}));
-            if (payload?.code === 'DRIVE_PRIVATE') {
-              setDriveBlocked(true);
-            } else {
-              setPlaybackError(payload?.error || 'Unable to load Drive video stream.');
-            }
-            setLoading(false);
-            return;
-          }
-          setLoading(false);
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setLoading(false);
-          }
-        });
-    } else {
-      setLoading(false);
-    }
-
     return () => {
-      cancelled = true;
       window.removeEventListener('keydown', onKeyDown);
       if (videoRef.current) {
         videoRef.current.pause();
       }
     };
-  }, [open, driveFileId, proxyStreamUrl, onClose]);
+  }, [open, proxyStreamUrl]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -115,18 +88,70 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
     }
   }, [muted]);
 
-  const handleVideoLoaded = () => {
-    setLoading(false);
+  const handleFirstFrameReady = () => {
+    setInitialLoading(false);
+    setBuffering(false);
     const el = videoRef.current;
     if (!el) return;
     el.muted = muted;
-    el.play().catch(() => {
-      if (el) {
-        el.muted = true;
-        setMuted(true);
-        el.play().catch(() => {});
+    if (el.paused) {
+      el.play().catch(() => {
+        if (el) {
+          el.muted = true;
+          setMuted(true);
+          el.play().catch(() => {});
+        }
+      });
+    }
+  };
+
+  const handleManualRetry = () => {
+    autoRetriedRef.current = true;
+    setInitialLoading(true);
+    setBuffering(false);
+    setDriveBlocked(false);
+    setPlaybackError('');
+    setReloadKey((k) => k + 1);
+  };
+
+  const handleVideoError = async () => {
+    if (!driveFileId) {
+      setInitialLoading(false);
+      setBuffering(false);
+      setPlaybackError('Video could not be played.');
+      return;
+    }
+
+    try {
+      const checkRes = await fetch(proxyStreamUrl, {
+        method: 'GET',
+        headers: { Range: 'bytes=0-1' },
+      });
+      if (checkRes.status === 403) {
+        setInitialLoading(false);
+        setBuffering(false);
+        setDriveBlocked(true);
+        return;
       }
-    });
+      if (checkRes.ok && !autoRetriedRef.current) {
+        // Stream endpoint is healthy — silently retry video element once
+        autoRetriedRef.current = true;
+        setReloadKey((k) => k + 1);
+        return;
+      }
+      const payload = await checkRes.json().catch(() => ({}));
+      setInitialLoading(false);
+      setBuffering(false);
+      if (payload?.code === 'DRIVE_PRIVATE') {
+        setDriveBlocked(true);
+      } else {
+        setPlaybackError(payload?.error || 'Unable to load video stream right now.');
+      }
+    } catch {
+      setInitialLoading(false);
+      setBuffering(false);
+      setPlaybackError('Unable to load video stream right now.');
+    }
   };
 
   return (
@@ -137,7 +162,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          onClick={onClose}
+          onClick={() => onCloseRef.current()}
           role="dialog"
           aria-modal="true"
           aria-label="Live Screen — Deposit aur App Buy Karne Ka Tarika"
@@ -170,6 +195,15 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                {buffering && !initialLoading && !driveBlocked && !playbackError && (
+                  <span
+                    aria-label="Buffering"
+                    className="w-7 h-7 rounded-full bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center"
+                  >
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-300" />
+                  </span>
+                )}
+
                 {!driveBlocked && !playbackError && (
                   <button
                     type="button"
@@ -187,7 +221,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => onCloseRef.current()}
                   aria-label="Close Live Screen"
                   className="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shrink-0 active:scale-95"
                 >
@@ -199,8 +233,8 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
             {/* Portrait Full-View Video Stage */}
             <div className="bg-black p-2 flex items-center justify-center">
               <div className="relative h-[62dvh] max-h-[520px] aspect-[9/16] max-w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800/80 shadow-inner flex items-center justify-center">
-                {loading && !driveBlocked && !playbackError && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/90 z-10 pointer-events-none">
+                {initialLoading && !driveBlocked && !playbackError && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/85 z-10 pointer-events-none">
                     <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
                     <span className="text-[11px] text-slate-300 font-medium">
                       Loading Live Video...
@@ -233,31 +267,55 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                     </a>
                   </div>
                 ) : playbackError ? (
-                  <div className="p-4 text-center space-y-2.5">
+                  <div className="p-4 text-center space-y-3 flex flex-col items-center justify-center">
                     <p className="text-xs text-rose-300 font-medium">{playbackError}</p>
-                    <a
-                      href={effectiveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Open Video Link</span>
-                    </a>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleManualRetry}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold active:scale-95 transition-all"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Retry</span>
+                      </button>
+                      <a
+                        href={effectiveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition-all"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open Video Link</span>
+                      </a>
+                    </div>
                   </div>
                 ) : effectiveUrl.startsWith('fkmd-media://') ? (
                   <ResolvedVideo
+                    key={reloadKey}
                     src={effectiveUrl}
                     autoPlay
                     playsInline
                     loop
                     controls
                     muted={muted}
-                    onLoadedData={() => setLoading(false)}
+                    onLoadedData={() => {
+                      setInitialLoading(false);
+                      setBuffering(false);
+                    }}
+                    onCanPlay={() => {
+                      setInitialLoading(false);
+                      setBuffering(false);
+                    }}
+                    onPlaying={() => {
+                      setInitialLoading(false);
+                      setBuffering(false);
+                    }}
+                    onWaiting={() => setBuffering(true)}
                     className="w-full h-full object-contain bg-black"
                   />
                 ) : (
                   <video
+                    key={reloadKey}
                     ref={videoRef}
                     src={proxyStreamUrl}
                     autoPlay
@@ -265,14 +323,16 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                     loop
                     controls
                     preload="auto"
-                    onLoadedData={handleVideoLoaded}
+                    onLoadedData={handleFirstFrameReady}
+                    onCanPlay={handleFirstFrameReady}
+                    onPlaying={() => {
+                      setInitialLoading(false);
+                      setBuffering(false);
+                    }}
+                    onWaiting={() => setBuffering(true)}
+                    onSeeked={() => setBuffering(false)}
                     onError={() => {
-                      setLoading(false);
-                      if (driveFileId) {
-                        setDriveBlocked(true);
-                      } else {
-                        setPlaybackError('Video could not be played.');
-                      }
+                      void handleVideoError();
                     }}
                     className="w-full h-full object-contain bg-black"
                   />

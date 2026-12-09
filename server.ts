@@ -23,7 +23,7 @@ import {
   isVerifiedAdminUser,
   verifyFirebaseIdToken,
 } from './server/fcm.ts';
-import { streamGoogleDriveVideo } from './server/driveVideo.ts';
+import { streamGoogleDriveVideo, warmDriveVideoCache } from './server/driveVideo.ts';
 
 seedInitialData();
 
@@ -1675,6 +1675,8 @@ async function startServer(): Promise<void> {
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`VaultHub server running on http://0.0.0.0:${PORT}`);
+    // Pre-warm first 2 MiB of default Live Screen tutorial video for instant-start playback
+    void warmDriveVideoCache('1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8');
   });
 }
 
