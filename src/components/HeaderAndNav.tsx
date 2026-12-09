@@ -23,6 +23,7 @@ import {
   Trash2,
   Coins,
   Headphones,
+  Monitor,
 } from 'lucide-react';
 import type {
   Announcement,
@@ -64,6 +65,7 @@ interface HeaderAndNavProps {
   onSelectCurrencyMode: (mode: CurrencyMode) => void;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenHiddenAdmin: () => void;
+  onOpenLiveScreen: () => void;
   onOpenAuth: () => void;
   onLogout: () => void;
   onMarkNotificationsRead: () => void;
@@ -85,6 +87,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   onSelectCurrencyMode,
   onSelectTab,
   onOpenHiddenAdmin,
+  onOpenLiveScreen,
   onOpenAuth,
   onLogout,
   onMarkNotificationsRead,
@@ -293,6 +296,19 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 Sign In
               </button>
             )}
+
+            {/* Live Screen Video Guide Button */}
+            <button
+              type="button"
+              onClick={onOpenLiveScreen}
+              title="Live Screen — Deposit aur App Buy Karne Ka Tarika"
+              aria-label="Live Screen — Deposit aur App Buy Karne Ka Tarika"
+              className="h-8 w-8 sm:h-9 sm:w-auto sm:px-2.5 rounded-xl bg-indigo-500/15 dark:bg-indigo-500/20 border border-indigo-400/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0 relative"
+            >
+              <Monitor className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline text-xs font-bold whitespace-nowrap">Live Screen</span>
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-[#090F1E]" />
+            </button>
 
             {/* Notification Bell with Blinking/Pulse Animation when unread alerts exist */}
             <div className="relative">
@@ -561,6 +577,26 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  onOpenLiveScreen();
+                }}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <Monitor className="w-4 h-4 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-sm leading-tight">Live Screen</span>
+                    <span className="block text-[10px] font-medium text-indigo-500 dark:text-indigo-400 truncate">
+                      Deposit aur App Buy Karne Ka Tarika
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-indigo-400 shrink-0" />
+              </button>
             </div>
 
             {/* Quick Controls Footer in Drawer */}

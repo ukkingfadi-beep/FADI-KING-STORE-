@@ -23,6 +23,7 @@ import {
   isVerifiedAdminUser,
   verifyFirebaseIdToken,
 } from './server/fcm.ts';
+import { streamGoogleDriveVideo } from './server/driveVideo.ts';
 
 seedInitialData();
 
@@ -211,6 +212,11 @@ app.get('/uploads/:filename', (req, res) => {
     return;
   }
   res.sendFile(resolved);
+});
+
+app.get('/api/drive-video', async (req, res) => {
+  const fileId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+  await streamGoogleDriveVideo(fileId, req, res);
 });
 
 // ============================================================================

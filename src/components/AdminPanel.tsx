@@ -997,7 +997,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                 <label className="h-10 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform border border-slate-700">
                   <Video className="w-4 h-4 text-blue-400" />
-                  {uploadingField === 'products_vid' ? 'Uploading...' : 'Video (Max 40MB)'}
+                  {uploadingField === 'products_vid' ? 'Uploading...' : 'Video (Max 100MB)'}
                   <input
                     type="file"
                     accept="video/*"
@@ -2154,7 +2154,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </label>
                 <label className="h-10 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700 active:scale-95">
                   <Video className="w-3.5 h-3.5 text-blue-400" />
-                  {uploadingField === 'banners_vid' ? 'Uploading...' : 'Video (Max 40MB)'}
+                  {uploadingField === 'banners_vid' ? 'Uploading...' : 'Video (Max 100MB)'}
                   <input
                     type="file"
                     accept="video/*"
@@ -2736,6 +2736,73 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {draftSettings.audio_url && (
                 <ResolvedAudio src={draftSettings.audio_url} controls className="w-full h-9" />
               )}
+            </div>
+
+            {/* Live Screen Video (Deposit & App Buy Guide) */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <Video className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                Live Screen Tutorial Video (MP4 / Drive Link)
+              </label>
+              <input
+                type="text"
+                placeholder="Paste Google Drive link or upload MP4 from gallery..."
+                value={draftSettings.live_screen_video_url || ''}
+                onChange={(e) =>
+                  setDraftSettings((prev) => ({
+                    ...prev,
+                    live_screen_video_url: e.target.value,
+                  }))
+                }
+                className={inputCls}
+              />
+              <div className="flex gap-2">
+                <label className="flex-1 h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  {uploadingField === 'live_screen_vid'
+                    ? uploadProgress || 'Uploading Video...'
+                    : 'Upload Video from Gallery (Max 100MB)'}
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) =>
+                      handleUpload(
+                        e.target.files?.[0],
+                        'live_screen_vid',
+                        (url) =>
+                          setDraftSettings((prev) => ({
+                            ...prev,
+                            live_screen_video_url: url,
+                          })),
+                        'video'
+                      )
+                    }
+                    className="hidden"
+                  />
+                </label>
+                {draftSettings.live_screen_video_url && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftSettings((prev) => ({ ...prev, live_screen_video_url: '' }))
+                    }
+                    className="h-10 px-3 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-600 text-xs font-semibold"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              {draftSettings.live_screen_video_url &&
+                !draftSettings.live_screen_video_url.includes('drive.google.com') && (
+                  <ResolvedVideo
+                    src={draftSettings.live_screen_video_url}
+                    controls
+                    className="w-full max-h-44 rounded-xl bg-black object-contain"
+                  />
+                )}
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Upload an MP4 from gallery for 100% instant playback, or paste a Google Drive link shared as &ldquo;Anyone with the link&rdquo;.
+              </p>
             </div>
           </div>
 

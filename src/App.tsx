@@ -126,6 +126,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
+import { LiveScreenModal } from './components/LiveScreenModal';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -239,6 +240,7 @@ export default function App() {
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [liveScreenOpen, setLiveScreenOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [minSplashElapsed, setMinSplashElapsed] = useState(false);
   const [splashForceClose, setSplashForceClose] = useState(false);
@@ -1042,6 +1044,7 @@ export default function App() {
           onSelectCurrencyMode={handleSelectCurrencyMode}
           onSelectTab={setActiveTab}
           onOpenHiddenAdmin={() => setActiveTab('admin')}
+          onOpenLiveScreen={() => setLiveScreenOpen(true)}
           onOpenAuth={() => setAuthModalOpen(true)}
           onLogout={handleLogout}
           onMarkNotificationsRead={handleMarkNotificationsRead}
@@ -2168,6 +2171,14 @@ export default function App() {
           open={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           onSuccess={(authedUser) => setUser(authedUser)}
+        />
+
+        {/* Full-Screen Live Screen Video Modal */}
+        <LiveScreenModal
+          open={liveScreenOpen}
+          onClose={() => setLiveScreenOpen(false)}
+          videoUrl={settings.live_screen_video_url}
+          brandName={settings.site_name || 'FADI KING STORE'}
         />
       </div>
     </div>

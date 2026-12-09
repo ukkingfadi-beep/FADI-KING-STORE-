@@ -163,6 +163,7 @@ export interface SiteSettings {
   whatsapp_channel_url: string;
   owner_contact_number?: string;
   owner_contact_label?: string;
+  live_screen_video_url?: string;
   deposit_instructions: string;
 }
 

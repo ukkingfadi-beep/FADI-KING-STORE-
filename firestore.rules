@@ -388,7 +388,7 @@ service cloud.firestore {
         'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
         'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
         'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
-        'depositInstructions', 'updatedAt'
+        'liveScreenVideoUrl', 'depositInstructions', 'updatedAt'
       ])
       && isStringBetween(data.siteName, 1, 40)
       && isOptionalStringMax(data.siteTagline, 60)
@@ -407,6 +407,7 @@ service cloud.firestore {
       && isOptionalStringMax(data.whatsappUrl, 300)
       && (!data.keys().hasAny(['ownerContactNumber']) || isOptionalStringMax(data.ownerContactNumber, 30))
       && (!data.keys().hasAny(['ownerContactLabel']) || isOptionalStringMax(data.ownerContactLabel, 60))
+      && (!data.keys().hasAny(['liveScreenVideoUrl']) || isOptionalStringMax(data.liveScreenVideoUrl, 2000))
       && isOptionalStringMax(data.depositInstructions, 600)
       && data.updatedAt == request.time;
     }
@@ -428,10 +429,10 @@ service cloud.firestore {
         && isStringBetween(data.mimeType, 3, 100)
         && data.chunkCount is number
         && data.chunkCount >= 1
-        && data.chunkCount <= 75
+        && data.chunkCount <= 185
         && data.totalBytes is number
         && data.totalBytes >= 1
-        && data.totalBytes <= 45000000
+        && data.totalBytes <= 111000000
         && data.createdAt == request.time;
     }
 
@@ -440,7 +441,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['index', 'data'])
         && data.index is number
         && data.index >= 0
-        && data.index < 75
+        && data.index < 185
         && isStringBetween(data.data, 1, 900000);
     }
 
@@ -749,7 +750,7 @@ service cloud.firestore {
           'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
           'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
           'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
-          'depositInstructions', 'updatedAt'
+          'liveScreenVideoUrl', 'depositInstructions', 'updatedAt'
         ]);
       allow delete: if false;
     }

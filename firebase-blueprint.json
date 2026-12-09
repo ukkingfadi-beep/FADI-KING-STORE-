@@ -253,6 +253,7 @@
         "whatsappUrl": { "type": "string", "maxLength": 300 },
         "ownerContactNumber": { "type": "string", "maxLength": 30 },
         "ownerContactLabel": { "type": "string", "maxLength": 60 },
+        "liveScreenVideoUrl": { "type": "string", "maxLength": 2000 },
         "depositInstructions": { "type": "string", "maxLength": 600 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -270,7 +271,7 @@
     },
     "MediaAsset": {
       "title": "MediaAsset",
-      "description": "Metadata for chunked video/audio media up to 40 MB stored in Firestore when Storage is unavailable.",
+      "description": "Metadata for chunked video/audio media up to 100 MB stored in Firestore when Storage is unavailable.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "maxLength": 128 },

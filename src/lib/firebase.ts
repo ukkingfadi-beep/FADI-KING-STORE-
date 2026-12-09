@@ -255,8 +255,8 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 const MEDIA_CHUNK_BYTES = 600 * 1024; // 600 KiB binary (~800 KiB base64, safely < 1 MiB Firestore doc limit)
-const MAX_CHUNKS = 75;
-const MAX_CHUNKED_BYTES = 42 * 1024 * 1024; // Covers up to 40 MiB / 44 MB decimal files cleanly
+const MAX_CHUNKS = 185;
+const MAX_CHUNKED_BYTES = 105 * 1024 * 1024; // Covers up to 100 MiB / 110 MB decimal files cleanly
 
 const resolvedMediaCache = new Map<string, string>();
 const inFlightMediaResolves = new Map<string, Promise<string>>();
@@ -447,7 +447,7 @@ export async function uploadMediaAsset(
   if (fileOrBlob.size > MAX_CHUNKED_BYTES) {
     const mb = (fileOrBlob.size / (1024 * 1024)).toFixed(1);
     throw new Error(
-      `File is ${mb} MB (max 40 MB for gallery upload). Choose a file up to 40 MB or paste an HTTPS URL.`
+      `File is ${mb} MB (max 100 MB for gallery upload). Choose a file up to 100 MB or paste an HTTPS URL.`
     );
   }
 
