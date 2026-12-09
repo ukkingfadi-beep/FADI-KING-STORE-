@@ -578,10 +578,21 @@ export async function updateUserProfileSelf(params: {
 // -----------------------------------------------------------------------------
 
 export async function initializeStarterCatalogOnce(adminUid: string): Promise<boolean> {
+  const SENTINEL_KEY = 'fkmd_bootstrap_verified';
+  if (typeof window !== 'undefined' && window.localStorage.getItem(SENTINEL_KEY) === '1') {
+    return false;
+  }
   const metaRef = doc(db, 'meta', 'bootstrap');
   try {
     const metaSnap = await getDoc(metaRef);
     if (metaSnap.exists()) {
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SENTINEL_KEY, '1');
+        } catch {
+          // ignore
+        }
+      }
       return false;
     }
 

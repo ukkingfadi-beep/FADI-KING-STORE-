@@ -114,18 +114,50 @@ export async function registerPushDevice(
 
   if (user && auth.currentUser) {
     const tokenId = `${user.id}_${deviceId}`.slice(0, 120);
+    const roleStr = isAdmin ? 'admin' : 'user';
+    const syncSig = `${tokenId}|${storedToken}|${roleStr}`;
+    const SYNC_CACHE_KEY = 'fkmd_fcm_sync_meta';
+    const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+    let shouldWrite = true;
     try {
-      await setDoc(doc(db, 'fcm_tokens', tokenId), {
-        tokenId,
-        userId: user.id,
-        email: (user.email || '').slice(0, 120),
-        role: isAdmin ? 'admin' : 'user',
-        token: storedToken.slice(0, 512),
-        platform: 'web',
-        updatedAt: serverTimestamp(),
-      });
+      const raw = window.localStorage.getItem(SYNC_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { sig?: string; ts?: number };
+        if (
+          parsed.sig === syncSig &&
+          typeof parsed.ts === 'number' &&
+          Date.now() - parsed.ts < ONE_WEEK_MS
+        ) {
+          shouldWrite = false;
+        }
+      }
     } catch {
-      // Do not fail notification registration if offline
+      shouldWrite = true;
+    }
+
+    if (shouldWrite) {
+      try {
+        await setDoc(doc(db, 'fcm_tokens', tokenId), {
+          tokenId,
+          userId: user.id,
+          email: (user.email || '').slice(0, 120),
+          role: roleStr,
+          token: storedToken.slice(0, 512),
+          platform: 'web',
+          updatedAt: serverTimestamp(),
+        });
+        try {
+          window.localStorage.setItem(
+            SYNC_CACHE_KEY,
+            JSON.stringify({ sig: syncSig, ts: Date.now() })
+          );
+        } catch {
+          // ignore storage errors
+        }
+      } catch {
+        // Do not fail notification registration if offline or quota exhausted
+      }
     }
   }
 

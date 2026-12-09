@@ -209,6 +209,24 @@ export function getFirebaseQuotaConsoleUrl(): string {
   return `https://console.firebase.google.com/project/${activeFirebaseConfig.projectId}/firestore/databases/${activeFirebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
 }
 
+export function isFirestoreQuotaError(err: unknown): boolean {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '').toLowerCase()
+      : '';
+  const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
+  return (
+    code.includes('resource-exhausted') ||
+    msg.includes('resource-exhausted') ||
+    msg.includes('quota limit exceeded') ||
+    msg.includes('quota exceeded')
+  );
+}
+
+export function getQuotaExceededMessage(): string {
+  return 'Firestore daily free-tier write quota has been reached. Quota resets daily at midnight Pacific time — use a Google Drive/HTTPS link for large videos, or upgrade your Firebase plan.';
+}
+
 export function compressImageToDataUrl(
   file: File | Blob,
   maxDim = 720,
@@ -394,7 +412,7 @@ function tryUploadToStorageWithStallGuard(
           }
           reject(new Error('Storage upload stalled'));
         }
-      }, 5000);
+      }, 10000);
     };
 
     resetStallTimer();
@@ -539,6 +557,9 @@ export async function uploadMediaAsset(
       resolvedMediaCache.set(syntheticUrl, localObjUrl);
       return { url: syntheticUrl, kind };
     } catch (chunkErr) {
+      if (isFirestoreQuotaError(chunkErr)) {
+        throw new Error(getQuotaExceededMessage());
+      }
       const reason =
         chunkErr instanceof Error
           ? chunkErr.message
