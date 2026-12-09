@@ -39,9 +39,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       transition={{ duration: 0.25 }}
       whileTap={{ scale: 0.985 }}
       onClick={() => onSelect(product)}
-      className="group bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
+      className="min-w-0 group bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between overflow-hidden"
     >
-      <div>
+      <div className="min-w-0">
         {/* Studio Media Container (supports Photo or Video + Media Size & Height) */}
         <div
           style={

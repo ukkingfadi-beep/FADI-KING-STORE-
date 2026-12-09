@@ -1005,7 +1005,7 @@ export default function App() {
   const showSplash = !splashForceClose && !(minSplashElapsed && authReady);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#060B16] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white dark:bg-[#060B16] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
       <AnimatePresence>
         {showSplash && (
           <InfinitySplashScreen key="infinity-splash" brandName="FADI KING STORE" />
@@ -1049,7 +1049,7 @@ export default function App() {
           onClearAllNotifications={handleClearAllNotifications}
         />
 
-        <main className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 space-y-6">
+        <main className="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-4 space-y-6 overflow-x-clip">
           {/* High-Priority Real-Time Admin Deposit Alert Banner */}
           {isAdmin && liveDepositAlert && (
             <motion.div

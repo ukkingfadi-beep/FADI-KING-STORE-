@@ -6,8 +6,6 @@ import { useOnlineStatus } from '../hooks/usePWAInstall';
 export const APP_DOWNLOAD_URL =
   'https://drive.google.com/uc?export=download&id=1Lc4aLE56Jsj_S3BZQyHzH2frTG36DpTk';
 
-const BOTTOM_TOAST_DISMISSED_KEY = 'fk_bottom_app_toast_closed';
-
 export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   return (
     <a
@@ -28,10 +26,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
 };
 
 export const BottomAppDownloadToast: React.FC<{ visible: boolean }> = ({ visible }) => {
-  const [dismissed, setDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.sessionStorage.getItem(BOTTOM_TOAST_DISMISSED_KEY) === '1';
-  });
+  const [dismissed, setDismissed] = useState(false);
   const [delayedShow, setDelayedShow] = useState(false);
 
   useEffect(() => {
@@ -39,34 +34,46 @@ export const BottomAppDownloadToast: React.FC<{ visible: boolean }> = ({ visible
       setDelayedShow(false);
       return;
     }
-    const timer = window.setTimeout(() => setDelayedShow(true), 450);
-    return () => window.clearTimeout(timer);
+
+    const showTimer = window.setTimeout(() => {
+      setDelayedShow(true);
+    }, 450);
+
+    return () => window.clearTimeout(showTimer);
   }, [visible, dismissed]);
+
+  // Auto-hide after 10 seconds once shown
+  useEffect(() => {
+    if (!delayedShow || dismissed) return;
+
+    const autoHideTimer = window.setTimeout(() => {
+      setDismissed(true);
+    }, 10000);
+
+    return () => window.clearTimeout(autoHideTimer);
+  }, [delayedShow, dismissed]);
 
   const handleDismiss = () => {
     setDismissed(true);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(BOTTOM_TOAST_DISMISSED_KEY, '1');
-    }
   };
 
   return (
     <AnimatePresence>
       {delayedShow && !dismissed && (
         <motion.div
-          initial={{ opacity: 0, y: 28, scale: 0.96 }}
+          initial={{ opacity: 0, y: -32, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20, scale: 0.96 }}
+          exit={{ opacity: 0, y: -28, scale: 0.96 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           role="dialog"
           aria-label="Download FADI KING STORE App"
-          className="fixed bottom-[76px] md:bottom-5 left-3 right-3 md:left-auto md:right-5 md:w-[395px] z-50"
+          className="fixed top-3 md:top-5 left-3 right-3 md:left-auto md:right-5 md:w-[395px] z-[70]"
         >
-          <div className="relative rounded-2xl bg-[#0B1324]/95 text-white border border-blue-500/40 shadow-2xl shadow-slate-950/70 backdrop-blur-xl p-3.5 flex items-center gap-3">
+          <div className="relative overflow-hidden rounded-2xl bg-[#0B1324]/95 text-white border border-blue-500/40 shadow-2xl shadow-slate-950/70 backdrop-blur-xl p-3.5 flex items-center gap-3">
             <img
               src="/icon.svg"
               alt="FADI KING STORE App"
-              className="w-12 h-12 rounded-2xl border border-blue-400/40 shadow-md shadow-blue-600/20 shrink-0 bg-[#060B16]"
+              className="w-11 h-11 rounded-2xl border border-blue-400/40 shadow-md shadow-blue-600/20 shrink-0 bg-[#060B16]"
             />
 
             <div className="min-w-0 flex-1">
@@ -103,6 +110,15 @@ export const BottomAppDownloadToast: React.FC<{ visible: boolean }> = ({ visible
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {/* Smooth 10-second auto-dismiss indicator line */}
+            <motion.div
+              aria-hidden="true"
+              initial={{ scaleX: 1 }}
+              animate={{ scaleX: 0 }}
+              transition={{ duration: 10, ease: 'linear' }}
+              className="origin-left absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-500"
+            />
           </div>
         </motion.div>
       )}

@@ -170,15 +170,15 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
       )}
 
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#090F1E]/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 transition-colors">
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-2">
-          {/* Left: Hamburger + Desktop Brand (Brand name triggers Hidden Admin Panel) */}
-          <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
+      <header className="sticky top-0 z-30 w-full bg-white/95 dark:bg-[#090F1E]/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 transition-colors overflow-x-clip">
+        <div className="max-w-6xl mx-auto px-2 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 min-w-0">
+          {/* Left: Hamburger + Brand Logo (Brand name triggers Hidden Admin Panel) */}
+          <div className="flex items-center gap-1 sm:gap-3 min-w-0 flex-1 md:flex-initial">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
-              className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all"
+              className="h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -186,32 +186,17 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
-              className="hidden md:flex flex-col items-start text-left shrink-0 cursor-pointer active:scale-95 transition-transform"
+              className="flex flex-col items-start text-left min-w-0 cursor-pointer active:scale-95 transition-transform"
             >
-              <span className="flex items-center gap-1.5 font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400" />
-                {brandName}
+              <span className="flex items-center gap-1 font-display font-extrabold text-[13px] sm:text-lg tracking-tight text-slate-900 dark:text-white max-w-full">
+                <Zap className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400 shrink-0" />
+                <span className="truncate">{brandName}</span>
               </span>
-              <span className="text-[10px] font-semibold tracking-[0.16em] text-blue-600 dark:text-blue-400 uppercase whitespace-nowrap">
+              <span className="text-[8px] sm:text-[10px] font-bold tracking-[0.12em] sm:tracking-[0.16em] text-blue-600 dark:text-blue-400 uppercase truncate max-w-full">
                 {brandTagline}
               </span>
             </button>
           </div>
-
-          {/* Center: Mobile Brand Logo (Clicking brand name opens Hidden Admin Panel) */}
-          <button
-            type="button"
-            onClick={onOpenHiddenAdmin}
-            className="md:hidden flex flex-col items-center justify-center text-center shrink-0 cursor-pointer active:scale-95 transition-transform"
-          >
-            <span className="flex items-center gap-1 font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-              <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400" />
-              {brandName}
-            </span>
-            <span className="text-[9px] font-bold tracking-[0.16em] text-blue-600 dark:text-blue-400 uppercase whitespace-nowrap">
-              {brandTagline}
-            </span>
-          </button>
 
           {/* Desktop Inline Nav (No visible Admin link) */}
           <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
@@ -232,7 +217,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           </nav>
 
           {/* Right: Currency Toggle, Sound Toggle, Dark Mode Toggle, Audio Player, Wallet, Notifications, Bag */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
+          <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 relative">
             {/* Compact USD / PKR Currency Switcher */}
             <button
               type="button"
@@ -240,9 +225,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 onSelectCurrencyMode(settings.currency_mode === 'PKR' ? 'USD' : 'PKR')
               }
               title="Switch Display Currency (USD / PKR)"
-              className="h-8 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 flex items-center gap-1 active:scale-95 transition-all"
+              className="h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg sm:rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[10px] sm:text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 flex items-center gap-1 active:scale-95 transition-all"
             >
-              <Coins className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <Coins className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
               <span>{settings.currency_mode === 'PKR' ? 'PKR' : 'USD'}</span>
             </button>
 
@@ -252,7 +237,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               onClick={onToggleSoundMute}
               title={soundMuted ? 'Unmute Sound & Message Tones' : 'Mute Sound & Message Tones'}
               aria-label={soundMuted ? 'Unmute sound' : 'Mute sound'}
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all"
+              className="h-8 w-7 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all"
             >
               {soundMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
             </button>
@@ -263,7 +248,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               onClick={onToggleDarkMode}
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label="Toggle dark mode"
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all"
+              className="h-8 w-7 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -315,15 +300,15 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 type="button"
                 onClick={handleToggleNotif}
                 aria-label="Notifications"
-                className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative ${
+                className={`h-8 w-8 sm:h-10 sm:w-10 flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative ${
                   unreadCount > 0
                     ? 'text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/50 animate-pulse'
                     : 'text-slate-700 dark:text-slate-200'
                 }`}
               >
-                <Bell className={`w-5 h-5 ${unreadCount > 0 ? 'animate-bounce' : ''}`} />
+                <Bell className={`w-4 h-4 sm:w-5 sm:h-5 ${unreadCount > 0 ? 'animate-bounce' : ''}`} />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 flex h-4 min-w-[16px]">
+                  <span className="absolute top-0.5 right-0.5 flex h-4 min-w-[16px]">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80" />
                     <span className="relative inline-flex items-center justify-center rounded-full h-4 min-w-[16px] px-1 bg-rose-600 text-white text-[10px] font-bold tabular-nums">
                       {unreadCount > 9 ? '9+' : unreadCount}
@@ -338,7 +323,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     className="fixed inset-0 z-40"
                     onClick={() => setNotifOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#0D1424] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 z-50 overflow-hidden">
+                  <div className="absolute right-0 mt-2 w-[min(calc(100vw-1rem),24rem)] bg-white dark:bg-[#0D1424] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 z-50 overflow-hidden">
                     <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 gap-2">
                       <span className="font-display font-bold text-sm text-slate-900 dark:text-white">
                         Alert Center ({notifications.length})
@@ -414,11 +399,11 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               type="button"
               onClick={() => onSelectTab('purchases')}
               aria-label="My Purchases"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative"
+              className="h-8 w-8 sm:h-10 sm:w-10 flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative"
             >
-              <ShoppingBag className="w-5 h-5" />
+              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
               {purchasesCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
                   {purchasesCount}
                 </span>
               )}
