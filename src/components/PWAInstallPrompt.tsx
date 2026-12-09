@@ -6,7 +6,6 @@ import { useOnlineStatus } from '../hooks/usePWAInstall';
 export const APP_DOWNLOAD_URL =
   'https://drive.google.com/uc?export=download&id=1Lc4aLE56Jsj_S3BZQyHzH2frTG36DpTk';
 
-const TOP_BANNER_DISMISSED_KEY = 'fk_top_app_banner_closed';
 const BOTTOM_TOAST_DISMISSED_KEY = 'fk_bottom_app_toast_closed';
 
 export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
@@ -25,68 +24,6 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       {compact ? <Download className="w-3.5 h-3.5" /> : <Smartphone className="w-3.5 h-3.5" />}
       <span>{compact ? 'Get App' : 'Install Mobile App'}</span>
     </a>
-  );
-};
-
-export const TopSmartAppBanner: React.FC = () => {
-  const [dismissed, setDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.sessionStorage.getItem(TOP_BANNER_DISMISSED_KEY) === '1';
-  });
-
-  if (dismissed) return null;
-
-  const handleDismiss = () => {
-    setDismissed(true);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(TOP_BANNER_DISMISSED_KEY, '1');
-    }
-  };
-
-  return (
-    <div className="bg-gradient-to-r from-[#071126] via-[#0F1E42] to-[#071126] text-white border-b border-blue-500/30">
-      <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-12 flex items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Dismiss app bar"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-
-          <img
-            src="/icon.svg"
-            alt="FADI KING STORE"
-            className="w-8 h-8 rounded-xl border border-blue-400/40 shadow-sm shrink-0 bg-[#0B1324]"
-          />
-
-          <div className="min-w-0 leading-tight">
-            <div className="flex items-center gap-1">
-              <span className="font-display font-extrabold text-xs tracking-wide text-white truncate">
-                FADI KING STORE
-              </span>
-              <BadgeCheck className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-blue-200/90 truncate">
-              Official Android App · One-Click Download
-            </p>
-          </div>
-        </div>
-
-        <a
-          href={APP_DOWNLOAD_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          download
-          className="h-8 px-3.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-md shadow-blue-900/40 active:scale-95 transition-all shrink-0"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Download</span>
-        </a>
-      </div>
-    </div>
   );
 };
 
