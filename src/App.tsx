@@ -123,7 +123,7 @@ import { ChatRoom } from './components/ChatRoom';
 import { OfficialChannel } from './components/OfficialChannel';
 import { WalletView, PurchasesView } from './components/WalletAndPurchases';
 import { AdminPanel } from './components/AdminPanel';
-import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
+import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
 
@@ -2139,6 +2139,7 @@ export default function App() {
         </main>
 
         <OfflineIndicator />
+        <BottomAppDownloadToast visible={!showSplash} />
 
         {/* Product Detail & Content-Locked Checkout Modal */}
         <ProductModal

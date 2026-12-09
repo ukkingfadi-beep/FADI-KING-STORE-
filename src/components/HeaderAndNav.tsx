@@ -38,7 +38,7 @@ import {
   isValidOwnerContactNumber,
 } from '../lib/api';
 import { useResolvedMediaUrl } from './ResolvedMedia';
-import { PWAInstallButton } from './PWAInstallPrompt';
+import { PWAInstallButton, TopSmartAppBanner } from './PWAInstallPrompt';
 
 export type ActiveTab =
   | 'home'
@@ -168,6 +168,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           </div>
         </div>
       )}
+
+      {/* Top Official App Download Bar */}
+      <TopSmartAppBanner />
 
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#090F1E]/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 transition-colors">
