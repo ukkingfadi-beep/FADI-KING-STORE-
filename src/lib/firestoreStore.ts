@@ -59,7 +59,7 @@ export function isBootstrappedAdminEmail(email?: string | null): boolean {
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  site_name: 'FADI KING MD',
+  site_name: 'FADI KING STORE',
   site_tagline: 'VIP TOOLKIT. UNLOCKED.',
   currency_symbol: '$',
   currency_mode: 'PKR',
@@ -68,7 +68,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   audio_url: '',
   audio_title: '',
   hero_auto_slide_seconds: 5,
-  default_dark_mode: false,
+  default_dark_mode: true,
   telegram_channel_url: 'https://t.me/fadikingmd_official',
   discord_channel_url: 'https://discord.gg/fadikingmd',
   whatsapp_channel_url: 'https://whatsapp.com/channel/fadikingmd',

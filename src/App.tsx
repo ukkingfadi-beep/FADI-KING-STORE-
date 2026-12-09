@@ -3,7 +3,6 @@ import { onAuthStateChanged } from 'firebase/auth';
 import {
   collection,
   doc,
-  getDoc,
   limit,
   onSnapshot,
   orderBy,
@@ -95,11 +94,6 @@ import {
   mapUserProfile,
   markUserNotificationsRead,
   sortByCreatedDesc,
-  STARTER_ANNOUNCEMENTS,
-  STARTER_BANNERS,
-  STARTER_CATEGORIES,
-  STARTER_CHANNEL_POSTS,
-  STARTER_PRODUCTS,
   updateUserProfileSelf,
 } from './lib/firestoreStore';
 import {
@@ -141,6 +135,28 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 const DARK_MODE_STORAGE_KEY = 'fkmd_dark_mode';
 const CURRENCY_STORAGE_KEY = 'fkmd_currency_override';
 const GUEST_HIDDEN_NOTIFS_KEY = 'fkmd_hidden_notifs';
+const STORE_SNAPSHOT_CACHE_KEY = 'fkmd_store_snapshot_v1';
+
+interface CachedStoreSnapshot {
+  settings?: SiteSettings;
+  categories?: Category[];
+  products?: Product[];
+  announcements?: Announcement[];
+  banners?: Banner[];
+  channelPosts?: ChannelPost[];
+}
+
+function loadCachedStoreSnapshot(): CachedStoreSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STORE_SNAPSHOT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedStoreSnapshot;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function loadGuestHiddenNotifs(): Set<string> {
   if (typeof window === 'undefined') return new Set();
@@ -171,12 +187,14 @@ function resolveInitialTab(): ActiveTab {
 }
 
 export default function App() {
+  const [initialStoreCache] = useState<CachedStoreSnapshot | null>(() =>
+    loadCachedStoreSnapshot()
+  );
   const [activeTab, setActiveTab] = useState<ActiveTab>(resolveInitialTab);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminUsersMap, setAdminUsersMap] = useState<Record<string, UserProfile>>({});
-  const [hasBootstrapped, setHasBootstrapped] = useState<boolean | null>(null);
   const [adminRequestedSection, setAdminRequestedSection] = useState<'overview' | 'deposits' | null>(null);
 
   // Push Notification & Live Alert Toast state
@@ -195,18 +213,33 @@ export default function App() {
 
   // Theme & Sound state
   const [darkMode, setDarkMode] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
+    if (typeof window === 'undefined') return true;
+    const saved = window.localStorage.getItem(DARK_MODE_STORAGE_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+    return initialStoreCache?.settings?.default_dark_mode ?? true;
   });
   const [soundMuted, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
 
-  // Firestore synced state
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
-  const [categories, setCategories] = useState<Category[]>(STARTER_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(STARTER_PRODUCTS);
-  const [announcements, setAnnouncements] = useState<Announcement[]>(STARTER_ANNOUNCEMENTS);
-  const [banners, setBanners] = useState<Banner[]>(STARTER_BANNERS);
-  const [channelPosts, setChannelPosts] = useState<ChannelPost[]>(STARTER_CHANNEL_POSTS);
+  // Firestore synced state (hydrates from real cached Admin snapshot if available, never demo starter catalog)
+  const [settings, setSettings] = useState<SiteSettings>(
+    () => initialStoreCache?.settings || DEFAULT_SITE_SETTINGS
+  );
+  const [categories, setCategories] = useState<Category[]>(
+    () => initialStoreCache?.categories || []
+  );
+  const [products, setProducts] = useState<Product[]>(
+    () => initialStoreCache?.products || []
+  );
+  const [announcements, setAnnouncements] = useState<Announcement[]>(
+    () => initialStoreCache?.announcements || []
+  );
+  const [banners, setBanners] = useState<Banner[]>(
+    () => initialStoreCache?.banners || []
+  );
+  const [channelPosts, setChannelPosts] = useState<ChannelPost[]>(
+    () => initialStoreCache?.channelPosts || []
+  );
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
   const [depositRequests, setDepositRequests] = useState<DepositRequest[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -241,13 +274,14 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [liveScreenOpen, setLiveScreenOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialStoreCache?.products?.length);
+  const [storeReady, setStoreReady] = useState(() => Boolean(initialStoreCache?.products?.length));
   const [minSplashElapsed, setMinSplashElapsed] = useState(false);
   const [splashForceClose, setSplashForceClose] = useState(false);
 
   useEffect(() => {
     const minTimer = window.setTimeout(() => setMinSplashElapsed(true), 1850);
-    const maxTimer = window.setTimeout(() => setSplashForceClose(true), 3400);
+    const maxTimer = window.setTimeout(() => setSplashForceClose(true), 7000);
     return () => {
       window.clearTimeout(minTimer);
       window.clearTimeout(maxTimer);
@@ -314,13 +348,6 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, []);
 
-  // Check bootstrap sentinel once
-  useEffect(() => {
-    getDoc(doc(db, 'meta', 'bootstrap'))
-      .then((snap) => setHasBootstrapped(snap.exists()))
-      .catch(() => setHasBootstrapped(false));
-  }, []);
-
   // Firebase Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
@@ -347,11 +374,7 @@ export default function App() {
           registerPushDevice(profile, adminFlag).catch(() => {});
         }
         if (adminFlag) {
-          initializeStarterCatalogOnce(fbUser.uid)
-            .then((seeded) => {
-              if (seeded) setHasBootstrapped(true);
-            })
-            .catch(() => {});
+          initializeStarterCatalogOnce(fbUser.uid).catch(() => {});
           adminFetchAllUsers()
             .then((list) => {
               const map: Record<string, UserProfile> = {};
@@ -414,9 +437,21 @@ export default function App() {
     }
   };
 
-  // Public Storefront Live Listeners (bounded with limit)
+  // Public Storefront Live Listeners (subscribe once, never flash starter demo data)
   useEffect(() => {
     const unsubs: (() => void)[] = [];
+    const readiness = {
+      settings: false,
+      categories: false,
+      products: false,
+      banners: false,
+    };
+    const markSectionReady = (key: keyof typeof readiness) => {
+      readiness[key] = true;
+      if (readiness.settings && readiness.categories && readiness.products && readiness.banners) {
+        setStoreReady(true);
+      }
+    };
 
     unsubs.push(
       onSnapshot(
@@ -429,8 +464,12 @@ export default function App() {
               setDarkMode(mapped.default_dark_mode);
             }
           }
+          markSectionReady('settings');
         },
-        (err) => handleFirestoreError(err, OperationType.GET, 'settings/store')
+        (err) => {
+          markSectionReady('settings');
+          handleFirestoreError(err, OperationType.GET, 'settings/store');
+        }
       )
     );
 
@@ -438,11 +477,13 @@ export default function App() {
       onSnapshot(
         query(collection(db, 'categories'), orderBy('sortOrder', 'asc'), limit(30)),
         (snap) => {
-          if (!snap.empty || hasBootstrapped) {
-            setCategories(snap.docs.map((d) => mapCategory(d.id, d.data())));
-          }
+          setCategories(snap.docs.map((d) => mapCategory(d.id, d.data())));
+          markSectionReady('categories');
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'categories')
+        (err) => {
+          markSectionReady('categories');
+          handleFirestoreError(err, OperationType.LIST, 'categories');
+        }
       )
     );
 
@@ -450,13 +491,13 @@ export default function App() {
       onSnapshot(
         query(collection(db, 'products'), orderBy('createdAt', 'desc'), limit(60)),
         (snap) => {
-          if (!snap.empty || hasBootstrapped) {
-            setProducts(snap.docs.map((d) => mapProduct(d.id, d.data())));
-          }
+          setProducts(snap.docs.map((d) => mapProduct(d.id, d.data())));
           setLoading(false);
+          markSectionReady('products');
         },
         (err) => {
           setLoading(false);
+          markSectionReady('products');
           handleFirestoreError(err, OperationType.LIST, 'products');
         }
       )
@@ -466,11 +507,13 @@ export default function App() {
       onSnapshot(
         query(collection(db, 'banners'), orderBy('sortOrder', 'asc'), limit(20)),
         (snap) => {
-          if (!snap.empty || hasBootstrapped) {
-            setBanners(snap.docs.map((d) => mapBanner(d.id, d.data())).filter((b) => b.is_active));
-          }
+          setBanners(snap.docs.map((d) => mapBanner(d.id, d.data())).filter((b) => b.is_active));
+          markSectionReady('banners');
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'banners')
+        (err) => {
+          markSectionReady('banners');
+          handleFirestoreError(err, OperationType.LIST, 'banners');
+        }
       )
     );
 
@@ -478,11 +521,9 @@ export default function App() {
       onSnapshot(
         query(collection(db, 'announcements'), orderBy('createdAt', 'desc'), limit(20)),
         (snap) => {
-          if (!snap.empty || hasBootstrapped) {
-            setAnnouncements(
-              snap.docs.map((d) => mapAnnouncement(d.id, d.data())).filter((a) => a.is_active)
-            );
-          }
+          setAnnouncements(
+            snap.docs.map((d) => mapAnnouncement(d.id, d.data())).filter((a) => a.is_active)
+          );
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'announcements')
       )
@@ -492,11 +533,9 @@ export default function App() {
       onSnapshot(
         query(collection(db, 'channel_posts'), orderBy('createdAt', 'desc'), limit(30)),
         (snap) => {
-          if (!snap.empty || hasBootstrapped) {
-            const posts = snap.docs.map((d) => mapChannelPost(d.id, d.data()));
-            posts.sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned));
-            setChannelPosts(posts);
-          }
+          const posts = snap.docs.map((d) => mapChannelPost(d.id, d.data()));
+          posts.sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned));
+          setChannelPosts(posts);
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'channel_posts')
       )
@@ -505,7 +544,25 @@ export default function App() {
     return () => {
       for (const u of unsubs) u();
     };
-  }, [hasBootstrapped]);
+  }, []);
+
+  // Cache live Admin Panel storefront locally for instant zero-flash next launch
+  useEffect(() => {
+    if (!storeReady || typeof window === 'undefined') return;
+    try {
+      const payload: CachedStoreSnapshot = {
+        settings,
+        categories,
+        products,
+        announcements,
+        banners,
+        channelPosts,
+      };
+      window.localStorage.setItem(STORE_SNAPSHOT_CACHE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [storeReady, settings, categories, products, announcements, banners, channelPosts]);
 
   // Authenticated User Live Listeners (Wallet, Purchases, Deposits, Notifications, Hidden Chat)
   const uid = user?.id;
@@ -1004,7 +1061,7 @@ export default function App() {
   const activeHero = heroBanners[heroIndex % Math.max(1, heroBanners.length)] || null;
   const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, effectiveSettings) : null;
   const ownerContactReady = isValidOwnerContactNumber(settings.owner_contact_number);
-  const showSplash = !splashForceClose && !(minSplashElapsed && authReady);
+  const showSplash = !splashForceClose && !(minSplashElapsed && authReady && storeReady);
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white dark:bg-[#060B16] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
