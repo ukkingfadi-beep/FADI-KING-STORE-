@@ -255,6 +255,10 @@
         "ownerContactNumber": { "type": "string", "maxLength": 30 },
         "ownerContactLabel": { "type": "string", "maxLength": 60 },
         "liveScreenVideoUrl": { "type": "string", "maxLength": 2000 },
+        "linkPreviewImageUrl": { "type": "string", "maxLength": 2000 },
+        "storeLogoUrl": { "type": "string", "maxLength": 2000 },
+        "linkPreviewTitle": { "type": "string", "maxLength": 120 },
+        "linkPreviewDescription": { "type": "string", "maxLength": 300 },
         "depositInstructions": { "type": "string", "maxLength": 600 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

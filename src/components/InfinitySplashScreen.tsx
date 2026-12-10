@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 
 interface InfinitySplashScreenProps {
   brandName?: string;
+  logoUrl?: string;
 }
 
 interface PathPoint {
@@ -29,6 +30,7 @@ const INFINITY_PATH_D =
 
 export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
   brandName = 'FADI KING STORE',
+  logoUrl,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -267,6 +269,13 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
 
         {/* Compact multi-color radiant FADI KING STORE title directly beneath */}
         <div className="mt-2.5 flex flex-col items-center gap-1.5">
+          {logoUrl && (
+            <img
+              src={logoUrl}
+              alt={brandName}
+              className="w-10 h-10 rounded-xl object-cover border border-cyan-300/50 shadow-[0_0_16px_rgba(56,189,248,0.35)] mb-0.5"
+            />
+          )}
           <div className="h-px w-12 bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
           <span className="font-display font-extrabold text-[11px] sm:text-xs tracking-[0.28em] uppercase bg-clip-text text-transparent animate-brand-color-sweep drop-shadow-[0_0_12px_rgba(56,189,248,0.45)] text-center">
             {brandName}

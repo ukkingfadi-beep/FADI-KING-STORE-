@@ -24,6 +24,12 @@ import {
   verifyFirebaseIdToken,
 } from './server/fcm.ts';
 import { streamGoogleDriveVideo, warmDriveVideoCache } from './server/driveVideo.ts';
+import {
+  canManualRefreshNow,
+  fetchLiveOgMeta,
+  injectDynamicOgIntoHtml,
+  invalidateOgMetaCache,
+} from './server/ogMeta.ts';
 
 seedInitialData();
 
@@ -2075,6 +2081,57 @@ app.get('/api/analytics/summary', async (req, res) => {
 });
 
 // ============================================================================
+// Dynamic Social Link Preview & Store Logo Meta Endpoints (/api/meta, /api/og/refresh)
+// ============================================================================
+app.get('/api/meta', async (_req, res) => {
+  const meta = await fetchLiveOgMeta();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(meta);
+});
+
+app.post('/api/og/refresh', async (_req, res) => {
+  invalidateOgMetaCache();
+  const meta = await fetchLiveOgMeta(canManualRefreshNow());
+  res.json({ ok: true, meta });
+});
+
+function isDynamicHtmlRequest(req: Request): boolean {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const reqPath = req.path || '/';
+  if (
+    reqPath.startsWith('/api/') ||
+    reqPath.startsWith('/uploads/') ||
+    reqPath.startsWith('/assets/') ||
+    reqPath.startsWith('/src/') ||
+    reqPath.startsWith('/@') ||
+    reqPath.startsWith('/node_modules/')
+  ) {
+    return false;
+  }
+  if (reqPath !== '/' && reqPath !== '/index.html' && path.posix.basename(reqPath).includes('.')) {
+    return false;
+  }
+  const accept = String(req.headers.accept || '').toLowerCase();
+  const ua = String(req.headers['user-agent'] || '').toLowerCase();
+  const isSocialCrawler =
+    /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|discordbot|slackbot|linkedinbot|googlebot|bingbot/i.test(
+      ua
+    );
+  return isSocialCrawler || accept.includes('text/html') || accept === '*/*' || accept === '';
+}
+
+function getRequestOriginUrl(req: Request): string | undefined {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').trim();
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+    .split(',')[0]
+    .trim();
+  if (!host || host.startsWith('localhost') || host.startsWith('127.0.0.1') || host.startsWith('0.0.0.0')) {
+    return undefined;
+  }
+  return `${proto === 'http' ? 'http' : 'https'}://${host}`;
+}
+
+// ============================================================================
 // Vite Dev Middleware / Static Prod Serving
 // ============================================================================
 const PORT = Number(process.env.PORT) || 3000;
@@ -2103,12 +2160,73 @@ async function startServer(): Promise<void> {
       },
       appType: 'spa',
     });
+
+    app.use(async (req, res, next) => {
+      if (!isDynamicHtmlRequest(req)) {
+        next();
+        return;
+      }
+      try {
+        const indexPath = path.resolve(process.cwd(), 'index.html');
+        const rawHtml = fs.readFileSync(indexPath, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        const meta = await fetchLiveOgMeta();
+        const injected = injectDynamicOgIntoHtml(transformed, meta, getRequestOriginUrl(req));
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+          })
+          .end(req.method === 'HEAD' ? undefined : injected);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    const distIndexPath = path.join(distDir, 'index.html');
+
+    app.use(async (req, res, next) => {
+      if (!isDynamicHtmlRequest(req) || !fs.existsSync(distIndexPath)) {
+        next();
+        return;
+      }
+      try {
+        const rawHtml = fs.readFileSync(distIndexPath, 'utf8');
+        const meta = await fetchLiveOgMeta();
+        const injected = injectDynamicOgIntoHtml(rawHtml, meta, getRequestOriginUrl(req));
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+          })
+          .end(req.method === 'HEAD' ? undefined : injected);
+      } catch (err) {
+        next(err);
+      }
+    });
+
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', async (req, res) => {
+      if (!fs.existsSync(distIndexPath)) {
+        res.status(404).end();
+        return;
+      }
+      const rawHtml = fs.readFileSync(distIndexPath, 'utf8');
+      const meta = await fetchLiveOgMeta();
+      const injected = injectDynamicOgIntoHtml(rawHtml, meta, getRequestOriginUrl(req));
+      res
+        .status(200)
+        .set({
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+        })
+        .end(injected);
     });
   }
 

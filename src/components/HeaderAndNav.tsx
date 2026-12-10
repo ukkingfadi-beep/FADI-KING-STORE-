@@ -160,6 +160,11 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
     !settings.site_tagline || settings.site_tagline === 'VIP TOOLKIT. UNLOCKED.'
       ? 'THE ULTIMATE VIP DIGITAL STORE'
       : settings.site_tagline;
+  const storeLogoUrl = (
+    settings.store_logo_url ||
+    settings.link_preview_image_url ||
+    ''
+  ).trim();
 
   return (
     <>
@@ -209,24 +214,33 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
-              className="flex flex-col items-start text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
             >
-              <span className="font-display font-extrabold text-[12.5px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
-                <span className="text-slate-900 dark:bg-gradient-to-r dark:from-[#FCE5A2] dark:to-[#E2B250] dark:bg-clip-text dark:text-transparent">
-                  {brandLeading}
+              {storeLogoUrl && (
+                <img
+                  src={storeLogoUrl}
+                  alt={brandName}
+                  className="w-5.5 h-5.5 sm:w-8 sm:h-8 rounded-lg object-cover border border-amber-300/65 shadow-[0_0_10px_rgba(245,196,94,0.28)] shrink-0"
+                />
+              )}
+              <div className="flex flex-col items-start">
+                <span className="font-display font-extrabold text-[11.5px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
+                  <span className="text-slate-900 dark:bg-gradient-to-r dark:from-[#FCE5A2] dark:to-[#E2B250] dark:bg-clip-text dark:text-transparent">
+                    {brandLeading}
+                  </span>
+                  {brandLastWord && (
+                    <>
+                      {' '}
+                      <span className="bg-gradient-to-r from-purple-600 to-fuchsia-500 dark:from-[#D8B4FE] dark:to-[#A855F7] bg-clip-text text-transparent">
+                        {brandLastWord}
+                      </span>
+                    </>
+                  )}
                 </span>
-                {brandLastWord && (
-                  <>
-                    {' '}
-                    <span className="bg-gradient-to-r from-purple-600 to-fuchsia-500 dark:from-[#D8B4FE] dark:to-[#A855F7] bg-clip-text text-transparent">
-                      {brandLastWord}
-                    </span>
-                  </>
-                )}
-              </span>
-              <span className="text-[6.5px] sm:text-[10px] font-semibold tracking-[0.02em] sm:tracking-[0.08em] text-slate-500 dark:text-slate-300/80 uppercase whitespace-nowrap">
-                {brandTagline}
-              </span>
+                <span className="text-[6px] sm:text-[10px] font-semibold tracking-[0.01em] sm:tracking-[0.08em] text-slate-500 dark:text-slate-300/80 uppercase whitespace-nowrap">
+                  {brandTagline}
+                </span>
+              </div>
             </button>
           </div>
 
@@ -372,6 +386,12 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   alt={user.username}
                   className="w-full h-full object-cover"
                 />
+              ) : storeLogoUrl ? (
+                <img
+                  src={storeLogoUrl}
+                  alt={brandName}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 <>
                   <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 leading-none" />
@@ -484,9 +504,16 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     onSetDrawerOpen(false);
                     onOpenHiddenAdmin();
                   }}
-                  className="flex items-center gap-2.5 text-left active:scale-95 transition-transform"
+                  className="flex items-center gap-2.5 text-left active:scale-95 transition-transform min-w-0"
                 >
-                  <span className="font-display font-extrabold text-sm text-slate-900 dark:text-amber-200">
+                  {storeLogoUrl && (
+                    <img
+                      src={storeLogoUrl}
+                      alt={brandName}
+                      className="w-8 h-8 rounded-xl object-cover border border-amber-300/60 shrink-0"
+                    />
+                  )}
+                  <span className="font-display font-extrabold text-sm text-slate-900 dark:text-amber-200 truncate">
                     {brandName}
                   </span>
                 </button>

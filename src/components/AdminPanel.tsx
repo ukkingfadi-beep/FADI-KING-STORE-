@@ -46,6 +46,10 @@ import {
   RefreshCw,
   Scale,
   ExternalLink,
+  Share2,
+  Copy,
+  Check,
+  Eye,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
@@ -115,7 +119,7 @@ import {
   isOwnerEmail,
   rejectDepositRequest,
 } from '../lib/firestoreStore';
-import { auth } from '../lib/firebase';
+import { auth, uploadBrandPreviewToFirebaseStorage } from '../lib/firebase';
 import {
   fetchPushServerStatus,
   getNotificationPermissionState,
@@ -150,6 +154,7 @@ export type AdminSection =
   | 'users'
   | 'channel'
   | 'banners'
+  | 'link_preview'
   | 'settings';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -256,6 +261,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [appealNotes, setAppealNotes] = useState<Record<string, string>>({});
   const [reviewingAppealId, setReviewingAppealId] = useState<string | null>(null);
 
+  // Link Preview & Store Logo Settings state
+  const [pendingBrandFile, setPendingBrandFile] = useState<File | null>(null);
+  const [pendingBrandObjectUrl, setPendingBrandObjectUrl] = useState<string>('');
+  const [brandSyncToLogo, setBrandSyncToLogo] = useState(true);
+  const [brandSaving, setBrandSaving] = useState(false);
+  const [brandSaveProgress, setBrandSaveProgress] = useState('');
+  const [brandSaveError, setBrandSaveError] = useState('');
+  const [brandCopied, setBrandCopied] = useState(false);
+
   const [feedback, setFeedback] = useState('');
   const [seeding, setSeeding] = useState(false);
   const [notifyUsersOnPublish, setNotifyUsersOnPublish] = useState(true);
@@ -275,6 +289,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   useEffect(() => {
     setDraftSettings(liveSettings);
   }, [liveSettings]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingBrandObjectUrl) {
+        URL.revokeObjectURL(pendingBrandObjectUrl);
+      }
+    };
+  }, [pendingBrandObjectUrl]);
 
   useEffect(() => {
     if (requestedSection) {
@@ -649,6 +671,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     { id: 'users', label: 'Users & Site Ban', icon: Users },
     { id: 'channel', label: 'Channel & Alerts', icon: Radio },
     { id: 'banners', label: 'Showcase & Icons', icon: ImageIcon },
+    { id: 'link_preview', label: 'Link Preview & Store Logo Settings', icon: Share2 },
     { id: 'settings', label: 'Theme, Audio & Currency', icon: Settings },
   ];
 
@@ -3243,6 +3266,468 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         </div>
       )}
+
+      {/* LINK PREVIEW & STORE LOGO SETTINGS */}
+      {section === 'link_preview' && (() => {
+        const currentSavedUrl = (
+          draftSettings.link_preview_image_url ||
+          draftSettings.store_logo_url ||
+          ''
+        ).trim();
+        const activePreviewImage =
+          pendingBrandObjectUrl ||
+          currentSavedUrl ||
+          'https://fadi-king-store11.vercel.app/pwa-512x512.png';
+        const activeLogoPreview =
+          pendingBrandObjectUrl ||
+          (draftSettings.store_logo_url || draftSettings.link_preview_image_url || '').trim();
+        const previewTitle =
+          (draftSettings.link_preview_title || '').trim() ||
+          'Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit';
+        const previewDescription =
+          (draftSettings.link_preview_description || '').trim() ||
+          'Fadi King MD Digital Store (Fadi King Store, Fahad King Store & Mr Fadi King Store) — Official FADI KING MD VIP digital toolkit, pro apps, security utilities, and instant wallet delivery.';
+
+        const handlePickBrandPhoto = (file?: File) => {
+          setBrandSaveError('');
+          setFeedback('');
+          if (!file) return;
+          const rawType = (file.type || '').toLowerCase();
+          if (
+            !rawType.startsWith('image/') &&
+            !/\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i.test(file.name || '')
+          ) {
+            setBrandSaveError('Please select a valid image file from your gallery (PNG, JPG, WebP, or GIF).');
+            return;
+          }
+          if (pendingBrandObjectUrl) {
+            URL.revokeObjectURL(pendingBrandObjectUrl);
+          }
+          const localUrl = URL.createObjectURL(file);
+          setPendingBrandFile(file);
+          setPendingBrandObjectUrl(localUrl);
+        };
+
+        const handleSaveBrandPreview = async () => {
+          setBrandSaveError('');
+          setFeedback('');
+          setBrandSaving(true);
+          try {
+            let finalPreviewUrl = (draftSettings.link_preview_image_url || '').trim();
+            let finalLogoUrl = (draftSettings.store_logo_url || '').trim();
+
+            if (pendingBrandFile) {
+              const uploaded = await uploadBrandPreviewToFirebaseStorage(
+                pendingBrandFile,
+                (status) => setBrandSaveProgress(status)
+              );
+              finalPreviewUrl = uploaded.url;
+              if (brandSyncToLogo || !finalLogoUrl) {
+                finalLogoUrl = uploaded.url;
+              }
+            } else {
+              if (finalPreviewUrl && !/^https?:\/\//i.test(finalPreviewUrl)) {
+                throw new Error(
+                  'Link Preview URL must start with https:// or http:// (or pick an image from gallery to upload to Firebase Storage).'
+                );
+              }
+              if (brandSyncToLogo && finalPreviewUrl) {
+                finalLogoUrl = finalPreviewUrl;
+              }
+            }
+
+            setBrandSaveProgress('Saving public URL to Firestore & refreshing meta tags...');
+            const updatedSettings: SiteSettings = {
+              ...draftSettings,
+              link_preview_image_url: finalPreviewUrl,
+              store_logo_url: finalLogoUrl,
+              link_preview_title: previewTitle,
+              link_preview_description: previewDescription,
+            };
+
+            await adminSaveStoreSettings(updatedSettings);
+            setDraftSettings(updatedSettings);
+
+            // Invalidate Express/SSR crawler cache so WhatsApp & social bots get the latest Firestore URL immediately
+            const token = await auth.currentUser?.getIdToken().catch(() => '');
+            await fetch('/api/og/refresh', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+            }).catch(() => {});
+
+            if (pendingBrandObjectUrl) {
+              URL.revokeObjectURL(pendingBrandObjectUrl);
+            }
+            setPendingBrandFile(null);
+            setPendingBrandObjectUrl('');
+            setBrandSaveProgress('');
+            setFeedback(
+              finalPreviewUrl
+                ? 'Uploaded to Firebase Storage, saved in Firestore, and updated og:image & Store Logo live!'
+                : 'Link Preview & Store Logo settings saved to Firestore.'
+            );
+          } catch (err) {
+            setBrandSaveError(
+              err instanceof Error ? err.message : 'Failed to save Link Preview & Store Logo.'
+            );
+          } finally {
+            setBrandSaving(false);
+            setBrandSaveProgress('');
+          }
+        };
+
+        const handleResetDefaultPreview = async () => {
+          setBrandSaveError('');
+          setFeedback('');
+          setBrandSaving(true);
+          try {
+            if (pendingBrandObjectUrl) {
+              URL.revokeObjectURL(pendingBrandObjectUrl);
+            }
+            setPendingBrandFile(null);
+            setPendingBrandObjectUrl('');
+            const updatedSettings: SiteSettings = {
+              ...draftSettings,
+              link_preview_image_url: '',
+              store_logo_url: '',
+            };
+            await adminSaveStoreSettings(updatedSettings);
+            setDraftSettings(updatedSettings);
+            const token = await auth.currentUser?.getIdToken().catch(() => '');
+            await fetch('/api/og/refresh', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+            }).catch(() => {});
+            setFeedback('Restored default store icon and link preview.');
+          } catch (err) {
+            setBrandSaveError(
+              err instanceof Error ? err.message : 'Failed to reset link preview settings.'
+            );
+          } finally {
+            setBrandSaving(false);
+          }
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column: Photo Picker, Pre-Upload Preview & Firebase Storage Action */}
+            <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Share2 className="w-4 h-4 text-blue-600 dark:text-amber-300" />
+                  <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+                    Link Preview &amp; Store Logo Settings
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  Select any photo from your mobile or computer gallery, inspect the live preview below, then click{' '}
+                  <strong className="text-slate-700 dark:text-slate-200">Save &amp; Update Preview</strong> to upload to Firebase Storage and automatically update WhatsApp/social meta tags (<code className="font-mono">og:image</code>, <code className="font-mono">twitter:image</code>) and your main store logo.
+                </p>
+              </div>
+
+              {brandSaveError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                  {brandSaveError}
+                </div>
+              )}
+
+              {/* Gallery Upload Picker */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-dashed border-slate-300 dark:border-amber-300/35 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-blue-600 dark:text-amber-300" />
+                    Gallery Photo Upload (PNG / JPG / WebP)
+                  </span>
+                  {pendingBrandFile && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[10px] font-bold">
+                      Ready to Upload ({Math.max(1, Math.round(pendingBrandFile.size / 1024))} KB)
+                    </span>
+                  )}
+                </div>
+
+                {/* Live Pre-Upload Thumbnail Preview */}
+                <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-700 h-44 flex items-center justify-center">
+                  <img
+                    src={activePreviewImage}
+                    alt="Link preview thumbnail"
+                    className="w-full h-full object-contain"
+                  />
+                  <div className="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-xs text-[10px] font-bold text-white flex items-center gap-1.5">
+                    <Eye className="w-3 h-3 text-amber-300" />
+                    {pendingBrandFile
+                      ? `Live Preview (Before Upload): ${pendingBrandFile.name}`
+                      : currentSavedUrl
+                      ? 'Active Saved Preview'
+                      : 'Default Store Icon'}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <label className="flex-1 min-w-[180px] h-10 px-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-amber-300 text-xs font-bold text-slate-800 dark:text-white flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                    <Upload className="w-4 h-4 text-blue-600 dark:text-amber-300" />
+                    <span>
+                      {pendingBrandFile
+                        ? 'Change Selected Photo'
+                        : 'Choose Photo from Gallery'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={brandSaving}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        handlePickBrandPhoto(file);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {pendingBrandFile && (
+                    <button
+                      type="button"
+                      disabled={brandSaving}
+                      onClick={() => {
+                        if (pendingBrandObjectUrl) URL.revokeObjectURL(pendingBrandObjectUrl);
+                        setPendingBrandFile(null);
+                        setPendingBrandObjectUrl('');
+                      }}
+                      className="h-10 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
+                    >
+                      Cancel Selection
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Sync Toggle + Editable OG Fields */}
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={brandSyncToLogo}
+                  onChange={(e) => setBrandSyncToLogo(e.target.checked)}
+                  className="w-4 h-4 rounded text-blue-600"
+                />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Automatically update Website Main Logo &amp; Header Emblem with this photo
+                </span>
+              </label>
+
+              <div className="space-y-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Public Link Preview Image URL (Firebase Storage / HTTPS)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      placeholder="Auto-filled after Firebase Storage upload, or paste https://..."
+                      value={draftSettings.link_preview_image_url || ''}
+                      onChange={(e) =>
+                        setDraftSettings((prev) => ({
+                          ...prev,
+                          link_preview_image_url: e.target.value,
+                        }))
+                      }
+                      className={inputCls}
+                    />
+                    {draftSettings.link_preview_image_url && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(draftSettings.link_preview_image_url || '');
+                          setBrandCopied(true);
+                          window.setTimeout(() => setBrandCopied(false), 1800);
+                        }}
+                        title="Copy public image URL"
+                        className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 shrink-0"
+                      >
+                        {brandCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        {brandCopied ? 'Copied' : 'Copy'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {!brandSyncToLogo && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Separate Main Store Logo URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="https://..."
+                      value={draftSettings.store_logo_url || ''}
+                      onChange={(e) =>
+                        setDraftSettings((prev) => ({
+                          ...prev,
+                          store_logo_url: e.target.value,
+                        }))
+                      }
+                      className={inputCls}
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Share Card Title (og:title &amp; twitter:title)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={draftSettings.link_preview_title || ''}
+                    onChange={(e) =>
+                      setDraftSettings((prev) => ({
+                        ...prev,
+                        link_preview_title: e.target.value,
+                      }))
+                    }
+                    placeholder="Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit"
+                    className={inputCls}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Share Card Description (og:description)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={300}
+                    value={draftSettings.link_preview_description || ''}
+                    onChange={(e) =>
+                      setDraftSettings((prev) => ({
+                        ...prev,
+                        link_preview_description: e.target.value,
+                      }))
+                    }
+                    placeholder="Official FADI KING MD VIP digital toolkit, pro apps, security utilities, and instant wallet delivery."
+                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={brandSaving}
+                  onClick={() => void handleSaveBrandPreview()}
+                  className="flex-1 min-w-[200px] h-11 px-4 rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 disabled:opacity-60 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-2 shadow-md shadow-amber-400/20 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {brandSaving
+                    ? brandSaveProgress || 'Uploading & Updating...'
+                    : 'Save & Update Preview'}
+                </button>
+
+                {(currentSavedUrl || pendingBrandFile) && (
+                  <button
+                    type="button"
+                    disabled={brandSaving}
+                    onClick={() => void handleResetDefaultPreview()}
+                    className="h-11 px-3.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 text-xs font-semibold"
+                  >
+                    Reset Default
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Right Column: Live WhatsApp / Social Card & Store Header Logo Previews */}
+            <div className="space-y-4">
+              {/* WhatsApp / Telegram Share Preview Mockup */}
+              <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-emerald-500" />
+                    Live WhatsApp / Social Link Preview
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    og:image Live Card
+                  </span>
+                </div>
+
+                <div className="rounded-2xl bg-[#E7FFDB] dark:bg-[#0B2922] p-3 border border-emerald-200 dark:border-emerald-900/60 space-y-2 max-w-md">
+                  <div className="rounded-xl overflow-hidden bg-white dark:bg-[#101C2B] border border-black/10 dark:border-white/10 shadow-xs">
+                    <div className="h-44 w-full bg-[#090816] flex items-center justify-center overflow-hidden">
+                      <img
+                        src={activePreviewImage}
+                        alt="WhatsApp social preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="p-3 space-y-1">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                        {previewTitle}
+                      </div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
+                        {previewDescription}
+                      </div>
+                      <div className="text-[10px] font-mono text-slate-400 pt-0.5 truncate">
+                        fadi-king-store11.vercel.app
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-xs font-mono text-blue-600 dark:text-sky-300 underline truncate">
+                    https://fadi-king-store11.vercel.app/
+                  </div>
+                </div>
+              </div>
+
+              {/* Website Header & Store Logo Live Preview */}
+              <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Crown className="w-3.5 h-3.5 text-amber-400" />
+                    Website Header &amp; Store Logo Preview
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    Synced with Top Bar, Drawer &amp; Browser Tab Icon
+                  </span>
+                </div>
+
+                <div className="rounded-2xl bg-[#090816] border border-amber-300/30 p-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {activeLogoPreview ? (
+                      <img
+                        src={activeLogoPreview}
+                        alt="Store logo preview"
+                        className="w-9 h-9 rounded-xl object-cover border border-amber-300/60 shadow-xs shrink-0"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-purple-600 text-slate-950 flex items-center justify-center shrink-0">
+                        <Crown className="w-4 h-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-display font-extrabold text-sm text-amber-200 truncate">
+                        {draftSettings.site_name || 'FADI KING STORE'}
+                      </div>
+                      <div className="text-[9px] font-semibold tracking-wider text-slate-400 uppercase truncate">
+                        {draftSettings.site_tagline || 'THE ULTIMATE VIP DIGITAL STORE'}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-[#17162B] border border-white/15 text-[10px] font-mono font-bold text-white shrink-0">
+                    PKR Rs
+                  </span>
+                </div>
+
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  <strong>Dynamic Crawler Ready:</strong> Every link share request to your server reads the live <code className="font-mono">/settings/store</code> document from Firestore and injects the updated <code className="font-mono">og:image</code>, <code className="font-mono">twitter:image</code>, and favicon tags into the page HTML before WhatsApp, Telegram, or Facebook bots parse it.
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* THEME, HERO TIMER, WALLPAPER, AUDIO & CURRENCY SETTINGS */}
       {section === 'settings' && (

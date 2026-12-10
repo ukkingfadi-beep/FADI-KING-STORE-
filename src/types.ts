@@ -165,6 +165,10 @@ export interface SiteSettings {
   owner_contact_number?: string;
   owner_contact_label?: string;
   live_screen_video_url?: string;
+  link_preview_image_url?: string;
+  store_logo_url?: string;
+  link_preview_title?: string;
+  link_preview_description?: string;
   deposit_instructions: string;
 }
 

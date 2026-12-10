@@ -28,12 +28,14 @@ import { formatTimeAgo } from '../lib/api';
 interface BannedAccountScreenProps {
   user: UserProfile;
   brandName: string;
+  logoUrl?: string;
   onLogout: () => void;
 }
 
 export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
   user,
   brandName,
+  logoUrl,
   onLogout,
 }) => {
   const [reason, setReason] = useState('');
@@ -104,9 +106,17 @@ export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-400 flex items-center justify-center shrink-0">
-              <Ban className="w-6 h-6" />
-            </div>
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={brandName}
+                className="w-12 h-12 rounded-2xl object-cover border border-rose-500/45 shrink-0"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-400 flex items-center justify-center shrink-0">
+                <Ban className="w-6 h-6" />
+              </div>
+            )}
             <div>
               <span className="text-[10px] font-bold uppercase tracking-widest text-rose-400">
                 {brandName} · Access Restricted

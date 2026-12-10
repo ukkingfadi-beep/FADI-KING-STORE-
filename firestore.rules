@@ -389,7 +389,8 @@ service cloud.firestore {
         'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
         'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
         'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
-        'liveScreenVideoUrl', 'depositInstructions', 'updatedAt'
+        'liveScreenVideoUrl', 'linkPreviewImageUrl', 'storeLogoUrl',
+        'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions', 'updatedAt'
       ])
       && isStringBetween(data.siteName, 1, 40)
       && isOptionalStringMax(data.siteTagline, 60)
@@ -409,6 +410,10 @@ service cloud.firestore {
       && (!data.keys().hasAny(['ownerContactNumber']) || isOptionalStringMax(data.ownerContactNumber, 30))
       && (!data.keys().hasAny(['ownerContactLabel']) || isOptionalStringMax(data.ownerContactLabel, 60))
       && (!data.keys().hasAny(['liveScreenVideoUrl']) || isOptionalStringMax(data.liveScreenVideoUrl, 2000))
+      && (!data.keys().hasAny(['linkPreviewImageUrl']) || isOptionalStringMax(data.linkPreviewImageUrl, 2000))
+      && (!data.keys().hasAny(['storeLogoUrl']) || isOptionalStringMax(data.storeLogoUrl, 2000))
+      && (!data.keys().hasAny(['linkPreviewTitle']) || isOptionalStringMax(data.linkPreviewTitle, 120))
+      && (!data.keys().hasAny(['linkPreviewDescription']) || isOptionalStringMax(data.linkPreviewDescription, 300))
       && isOptionalStringMax(data.depositInstructions, 600)
       && data.updatedAt == request.time;
     }
@@ -774,7 +779,8 @@ service cloud.firestore {
           'usdToPkrRate', 'wallpaperUrl', 'audioUrl', 'audioTitle',
           'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
           'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
-          'liveScreenVideoUrl', 'depositInstructions', 'updatedAt'
+          'liveScreenVideoUrl', 'linkPreviewImageUrl', 'storeLogoUrl',
+          'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions', 'updatedAt'
         ]);
       allow delete: if false;
     }

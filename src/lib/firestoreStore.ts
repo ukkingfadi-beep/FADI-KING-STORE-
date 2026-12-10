@@ -78,6 +78,11 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   owner_contact_number: '',
   owner_contact_label: 'Owner Direct Support',
   live_screen_video_url: 'https://drive.google.com/file/d/1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8/view?usp=drivesdk',
+  link_preview_image_url: '',
+  store_logo_url: '',
+  link_preview_title: 'Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit',
+  link_preview_description:
+    'Fadi King MD Digital Store (Fadi King Store, Fahad King Store & Mr Fadi King Store) — Official FADI KING MD VIP digital toolkit, pro apps, security utilities, and instant wallet delivery.',
   deposit_instructions:
     'Send via EasyPaisa (0300-0000000), JazzCash (0301-0000000), or USDT TRC20, then submit your TID below for manual verification.',
 };
@@ -482,6 +487,14 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
       data.liveScreenVideoUrl ??
         DEFAULT_SITE_SETTINGS.live_screen_video_url ??
         ''
+    ),
+    link_preview_image_url: String(data.linkPreviewImageUrl || ''),
+    store_logo_url: String(data.storeLogoUrl || ''),
+    link_preview_title: String(
+      data.linkPreviewTitle || DEFAULT_SITE_SETTINGS.link_preview_title || ''
+    ),
+    link_preview_description: String(
+      data.linkPreviewDescription || DEFAULT_SITE_SETTINGS.link_preview_description || ''
     ),
     deposit_instructions: String(data.depositInstructions || DEFAULT_SITE_SETTINGS.deposit_instructions),
   };
@@ -1560,6 +1573,10 @@ export async function adminSaveStoreSettings(settings: SiteSettings): Promise<vo
       ownerContactNumber: clip(settings.owner_contact_number || '', 30),
       ownerContactLabel: clip(settings.owner_contact_label || 'Owner Direct Support', 60),
       liveScreenVideoUrl: clip(settings.live_screen_video_url || '', 2000),
+      linkPreviewImageUrl: clip(settings.link_preview_image_url || '', 2000),
+      storeLogoUrl: clip(settings.store_logo_url || '', 2000),
+      linkPreviewTitle: clip(settings.link_preview_title || '', 120),
+      linkPreviewDescription: clip(settings.link_preview_description || '', 300),
       depositInstructions: clip(settings.deposit_instructions, 600),
       updatedAt: serverTimestamp(),
     });

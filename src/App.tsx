@@ -443,6 +443,92 @@ export default function App() {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
 
+  // Dynamically sync <head> meta tags (og:image, twitter:image, title, favicon, JSON-LD) with Firestore settings
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const defaultOgImage = 'https://fadi-king-store11.vercel.app/pwa-512x512.png';
+    const rawPreview = (
+      settings.link_preview_image_url ||
+      settings.store_logo_url ||
+      ''
+    ).trim();
+    const safeOgImage = /^https?:\/\//i.test(rawPreview) ? rawPreview : defaultOgImage;
+
+    const rawLogo = (
+      settings.store_logo_url ||
+      settings.link_preview_image_url ||
+      ''
+    ).trim();
+    const safeIconUrl = /^https?:\/\//i.test(rawLogo) ? rawLogo : '';
+
+    const nextTitle =
+      (settings.link_preview_title || '').trim() ||
+      'Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit';
+    const nextDescription =
+      (settings.link_preview_description || '').trim() ||
+      'Fadi King MD Digital Store (Fadi King Store, Fahad King Store & Mr Fadi King Store) — Official FADI KING MD VIP digital toolkit, pro apps, security utilities, and instant wallet delivery.';
+
+    document.title = nextTitle;
+
+    const upsertMeta = (attrName: 'name' | 'property', attrVal: string, content: string) => {
+      let el = document.head.querySelector(`meta[${attrName}="${attrVal}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attrName, attrVal);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    upsertMeta('name', 'description', nextDescription);
+    upsertMeta('property', 'og:title', nextTitle);
+    upsertMeta('property', 'og:description', nextDescription);
+    upsertMeta('property', 'og:image', safeOgImage);
+    upsertMeta('property', 'og:image:secure_url', safeOgImage);
+    upsertMeta('name', 'twitter:title', nextTitle);
+    upsertMeta('name', 'twitter:description', nextDescription);
+    upsertMeta('name', 'twitter:image', safeOgImage);
+
+    const faviconEl = document.head.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
+    if (faviconEl) {
+      if (safeIconUrl) {
+        faviconEl.removeAttribute('type');
+        faviconEl.href = safeIconUrl;
+      } else {
+        faviconEl.type = 'image/svg+xml';
+        faviconEl.href = '/icon.svg';
+      }
+    }
+    const appleEl = document.head.querySelector('link[rel="apple-touch-icon"]') as HTMLLinkElement | null;
+    if (appleEl) {
+      appleEl.href = safeIconUrl || '/apple-touch-icon.png';
+    }
+
+    const ldScript = document.head.querySelector('script[type="application/ld+json"]');
+    if (ldScript && ldScript.textContent) {
+      try {
+        const parsed = JSON.parse(ldScript.textContent) as { '@graph'?: Record<string, unknown>[] };
+        if (Array.isArray(parsed['@graph'])) {
+          for (const node of parsed['@graph']) {
+            if (node && typeof node === 'object') {
+              if ('logo' in node) node.logo = safeOgImage;
+              if ('image' in node) node.image = safeOgImage;
+            }
+          }
+          ldScript.textContent = JSON.stringify(parsed);
+        }
+      } catch {
+        // Ignore malformed JSON-LD
+      }
+    }
+  }, [
+    settings.link_preview_image_url,
+    settings.store_logo_url,
+    settings.link_preview_title,
+    settings.link_preview_description,
+    settings.site_name,
+  ]);
+
   const handleToggleDarkMode = () => {
     setDarkMode((prev) => {
       const next = !prev;
@@ -1236,12 +1322,19 @@ export default function App() {
   );
   const showSplash = !splashForceClose && !(minSplashElapsed && authReady && storeReady);
 
+  const activeBrandLogoUrl = (
+    settings.store_logo_url ||
+    settings.link_preview_image_url ||
+    ''
+  ).trim();
+
   if (isGloballyBanned && user) {
     return (
       <MotionConfig reducedMotion="user">
         <BannedAccountScreen
           user={user}
           brandName={settings.site_name || 'FADI KING STORE'}
+          logoUrl={activeBrandLogoUrl || undefined}
           onLogout={handleLogout}
         />
       </MotionConfig>
@@ -1253,7 +1346,11 @@ export default function App() {
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 dark:bg-[#080713] dark:bg-[radial-gradient(ellipse_at_top,_rgba(168,85,247,0.14),_transparent_54%)] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
       <AnimatePresence>
         {showSplash && (
-          <InfinitySplashScreen key="infinity-splash" brandName="FADI KING STORE" />
+          <InfinitySplashScreen
+            key="infinity-splash"
+            brandName={settings.site_name || 'FADI KING STORE'}
+            logoUrl={activeBrandLogoUrl || undefined}
+          />
         )}
       </AnimatePresence>
 
@@ -1703,8 +1800,17 @@ export default function App() {
                           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                           className="relative z-10 p-4 sm:p-8 max-w-[63%] sm:max-w-lg space-y-2"
                         >
-                          <div className="text-[10px] sm:text-xs font-extrabold tracking-[0.08em] uppercase text-[#F5CF76] line-clamp-1">
-                            {activeHero.kicker || 'EXCLUSIVE VIP TOOLKIT:'}
+                          <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold tracking-[0.08em] uppercase text-[#F5CF76]">
+                            {activeBrandLogoUrl && (
+                              <img
+                                src={activeBrandLogoUrl}
+                                alt={settings.site_name || 'Store logo'}
+                                className="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-amber-300/60 shrink-0"
+                              />
+                            )}
+                            <span className="line-clamp-1">
+                              {activeHero.kicker || 'EXCLUSIVE VIP TOOLKIT:'}
+                            </span>
                           </div>
 
                           <h1 className="font-display font-extrabold text-lg sm:text-3xl leading-[1.08] tracking-tight text-white uppercase drop-shadow-sm text-wrap:balance">

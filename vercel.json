@@ -17,10 +17,15 @@
       ]
     }
   ],
+  "functions": {
+    "api/og.ts": {
+      "includeFiles": "dist/index.html"
+    }
+  },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|src/assets/|firebase-messaging-sw\\.js|robots\\.txt|sitemap\\.xml).*)",
-      "destination": "/index.html"
+      "source": "/((?!api/|assets/|src/assets/|pwa-|apple-touch-icon|icon\\.svg|manifest\\.webmanifest|sw\\.js|workbox-|firebase-messaging-sw\\.js|robots\\.txt|sitemap\\.xml).*)",
+      "destination": "/api/og"
     }
   ]
 }
