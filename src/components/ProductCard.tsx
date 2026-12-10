@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Lock, Star, ShoppingCart, Shield, PlayCircle } from 'lucide-react';
+import { Lock, Star, Shield, PlayCircle, Check, Crown } from 'lucide-react';
 import type { Product, SiteSettings } from '../types';
 import { formatPriceDisplay } from '../lib/api';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
@@ -10,6 +10,7 @@ interface ProductCardProps {
   settings: SiteSettings;
   isOwned: boolean;
   onSelect: (product: Product) => void;
+  index?: number;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -17,44 +18,52 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   settings,
   isOwned,
   onSelect,
+  index = 0,
 }) => {
   const [imgError, setImgError] = useState(false);
 
-  const badgeColors: Record<string, string> = {
-    TRENDING: 'bg-emerald-500 text-white',
-    BESTSELLER: 'bg-blue-600 text-white',
-    VIP: 'bg-indigo-600 text-white',
-    POPULAR: 'bg-violet-600 text-white',
-    PRO: 'bg-slate-900 dark:bg-blue-700 text-white',
-    NEW: 'bg-sky-600 text-white',
-  };
-  const badgeClass = badgeColors[product.badge?.toUpperCase()] || 'bg-blue-600 text-white';
+  const upperBadge = (product.badge || 'NEW').toUpperCase();
+  const showVipRibbon =
+    upperBadge.includes('VIP') ||
+    upperBadge === 'BESTSELLER' ||
+    upperBadge === 'PRO' ||
+    upperBadge === 'TRENDING';
+
   const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
+  const ratingText = Number(product.rating || 4.9).toFixed(1);
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.25 }}
-      whileTap={{ scale: 0.985 }}
+      layout
+      initial={{ opacity: 0, y: 18, scale: 0.96 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{
+        duration: 0.32,
+        delay: Math.min(index * 0.045, 0.28),
+        ease: [0.16, 1, 0.3, 1],
+      }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.97 }}
       onClick={() => onSelect(product)}
-      className="min-w-0 group bg-white/95 dark:bg-[#0D1424]/95 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between overflow-hidden"
+      className="min-w-0 group relative bg-white dark:bg-gradient-to-b dark:from-[#16152B] dark:to-[#0D0D1C] rounded-2xl border border-slate-200/80 dark:border-white/12 hover:border-amber-500/60 dark:hover:border-amber-300/50 p-2 sm:p-2.5 shadow-xs hover:shadow-[0_14px_32px_-12px_rgba(168,85,247,0.34)] transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
     >
+      {/* Subtle Top Gold/Violet Specular Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+      />
+
       <div className="min-w-0">
-        {/* Studio Media Container (supports Photo or Video + Media Size & Height) */}
+        {/* Framed Cosmic Studio Showcase Box (Soft Vignette Blends Bright App Icons Smoothly) */}
         <div
           style={
             product.media_height && product.media_height > 0
-              ? { height: `${Math.min(340, Math.max(110, product.media_height))}px` }
+              ? { height: `${Math.min(260, Math.max(105, product.media_height))}px` }
               : undefined
           }
-          className={`relative w-full rounded-xl overflow-hidden mb-2.5 ${
-            product.media_size === 'contain' && product.media_type !== 'video'
-              ? 'bg-gradient-to-br from-slate-100 to-slate-200/60 dark:from-slate-900 dark:to-slate-800/80'
-              : 'bg-slate-50 dark:bg-slate-900'
-          } ${
-            product.media_height && product.media_height > 0 ? '' : 'aspect-[4/3]'
+          className={`relative w-full rounded-xl overflow-hidden mb-2 border border-slate-100 dark:border-amber-300/15 bg-slate-50 dark:bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.24),_#0E0D1D_76%)] ${
+            product.media_height && product.media_height > 0 ? '' : 'aspect-[16/10]'
           }`}
         >
           {!imgError && product.image_url ? (
@@ -68,112 +77,123 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 preload="metadata"
                 onError={() => setImgError(true)}
                 className={`w-full h-full ${
-                  product.media_size === 'contain' ? 'object-contain p-1' : 'object-cover'
-                }`}
+                  product.media_size === 'contain' ? 'object-contain p-1.5' : 'object-cover'
+                } group-hover:scale-[1.05] transition-transform duration-300`}
               />
             ) : (
-              <ResolvedImage
-                src={product.image_url}
-                alt={product.title}
-                referrerPolicy="no-referrer"
-                onError={() => setImgError(true)}
-                className={`w-full h-full ${
-                  product.media_size === 'contain' ? 'object-contain p-2' : 'object-cover'
-                } group-hover:scale-[1.03] transition-transform duration-300`}
-              />
+              <div className="w-full h-full flex items-center justify-center p-2">
+                <div className="relative w-full h-full rounded-lg overflow-hidden shadow-[0_6px_18px_rgba(0,0,0,0.45)] ring-1 ring-white/10">
+                  <ResolvedImage
+                    src={product.image_url}
+                    alt={product.title}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgError(true)}
+                    className={`w-full h-full dark:brightness-[0.94] dark:contrast-[1.04] ${
+                      product.media_size === 'contain' ? 'object-contain p-1.5 bg-white/95' : 'object-cover'
+                    } group-hover:scale-[1.05] transition-transform duration-300`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,_transparent_48%,_rgba(14,13,29,0.55)_100%)]"
+                  />
+                </div>
+              </div>
             )
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-slate-100 to-blue-50 dark:from-slate-800 dark:to-blue-950 flex flex-col items-center justify-center p-3 text-center">
-              <Shield className="w-8 h-8 text-blue-600/70 dark:text-blue-400/70 mb-1" />
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 line-clamp-1">
+            <div className="w-full h-full bg-gradient-to-br from-slate-100 to-amber-50 dark:from-[#121127] dark:to-[#1B1633] flex flex-col items-center justify-center p-2 text-center">
+              <Shield className="w-7 h-7 text-amber-600/70 dark:text-amber-300/75 mb-1" />
+              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 line-clamp-1">
                 {product.title}
               </span>
             </div>
           )}
 
-          {/* Top-left badge */}
-          <span
-            className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase shadow-xs ${badgeClass}`}
-          >
-            {product.badge || 'TOOL'}
-          </span>
+          {/* Diagonal Gold VIP Corner Ribbon */}
+          {showVipRibbon && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 -left-6 w-20 py-0.5 -rotate-45 bg-gradient-to-r from-[#F4D388] via-[#E5B84B] to-[#C28E2B] text-slate-950 text-[8.5px] font-extrabold tracking-wider text-center uppercase shadow-md"
+            >
+              VIP
+            </div>
+          )}
 
-          {/* Video / Key-Protected Indicator */}
-          <div className="absolute top-2 right-2 flex items-center gap-1">
+          {/* Top-Right Compact Gold/Dark Badge */}
+          <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
             {product.media_type === 'video' && (
-              <span className="px-1.5 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-semibold flex items-center gap-0.5">
-                <PlayCircle className="w-3 h-3" />
+              <span className="px-1.5 py-0.5 rounded-full bg-black/75 border border-white/15 text-white text-[9px] font-semibold flex items-center">
+                <PlayCircle className="w-2.5 h-2.5 text-purple-300" />
               </span>
             )}
             {product.purchase_mode === 'password' && (
               <span
                 title="Access Key Required"
-                className="px-2 py-0.5 rounded-full bg-slate-900/85 text-white text-[10px] font-semibold flex items-center gap-1 backdrop-blur-xs"
+                className="px-1.5 py-0.5 rounded-full bg-black/80 border border-amber-300/40 text-amber-200 text-[8.5px] font-bold flex items-center gap-0.5"
               >
                 <Lock className="w-2.5 h-2.5" />
-                Key
+                KEY
               </span>
             )}
+            <span className="px-1.5 py-0.5 rounded-full bg-[#1C1726]/92 border border-amber-300/50 text-[#F7DC94] text-[8.5px] font-extrabold tracking-wide uppercase flex items-center gap-1 shadow-sm backdrop-blur-xs">
+              {upperBadge.includes('VIP') ? (
+                <Crown className="w-2.5 h-2.5 text-amber-300" />
+              ) : (
+                <Star className="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
+              )}
+              <span>{upperBadge}</span>
+            </span>
           </div>
         </div>
 
-        {/* Title */}
-        <h3 className="font-display font-semibold text-sm sm:text-[15px] text-slate-900 dark:text-white leading-snug line-clamp-1">
+        {/* Bold Uppercase Title */}
+        <h3 className="font-display font-extrabold text-[12px] sm:text-[13.5px] text-slate-900 dark:text-white leading-snug line-clamp-1 uppercase tracking-tight">
           {product.title}
         </h3>
 
-        {/* Tags */}
-        {product.tags && (
-          <div className="text-[11px] text-blue-600/90 dark:text-blue-400 font-medium truncate mt-0.5">
-            {product.tags}
-          </div>
-        )}
-
-        {/* Description / Notice */}
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+        {/* Clean 1-Line Subtitle */}
+        <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
           {product.notice_text || product.description}
         </p>
-
-        {/* Rating & Access Mode */}
-        <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
-          <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-            {Number(product.rating || 4.8).toFixed(1)}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="truncate">
-            {product.purchase_mode === 'password' ? 'Key Locked' : 'Instant Buy'}
-          </span>
-        </div>
       </div>
 
-      {/* Multi-Currency Price + Prominent Buy Button */}
-      <div className="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-        <div className="min-w-0">
-          <span className="font-mono font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white tabular-nums block leading-tight">
+      {/* Bottom Price + Rating + BUY NOW / OWNED Footer */}
+      <div className="flex items-center justify-between gap-1 mt-2 pt-2 border-t border-slate-100 dark:border-white/10">
+        <div className="min-w-0 flex items-center gap-1">
+          <span className="font-mono font-extrabold text-[13px] sm:text-[15px] text-slate-900 dark:text-[#F5D078] tabular-nums leading-tight truncate">
             {priceDisplay.primary}
           </span>
-          {priceDisplay.secondary && (
-            <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 tabular-nums block">
-              {priceDisplay.secondary}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isOwned && (
+            <span className="hidden xs:inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-300 tabular-nums">
+              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+              {ratingText}
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(product);
+            }}
+            className={`min-h-[28px] px-2.5 sm:px-3 py-1 rounded-lg text-[10px] font-extrabold tracking-wide uppercase flex items-center gap-1 transition-all active:scale-95 shrink-0 whitespace-nowrap ${
+              isOwned
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/50'
+                : 'bg-gradient-to-r from-blue-600 to-blue-500 hover:brightness-110 text-white shadow-[0_4px_12px_rgba(37,99,235,0.35)]'
+            }`}
+          >
+            {isOwned ? (
+              <>
+                <span>OWNED</span>
+                <Check className="w-3 h-3" />
+              </>
+            ) : (
+              <span>BUY NOW</span>
+            )}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect(product);
-          }}
-          className={`min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0 ${
-            isOwned
-              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
-              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs shadow-blue-600/25'
-          }`}
-        >
-          <ShoppingCart className="w-3.5 h-3.5" />
-          <span>{isOwned ? 'Owned' : 'Buy'}</span>
-        </button>
       </div>
     </motion.article>
   );

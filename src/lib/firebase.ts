@@ -130,6 +130,9 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  if (isFirestoreQuotaError(error)) {
+    throw new Error(getQuotaExceededMessage());
+  }
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -412,7 +415,7 @@ function tryUploadToStorageWithStallGuard(
           }
           reject(new Error('Storage upload stalled'));
         }
-      }, 10000);
+      }, 30000);
     };
 
     resetStallTimer();
@@ -448,6 +451,50 @@ function tryUploadToStorageWithStallGuard(
         }
       }
     );
+  });
+}
+
+async function tryUploadToServerStream(
+  fileOrBlob: File | Blob,
+  mime: string,
+  kind: 'image' | 'video' | 'audio',
+  idToken: string,
+  onProgress?: (status: string) => void
+): Promise<{ url: string; kind: 'image' | 'video' | 'audio' }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/media/upload', true);
+    xhr.setRequestHeader('Authorization', `Bearer ${idToken}`);
+    xhr.setRequestHeader('X-File-Mime', mime || 'application/octet-stream');
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+        onProgress?.(`Uploading ${kind} (${pct}%)...`);
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || '{}') as {
+          url?: string;
+          kind?: 'image' | 'video' | 'audio';
+          error?: string;
+        };
+        if (xhr.status >= 200 && xhr.status < 300 && parsed.url) {
+          resolve({ url: parsed.url, kind: parsed.kind || kind });
+          return;
+        }
+        reject(new Error(parsed.error || `Server upload failed (${xhr.status})`));
+      } catch {
+        reject(new Error(`Server upload failed (${xhr.status})`));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Network error while uploading media.'));
+    xhr.ontimeout = () => reject(new Error('Media upload timed out.'));
+    xhr.send(fileOrBlob);
   });
 }
 
@@ -510,7 +557,32 @@ export async function uploadMediaAsset(
       throw new Error('Please sign in first to upload videos or audio.');
     }
 
+    // Zero-Firestore-write streaming upload via Express backend before touching Firestore chunks
+    try {
+      const idToken = await currentUser.getIdToken();
+      if (idToken) {
+        return await tryUploadToServerStream(
+          fileOrBlob,
+          mime,
+          kind,
+          idToken,
+          options?.onProgress
+        );
+      }
+    } catch {
+      // Fall through only for small files below
+    }
+
     const totalBytes = fileOrBlob.size;
+    // Hard cap Firestore fallback at 2.5 MB to protect daily 40k write-unit quota
+    const MAX_FIRESTORE_FALLBACK_BYTES = 2.5 * 1024 * 1024;
+    if (totalBytes > MAX_FIRESTORE_FALLBACK_BYTES) {
+      const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+      throw new Error(
+        `Could not upload ${kind} (${mb} MB) via storage/server. Paste a Google Drive or HTTPS video URL to avoid Firestore daily write quota limits.`
+      );
+    }
+
     const chunkCount = Math.max(1, Math.ceil(totalBytes / MEDIA_CHUNK_BYTES));
     const assetId = `ma_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 

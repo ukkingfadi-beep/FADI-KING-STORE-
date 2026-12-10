@@ -143,8 +143,11 @@ const ALLOWED_MIME_EXT: Record<string, string> = {
   'image/webp': '.webp',
   'image/gif': '.gif',
   'video/mp4': '.mp4',
+  'video/x-m4v': '.mp4',
   'video/webm': '.webm',
   'video/quicktime': '.mov',
+  'video/3gpp': '.3gp',
+  'video/x-matroska': '.mkv',
   'audio/mpeg': '.mp3',
   'audio/mp3': '.mp3',
   'audio/wav': '.wav',
@@ -197,6 +200,107 @@ app.post('/api/upload', attachOptionalAuth, (req: AuthenticatedRequest, res) => 
   res.status(201).json({
     url: `/uploads/${filename}`,
     kind,
+  });
+});
+
+app.post('/api/media/upload', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const fbUser = bearer ? await verifyFirebaseIdToken(bearer) : null;
+  if (!fbUser) {
+    res.status(401).json({ error: 'Sign in required to upload media.' });
+    return;
+  }
+
+  const rawMime = String(req.headers['x-file-mime'] || req.headers['content-type'] || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const ext = ALLOWED_MIME_EXT[rawMime];
+  if (!ext) {
+    res.status(400).json({ error: `Unsupported media format (${rawMime || 'unknown'}).` });
+    return;
+  }
+
+  const MAX_BYTES = 105 * 1024 * 1024;
+  const contentLen = Number(req.headers['content-length'] || 0);
+  if (contentLen > MAX_BYTES) {
+    res.status(400).json({ error: 'Media file must be 100 MB or smaller.' });
+    return;
+  }
+
+  const filename = `${crypto.randomBytes(12).toString('hex')}${ext}`;
+  const targetPath = path.resolve(UPLOADS_DIR, filename);
+  if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+    res.status(400).json({ error: 'Invalid target path.' });
+    return;
+  }
+
+  let received = 0;
+  let aborted = false;
+  const writeStream = fs.createWriteStream(targetPath);
+
+  const cleanup = () => {
+    try {
+      writeStream.destroy();
+      if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+    } catch {
+      // ignore
+    }
+  };
+
+  req.on('data', (chunk: Buffer) => {
+    if (aborted) return;
+    received += chunk.length;
+    if (received > MAX_BYTES) {
+      aborted = true;
+      cleanup();
+      if (!res.headersSent) {
+        res.status(400).json({ error: 'Media file exceeds 100 MB limit.' });
+      }
+      req.destroy();
+      return;
+    }
+    if (!writeStream.write(chunk)) {
+      req.pause();
+    }
+  });
+
+  writeStream.on('drain', () => {
+    if (!aborted) req.resume();
+  });
+
+  req.on('end', () => {
+    if (aborted) return;
+    if (received === 0) {
+      cleanup();
+      if (!res.headersSent) res.status(400).json({ error: 'Empty media file.' });
+      return;
+    }
+    writeStream.end(() => {
+      if (res.headersSent) return;
+      const kind = rawMime.startsWith('video/')
+        ? 'video'
+        : rawMime.startsWith('audio/')
+        ? 'audio'
+        : 'image';
+      res.status(201).json({
+        url: `/uploads/${filename}`,
+        kind,
+      });
+    });
+  });
+
+  req.on('error', () => {
+    aborted = true;
+    cleanup();
+    if (!res.headersSent) res.status(500).json({ error: 'Upload stream failed.' });
+  });
+
+  writeStream.on('error', () => {
+    aborted = true;
+    cleanup();
+    if (!res.headersSent) res.status(500).json({ error: 'Could not save uploaded file.' });
   });
 });
 

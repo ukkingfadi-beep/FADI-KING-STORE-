@@ -60,7 +60,7 @@ export function isBootstrappedAdminEmail(email?: string | null): boolean {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   site_name: 'FADI KING STORE',
-  site_tagline: 'VIP TOOLKIT. UNLOCKED.',
+  site_tagline: 'THE ULTIMATE VIP DIGITAL STORE • EST. 2024',
   currency_symbol: '$',
   currency_mode: 'PKR',
   usd_to_pkr_rate: '278.5',
@@ -700,6 +700,13 @@ export async function initializeStarterCatalogOnce(adminUid: string): Promise<bo
     });
 
     await batch.commit();
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(SENTINEL_KEY, '1');
+      } catch {
+        // ignore
+      }
+    }
     return true;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'meta/bootstrap');

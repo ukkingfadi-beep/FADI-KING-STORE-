@@ -62,15 +62,14 @@
 .animate-brand-color-sweep {
   background-image: linear-gradient(
     105deg,
-    #67e8f9 0%,
-    #38bdf8 20%,
-    #818cf8 42%,
-    #e879f9 64%,
-    #fde047 84%,
-    #67e8f9 100%
+    #f6d992 0%,
+    #c084fc 28%,
+    #f5d078 55%,
+    #a855f7 80%,
+    #f6d992 100%
   );
   background-size: 240% 240%;
-  animation: brand-color-sweep 3.2s ease-in-out infinite;
+  animation: brand-color-sweep 3.8s ease-in-out infinite;
 }
 
 @keyframes splash-ambient-breathe {
@@ -88,6 +87,32 @@
   animation: splash-ambient-breathe 3.6s ease-in-out infinite;
 }
 
+@keyframes gold-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  45%, 100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.animate-gold-sheen {
+  animation: gold-sheen-sweep 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes hero-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-hero-float {
+  animation: hero-float 4.8s ease-in-out infinite;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -100,7 +125,9 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-brand-color-sweep,
-  .animate-splash-ambient {
+  .animate-splash-ambient,
+  .animate-gold-sheen,
+  .animate-hero-float {
     animation: none;
   }
 }
