@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   increment,
   limit,
@@ -24,6 +25,8 @@ import osintRadarImg from '../assets/images/tool_osint_radar_1796652854641.jpg';
 import type {
   Announcement,
   AppNotification,
+  BanAppeal,
+  BanAppealStatus,
   Banner,
   Category,
   ChannelPost,
@@ -416,6 +419,24 @@ export function mapDepositRequest(id: string, data: Record<string, unknown>): De
     admin_note: String(data.adminNote || ''),
     created_at: toIsoString(data.createdAt),
     reviewed_at: data.reviewedAt ? toIsoString(data.reviewedAt) : null,
+  };
+}
+
+export function mapBanAppeal(id: string, data: Record<string, unknown>): BanAppeal {
+  const rawStatus = data.status;
+  const status: BanAppealStatus =
+    rawStatus === 'unbanned' || rawStatus === 'maintained' ? rawStatus : 'pending';
+  return {
+    id,
+    user_id: String(data.userId || ''),
+    username: String(data.username || 'Member'),
+    user_email: String(data.userEmail || ''),
+    reason: String(data.reason || ''),
+    status,
+    admin_note: String(data.adminNote || ''),
+    reviewed_by: String(data.reviewedBy || ''),
+    created_at: toIsoString(data.createdAt),
+    updated_at: toIsoString(data.updatedAt),
   };
 }
 
@@ -1622,3 +1643,115 @@ export function checkHasPasswordKey(productId: string): Promise<boolean> {
 export function isValidWhereId(id: string | undefined | null): id is string {
   return Boolean(id && /^[a-zA-Z0-9_-]{1,128}$/.test(id));
 }
+
+// -----------------------------------------------------------------------------
+// Global Site Ban Verification & Banned User Appeal System
+// -----------------------------------------------------------------------------
+
+export async function verifyGlobalBanStatusOnLoad(uid: string): Promise<boolean> {
+  if (!isValidWhereId(uid)) return false;
+  try {
+    const snap = await getDocFromServer(doc(db, 'users', uid));
+    if (snap.exists()) {
+      return Boolean(snap.data().isBanned);
+    }
+    return false;
+  } catch {
+    try {
+      const snap = await getDoc(doc(db, 'users', uid));
+      return snap.exists() ? Boolean(snap.data().isBanned) : false;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export async function submitBanAppeal(params: {
+  user: UserProfile;
+  reason: string;
+}): Promise<BanAppeal> {
+  const cleanedReason = clip(params.reason, 1000);
+  if (cleanedReason.length < 5) {
+    throw new Error('Please enter at least 5 characters explaining your appeal request.');
+  }
+  const appealId = `appeal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const path = `ban_appeals/${appealId}`;
+  try {
+    await setDoc(doc(db, 'ban_appeals', appealId), {
+      userId: params.user.id,
+      username: clip(params.user.username || 'Member', 40) || 'Member',
+      userEmail: clip(params.user.email, 120),
+      reason: cleanedReason,
+      status: 'pending',
+      adminNote: '',
+      reviewedBy: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    const now = new Date().toISOString();
+    return {
+      id: appealId,
+      user_id: params.user.id,
+      username: clip(params.user.username || 'Member', 40) || 'Member',
+      user_email: clip(params.user.email, 120),
+      reason: cleanedReason,
+      status: 'pending',
+      admin_note: '',
+      reviewed_by: '',
+      created_at: now,
+      updated_at: now,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchUserBanAppeals(uid: string): Promise<BanAppeal[]> {
+  if (!isValidWhereId(uid)) return [];
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'ban_appeals'), where('userId', '==', uid), limit(20))
+    );
+    return sortByCreatedDesc(snap.docs.map((d) => mapBanAppeal(d.id, d.data())));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'ban_appeals');
+  }
+}
+
+export async function adminFetchAllBanAppeals(): Promise<BanAppeal[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'ban_appeals'), orderBy('createdAt', 'desc'), limit(150))
+    );
+    return snap.docs.map((d) => mapBanAppeal(d.id, d.data()));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'ban_appeals');
+  }
+}
+
+export async function adminReviewBanAppeal(params: {
+  appeal: BanAppeal;
+  decision: 'unban' | 'maintain';
+  adminNote?: string;
+  adminEmail: string;
+}): Promise<void> {
+  const { appeal, decision, adminNote, adminEmail } = params;
+  const nextStatus: BanAppealStatus = decision === 'unban' ? 'unbanned' : 'maintained';
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'ban_appeals', appeal.id), {
+    status: nextStatus,
+    adminNote: clip(adminNote || '', 300),
+    reviewedBy: clip(adminEmail, 120),
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'users', appeal.user_id), {
+    isBanned: decision === 'maintain',
+    updatedAt: serverTimestamp(),
+  });
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `ban_appeals/${appeal.id}`);
+  }
+}
+

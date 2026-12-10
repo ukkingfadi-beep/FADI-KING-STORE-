@@ -26,7 +26,9 @@ import {
   Monitor,
   Search,
   Zap,
+  BarChart3,
 } from 'lucide-react';
+import type { AdminSection } from './AdminPanel';
 import type {
   Announcement,
   AppNotification,
@@ -58,6 +60,7 @@ interface HeaderAndNavProps {
   announcements: Announcement[];
   notifications: AppNotification[];
   user: UserProfile | null;
+  isAdmin?: boolean;
   purchasesCount: number;
   activeTab: ActiveTab;
   darkMode: boolean;
@@ -71,6 +74,7 @@ interface HeaderAndNavProps {
   onSelectCurrencyMode: (mode: CurrencyMode) => void;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenHiddenAdmin: () => void;
+  onOpenAdminSection?: (section: AdminSection) => void;
   onOpenLiveScreen: () => void;
   onOpenAuth: () => void;
   onLogout: () => void;
@@ -84,6 +88,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   announcements,
   notifications,
   user,
+  isAdmin,
   purchasesCount,
   activeTab,
   darkMode,
@@ -97,6 +102,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   onSelectCurrencyMode,
   onSelectTab,
   onOpenHiddenAdmin,
+  onOpenAdminSection,
   onOpenLiveScreen,
   onOpenAuth,
   onLogout,
@@ -631,6 +637,27 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   </span>
                   <ChevronRight className="w-4 h-4 text-purple-300 shrink-0" />
                 </button>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSetDrawerOpen(false);
+                      if (onOpenAdminSection) {
+                        onOpenAdminSection('analytics');
+                      } else {
+                        onOpenHiddenAdmin();
+                      }
+                    }}
+                    className="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-blue-700 dark:text-amber-300 bg-blue-50/70 dark:bg-amber-400/10 border border-blue-200/70 dark:border-amber-300/30 hover:bg-blue-100 dark:hover:bg-amber-400/20 transition-colors"
+                  >
+                    <span className="flex items-center gap-3">
+                      <BarChart3 className="w-4 h-4" />
+                      Analytics
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-blue-400 dark:text-amber-300" />
+                  </button>
+                )}
               </div>
 
               {/* Quick Controls Footer in Drawer */}

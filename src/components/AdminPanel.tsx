@@ -39,6 +39,13 @@ import {
   Wand2,
   Mic,
   Square,
+  BarChart3,
+  Activity,
+  Globe,
+  Link2,
+  RefreshCw,
+  Scale,
+  ExternalLink,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
@@ -46,6 +53,7 @@ import type {
   AdminStats,
   Announcement,
   AppNotification,
+  BanAppeal,
   Banner,
   Category,
   ChannelPost,
@@ -57,6 +65,7 @@ import type {
   Product,
   PurchaseMode,
   PurchaseRecord,
+  SiteAnalyticsSummary,
   SiteSettings,
   UserProfile,
 } from '../types';
@@ -85,12 +94,14 @@ import {
   adminDeleteChannelPost,
   adminDeleteNotification,
   adminDeleteProduct,
+  adminFetchAllBanAppeals,
   adminFetchAllDeposits,
   adminFetchAllNotifications,
   adminFetchAllUsers,
   adminFetchProductDeliverable,
   adminFetchStatsAndAllPurchases,
   adminGrantRole,
+  adminReviewBanAppeal,
   adminSaveProduct,
   adminSaveStoreSettings,
   adminUpdateBanner,
@@ -104,6 +115,7 @@ import {
   isOwnerEmail,
   rejectDepositRequest,
 } from '../lib/firestoreStore';
+import { auth } from '../lib/firebase';
 import {
   fetchPushServerStatus,
   getNotificationPermissionState,
@@ -129,8 +141,10 @@ interface AdminPanelProps {
   onUsersLoaded: (users: UserProfile[]) => void;
 }
 
-type AdminSection =
+export type AdminSection =
   | 'overview'
+  | 'analytics'
+  | 'appeals'
   | 'deposits'
   | 'products'
   | 'users'
@@ -234,6 +248,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [userSearch, setUserSearch] = useState('');
   const [inspectingUser, setInspectingUser] = useState<UserProfile | null>(null);
 
+  // Analytics & Ban Appeals state
+  const [analytics, setAnalytics] = useState<SiteAnalyticsSummary | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState('');
+  const [banAppeals, setBanAppeals] = useState<BanAppeal[]>([]);
+  const [appealNotes, setAppealNotes] = useState<Record<string, string>>({});
+  const [reviewingAppealId, setReviewingAppealId] = useState<string | null>(null);
+
   const [feedback, setFeedback] = useState('');
   const [seeding, setSeeding] = useState(false);
   const [notifyUsersOnPublish, setNotifyUsersOnPublish] = useState(true);
@@ -261,6 +283,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   }, [requestedSection, onSectionConsumed]);
 
+  const loadAnalyticsSummary = useCallback(async () => {
+    if (!isAdmin) return;
+    setAnalyticsLoading(true);
+    setAnalyticsError('');
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        setAnalyticsError('Admin sign-in token unavailable.');
+        return;
+      }
+      const res = await fetch('/api/analytics/summary', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error || `Failed to load analytics (${res.status})`);
+      }
+      const data = (await res.json()) as SiteAnalyticsSummary;
+      setAnalytics(data);
+    } catch (err) {
+      setAnalyticsError(err instanceof Error ? err.message : 'Could not fetch live analytics.');
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, [isAdmin]);
+
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) return;
     const [
@@ -270,6 +318,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       deviceCounts,
       serverPush,
       fetchedNotifs,
+      fetchedAppeals,
     ] = await Promise.all([
       adminFetchAllUsers(),
       adminFetchAllDeposits(),
@@ -277,6 +326,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       adminCountPushDevices(),
       fetchPushServerStatus(),
       adminFetchAllNotifications().catch(() => [] as AppNotification[]),
+      adminFetchAllBanAppeals().catch(() => [] as BanAppeal[]),
     ]);
     setUsers(fetchedUsers);
     onUsersLoaded(fetchedUsers);
@@ -285,6 +335,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setPushDevicesCount(deviceCounts);
     setPushServerStatus(serverPush);
     setAdminNotifications(fetchedNotifs);
+    setBanAppeals(fetchedAppeals);
 
     const defaults: Record<string, string> = {};
     for (const d of fetchedDeposits) {
@@ -308,8 +359,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   useEffect(() => {
     if (isAdmin && user) {
       loadAdminData().catch(() => {});
+      loadAnalyticsSummary().catch(() => {});
     }
-  }, [isAdmin, user, loadAdminData]);
+  }, [isAdmin, user, loadAdminData, loadAnalyticsSummary]);
+
+  useEffect(() => {
+    if (!isAdmin || !user || section !== 'analytics') return;
+    loadAnalyticsSummary().catch(() => {});
+    const timer = window.setInterval(() => {
+      loadAnalyticsSummary().catch(() => {});
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [isAdmin, user, section, loadAnalyticsSummary]);
 
   // Hidden Admin Gate (Requires verified Admin Google account)
   if (!user || !isAdmin) {
@@ -577,11 +638,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
+  const pendingAppealsCount = banAppeals.filter((a) => a.status === 'pending').length;
+
   const tabs: { id: AdminSection; label: string; icon: React.ElementType; count?: number }[] = [
     { id: 'overview', label: 'Overview', icon: ShieldCheck },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'appeals', label: 'Appeals', icon: Scale, count: pendingAppealsCount },
     { id: 'deposits', label: 'Deposits', icon: Wallet, count: stats?.pending_deposits },
     { id: 'products', label: 'Products', icon: Package },
-    { id: 'users', label: 'Users & Chat Block', icon: Users },
+    { id: 'users', label: 'Users & Site Ban', icon: Users },
     { id: 'channel', label: 'Channel & Alerts', icon: Radio },
     { id: 'banners', label: 'Showcase & Icons', icon: ImageIcon },
     { id: 'settings', label: 'Theme, Audio & Currency', icon: Settings },
@@ -629,42 +694,52 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       </div>
 
-      {/* Section Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = section === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setSection(t.id);
-                setFeedback('');
-              }}
-              className={`whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors active:scale-95 ${
-                active
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white dark:bg-[#0D1424] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {t.label}
-              {t.count !== undefined && t.count > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold tabular-nums">
-                  {t.count}
+      {/* Admin Sidebar + Main Section Workspace */}
+      <div className="flex flex-col lg:flex-row lg:items-start gap-4 lg:gap-5">
+        <aside
+          aria-label="Admin dashboard navigation"
+          className="lg:w-56 shrink-0 bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2 flex lg:flex-col items-center lg:items-stretch gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar lg:sticky lg:top-20"
+        >
+          <div className="hidden lg:block px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Admin Menu
+          </div>
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = section === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setSection(t.id);
+                  setFeedback('');
+                }}
+                className={`whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 border transition-colors active:scale-95 ${
+                  active
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                    : 'bg-transparent text-slate-700 dark:text-slate-300 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.label}</span>
                 </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+                {t.count !== undefined && t.count > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold tabular-nums">
+                    {t.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </aside>
 
-      {feedback && (
-        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          {feedback}
-        </div>
-      )}
+        <div className="flex-1 min-w-0 space-y-4">
+          {feedback && (
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
+              {feedback}
+            </div>
+          )}
 
       {/* OVERVIEW */}
       {section === 'overview' && (
@@ -754,6 +829,338 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         </div>
       )}
+
+      {/* LIVE ANALYTICS DASHBOARD */}
+      {section === 'analytics' && (
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+                  Live Traffic &amp; Referral Analytics
+                </h3>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Real-time visitor counter, active live users, and referral link sources{analytics?.updatedAt ? ` · Updated ${formatTimeAgo(analytics.updatedAt)}` : ''}.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={analyticsLoading}
+              onClick={() => void loadAnalyticsSummary()}
+              className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto active:scale-95"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
+              {analyticsLoading ? 'Refreshing...' : 'Refresh Live Stats'}
+            </button>
+          </div>
+
+          {analyticsError && (
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium">
+              {analyticsError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Total Visitors</span>
+                <Globe className="w-4 h-4 text-blue-500" />
+              </div>
+              <div className="font-mono font-extrabold text-2xl text-slate-900 dark:text-white tabular-nums">
+                {analytics?.totalVisitors ?? 0}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                Unique browsers tracked
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
+                <span>Active Users</span>
+                <Activity className="w-4 h-4 text-emerald-500 animate-pulse" />
+              </div>
+              <div className="font-mono font-extrabold text-2xl text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {analytics?.activeUsers ?? 1}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                Live on site right now
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Total Visits</span>
+                <BarChart3 className="w-4 h-4 text-purple-500" />
+              </div>
+              <div className="font-mono font-extrabold text-2xl text-slate-900 dark:text-white tabular-nums">
+                {analytics?.totalVisits ?? 0}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                All recorded sessions
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Active Today</span>
+                <Users className="w-4 h-4 text-amber-500" />
+              </div>
+              <div className="font-mono font-extrabold text-2xl text-slate-900 dark:text-white tabular-nums">
+                {analytics?.todayVisitors ?? 0}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                Unique visitors today
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <h4 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                  Referral Links &amp; Traffic Sources
+                </h4>
+              </div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Tip: Share links with <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">?ref=telegram</code> or <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">?ref=whatsapp</code>
+              </span>
+            </div>
+
+            {!analytics || analytics.referrals.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+                No referral visits recorded yet. Traffic sources (Google, Telegram, WhatsApp, Direct, and custom ?ref= links) will populate automatically as visitors arrive.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {(() => {
+                  const totalRefVisits = Math.max(
+                    1,
+                    analytics.referrals.reduce((acc, r) => acc + r.visit_count, 0)
+                  );
+                  return analytics.referrals.map((ref) => {
+                    const pct = Math.round((ref.visit_count / totalRefVisits) * 100);
+                    return (
+                      <div
+                        key={ref.source_key}
+                        className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                                {ref.source_label}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 text-[10px] font-bold text-blue-700 dark:text-blue-300 tabular-nums">
+                                {pct}% share
+                              </span>
+                            </div>
+                            {ref.sample_url && (
+                              <a
+                                href={ref.sample_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-mono text-blue-600 dark:text-blue-400 hover:underline mt-0.5 max-w-full truncate"
+                              >
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{ref.sample_url}</span>
+                              </a>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 text-xs shrink-0">
+                            <div className="text-right">
+                              <div className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                                {ref.unique_visitors}
+                              </div>
+                              <div className="text-[10px] text-slate-500">Visitors</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                                {ref.visit_count}
+                              </div>
+                              <div className="text-[10px] text-slate-500">Visits</div>
+                            </div>
+                            <div className="text-right hidden sm:block">
+                              <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                                {formatTimeAgo(ref.last_visit_at)}
+                              </div>
+                              <div className="text-[10px] text-slate-500">Last hit</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-purple-500"
+                            style={{ width: `${Math.max(4, pct)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* BANNED USER APPEALS & REVIEW REQUESTS */}
+      {section === 'appeals' && (() => {
+        const sortedAppeals = [...banAppeals].sort((a, b) => {
+          if (a.status === 'pending' && b.status !== 'pending') return -1;
+          if (a.status !== 'pending' && b.status === 'pending') return 1;
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
+
+        return (
+          <div className="space-y-4">
+            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  Appeals &amp; Review Requests
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Review global site ban appeals. Click &ldquo;Unban&rdquo; to restore full site access or &ldquo;Maintain Ban&rdquo; to keep the account blocked.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-xs shrink-0">
+                <span className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                  Pending: {pendingAppealsCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void loadAdminData()}
+                  className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            {sortedAppeals.length === 0 ? (
+              <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                No ban appeal requests submitted yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sortedAppeals.map((appeal) => {
+                  const busy = reviewingAppealId === appeal.id;
+                  return (
+                    <div
+                      key={appeal.id}
+                      className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                          <span className="font-mono font-bold text-sm text-slate-900 dark:text-white truncate">
+                            {appeal.user_email}
+                          </span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            @{appeal.username}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {formatTimeAgo(appeal.created_at)}
+                          </span>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${
+                            appeal.status === 'pending'
+                              ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+                              : appeal.status === 'unbanned'
+                              ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
+                          }`}
+                        >
+                          {appeal.status === 'pending'
+                            ? 'Pending Review'
+                            : appeal.status === 'unbanned'
+                            ? 'Unbanned'
+                            : 'Ban Maintained'}
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap break-words">
+                        {appeal.reason}
+                      </div>
+
+                      {appeal.admin_note && (
+                        <div className="text-xs text-slate-600 dark:text-slate-300 bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/60 rounded-xl px-3 py-2">
+                          <span className="font-bold">Saved Note:</span> {appeal.admin_note}
+                          {appeal.reviewed_by ? ` (by ${appeal.reviewed_by})` : ''}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-2.5 pt-1">
+                        <input
+                          type="text"
+                          placeholder="Optional response note to user (visible on their appeal screen)..."
+                          value={appealNotes[appeal.id] ?? appeal.admin_note ?? ''}
+                          onChange={(e) =>
+                            setAppealNotes((prev) => ({ ...prev, [appeal.id]: e.target.value }))
+                          }
+                          className={inputCls}
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={async () => {
+                              setReviewingAppealId(appeal.id);
+                              try {
+                                await adminReviewBanAppeal({
+                                  appeal,
+                                  decision: 'unban',
+                                  adminNote: appealNotes[appeal.id] ?? appeal.admin_note ?? '',
+                                  adminEmail: user.email,
+                                });
+                                setFeedback(`Unbanned ${appeal.user_email} and restored global access.`);
+                                await loadAdminData();
+                              } finally {
+                                setReviewingAppealId(null);
+                              }
+                            }}
+                            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Unban
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={async () => {
+                              setReviewingAppealId(appeal.id);
+                              try {
+                                await adminReviewBanAppeal({
+                                  appeal,
+                                  decision: 'maintain',
+                                  adminNote: appealNotes[appeal.id] ?? appeal.admin_note ?? '',
+                                  adminEmail: user.email,
+                                });
+                                setFeedback(`Maintained global site ban for ${appeal.user_email}.`);
+                                await loadAdminData();
+                              } finally {
+                                setReviewingAppealId(null);
+                              }
+                            }}
+                            className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            Maintain Ban
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* DEPOSITS VERIFICATION */}
       {section === 'deposits' && (
@@ -1587,6 +1994,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <span className="font-mono font-bold text-sm text-slate-900 dark:text-white truncate">
                             {u.email}
                           </span>
+                          {!targetIsOwner && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const nextBanned = !u.is_banned;
+                                await adminAdjustUserDoc({ targetUser: u, isBanned: nextBanned });
+                                setFeedback(
+                                  nextBanned
+                                    ? `Site Ban activated for ${u.email}. Global website access is now restricted.`
+                                    : `Site Ban removed for ${u.email}. Global website access restored.`
+                                );
+                                await loadAdminData();
+                              }}
+                              className={`h-7 px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 transition-colors active:scale-95 ${
+                                u.is_banned
+                                  ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white'
+                                  : 'bg-rose-600/10 hover:bg-rose-600 border-rose-500/40 text-rose-600 dark:text-rose-400 hover:text-white'
+                              }`}
+                            >
+                              <Ban className="w-3 h-3" />
+                              {u.is_banned ? 'Site Unban' : 'Site Ban'}
+                            </button>
+                          )}
                           <span className="text-xs text-slate-500 dark:text-slate-400">@{u.username}</span>
                           {targetIsOwner && (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold">
@@ -1598,7 +2028,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">CHAT BLOCKED</span>
                           )}
                           {u.is_banned && (
-                            <span className="text-[11px] font-bold text-rose-700 dark:text-rose-500">BANNED</span>
+                            <span className="text-[11px] font-bold text-rose-700 dark:text-rose-500">SITE BANNED</span>
                           )}
                         </div>
                         <div className="flex items-center gap-3 flex-wrap mt-1">
@@ -1702,22 +2132,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 Block Email (Chat)
                               </>
                             )}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await adminAdjustUserDoc({ targetUser: u, isBanned: !u.is_banned });
-                              await loadAdminData();
-                            }}
-                            className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1 ${
-                              u.is_banned
-                                ? 'bg-rose-600 border-rose-600 text-white'
-                                : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                            }`}
-                          >
-                            <Ban className="w-3.5 h-3.5" />
-                            {u.is_banned ? 'Unban' : 'Ban Account'}
                           </button>
 
                           <button
@@ -3181,6 +3595,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         </div>
       )}
+        </div>
+      </div>
     </motion.div>
   );
 };

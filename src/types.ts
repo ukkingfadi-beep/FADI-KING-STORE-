@@ -176,3 +176,37 @@ export interface AdminStats {
   pending_deposits: number;
   online_clients: number;
 }
+
+export type BanAppealStatus = 'pending' | 'unbanned' | 'maintained';
+
+export interface BanAppeal {
+  id: string;
+  user_id: string;
+  username: string;
+  user_email: string;
+  reason: string;
+  status: BanAppealStatus;
+  admin_note: string;
+  reviewed_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReferralStat {
+  source_key: string;
+  source_label: string;
+  sample_url: string;
+  visit_count: number;
+  unique_visitors: number;
+  last_visit_at: string;
+}
+
+export interface SiteAnalyticsSummary {
+  totalVisitors: number;
+  totalVisits: number;
+  todayVisitors: number;
+  activeUsers: number;
+  referrals: ReferralStat[];
+  updatedAt: string;
+}
+

@@ -8,6 +8,7 @@
 5. A user whose `isChatBlocked == true` or `isBanned == true` or `isMuted == true` is blocked from creating `/chat_messages`, and blocked/banned users cannot read `/chat_messages`.
 6. Deposit requests must start in `status: 'pending'` and can only be approved/rejected by `isAdmin()`.
 7. All `create` and `update` operations must pass `isValid[Entity]()` type, length, and key-allowlist checks, plus server timestamp (`request.time`) enforcement.
+8. Only globally banned users (`isBanned == true`) can create `/ban_appeals` for their own `uid` in `status: 'pending'`, and only admins (`isAdmin()`) can transition appeals to `'unbanned'` or `'maintained'` or list all appeals.
 
 ## 2. Dirty Dozen Attack Payloads (Expected: PERMISSION_DENIED)
 1. **Self-Credit Wallet**: User updates `/users/{uid}` with `{ walletBalance: 99999 }` without a matching purchase or higher than `existing().walletBalance`.
@@ -22,3 +23,5 @@
 10. **ID Poisoning**: Attacker creates a document with a 1,500-char or `../` document ID.
 11. **Timestamp Forgery**: Attacker supplies a backdated `createdAt` instead of `request.time`.
 12. **Ghost Field on Settings**: Non-admin user attempts to write `/settings/store`.
+13. **Self-Unban via Appeal Update**: Banned user updates `/ban_appeals/{appealId}` with `{ status: 'unbanned' }`.
+14. **Appeal Impersonation**: User submits `/ban_appeals/{appealId}` with `userId` set to another user's UID.

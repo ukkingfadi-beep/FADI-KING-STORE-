@@ -102,6 +102,7 @@ import {
   markUserNotificationsRead,
   sortByCreatedDesc,
   updateUserProfileSelf,
+  verifyGlobalBanStatusOnLoad,
 } from './lib/firestoreStore';
 import {
   isSoundMuted,
@@ -123,11 +124,12 @@ import { AuthModal } from './components/AuthModal';
 import { ChatRoom } from './components/ChatRoom';
 import { OfficialChannel } from './components/OfficialChannel';
 import { WalletView, PurchasesView } from './components/WalletAndPurchases';
-import { AdminPanel } from './components/AdminPanel';
+import { AdminPanel, type AdminSection } from './components/AdminPanel';
 import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
 import { LiveScreenModal } from './components/LiveScreenModal';
+import { BannedAccountScreen } from './components/BannedAccountScreen';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -202,7 +204,7 @@ export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminUsersMap, setAdminUsersMap] = useState<Record<string, UserProfile>>({});
-  const [adminRequestedSection, setAdminRequestedSection] = useState<'overview' | 'deposits' | null>(null);
+  const [adminRequestedSection, setAdminRequestedSection] = useState<AdminSection | null>(null);
 
   // Push Notification & Live Alert Toast state
   const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -388,6 +390,38 @@ export default function App() {
     };
   }, []);
 
+  // Zero-Firestore-Write Visitor & Referral Source Tracking (Once per session)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.sessionStorage.getItem('fkmd_visit_logged') === '1') return;
+      window.sessionStorage.setItem('fkmd_visit_logged', '1');
+
+      let visitorId = window.localStorage.getItem('fkmd_visitor_id') || '';
+      if (!/^[a-zA-Z0-9_-]{4,80}$/.test(visitorId)) {
+        visitorId = `vis_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        window.localStorage.setItem('fkmd_visitor_id', visitorId);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const refParam = params.get('ref') || '';
+      const utmSource = params.get('utm_source') || '';
+
+      void fetch('/api/analytics/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitorId,
+          referrer: document.referrer || '',
+          ref: refParam,
+          utmSource,
+        }),
+      }).catch(() => {});
+    } catch {
+      // Ignore storage/network restrictions
+    }
+  }, []);
+
   const effectiveSettings = useMemo<SiteSettings>(
     () => (currencyOverride ? { ...settings, currency_mode: currencyOverride } : settings),
     [settings, currencyOverride]
@@ -458,14 +492,19 @@ export default function App() {
       }
 
       try {
-        const [profile, adminFlag] = await Promise.all([
+        const [profile, adminFlag, serverBanned] = await Promise.all([
           ensureUserProfile(fbUser),
           checkIsAdminUser(fbUser),
+          verifyGlobalBanStatusOnLoad(fbUser.uid),
         ]);
-        setUser(profile);
+        const resolvedProfile: UserProfile =
+          serverBanned && !adminFlag && !profile.is_owner
+            ? { ...profile, is_banned: true }
+            : profile;
+        setUser(resolvedProfile);
         setIsAdmin(adminFlag);
         if (getNotificationPermissionState() === 'granted') {
-          registerPushDevice(profile, adminFlag).catch(() => {});
+          registerPushDevice(resolvedProfile, adminFlag).catch(() => {});
         }
         if (adminFlag) {
           initializeStarterCatalogOnce(fbUser.uid).catch(() => {});
@@ -1192,7 +1231,22 @@ export default function App() {
   const activeHero = heroBanners[heroIndex % Math.max(1, heroBanners.length)] || null;
   const walletDisplay = user ? formatPriceDisplay(user.wallet_balance, effectiveSettings) : null;
   const ownerContactReady = isValidOwnerContactNumber(settings.owner_contact_number);
+  const isGloballyBanned = Boolean(
+    authReady && user && user.is_banned && !isAdmin && !user.is_owner
+  );
   const showSplash = !splashForceClose && !(minSplashElapsed && authReady && storeReady);
+
+  if (isGloballyBanned && user) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <BannedAccountScreen
+          user={user}
+          brandName={settings.site_name || 'FADI KING STORE'}
+          onLogout={handleLogout}
+        />
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1224,6 +1278,7 @@ export default function App() {
           announcements={announcements}
           notifications={visibleNotifications}
           user={user}
+          isAdmin={isAdmin}
           purchasesCount={purchases.length}
           activeTab={activeTab}
           darkMode={darkMode}
@@ -1237,6 +1292,10 @@ export default function App() {
           onSelectCurrencyMode={handleSelectCurrencyMode}
           onSelectTab={setActiveTab}
           onOpenHiddenAdmin={() => setActiveTab('admin')}
+          onOpenAdminSection={(sec) => {
+            setAdminRequestedSection(sec);
+            setActiveTab('admin');
+          }}
           onOpenLiveScreen={() => setLiveScreenOpen(true)}
           onOpenAuth={() => setAuthModalOpen(true)}
           onLogout={handleLogout}

@@ -460,6 +460,26 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidBanAppeal(data) {
+      return data.keys().hasAll([
+        'userId', 'username', 'userEmail', 'reason', 'status',
+        'adminNote', 'reviewedBy', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'username', 'userEmail', 'reason', 'status',
+        'adminNote', 'reviewedBy', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.userId)
+      && isStringBetween(data.username, 1, 40)
+      && isStringBetween(data.userEmail, 3, 120)
+      && isStringBetween(data.reason, 5, 1000)
+      && (data.status == 'pending' || data.status == 'unbanned' || data.status == 'maintained')
+      && isOptionalStringMax(data.adminNote, 300)
+      && isOptionalStringMax(data.reviewedBy, 120)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Match Blocks
     // -------------------------------------------------------------------------
@@ -797,6 +817,34 @@ service cloud.firestore {
         && isValidFcmToken(incoming(), tokenId);
       allow delete: if isSignedIn() && isValidId(tokenId)
         && (isAdmin() || resource.data.userId == request.auth.uid);
+    }
+
+    match /ban_appeals/{appealId} {
+      allow get: if isSignedIn() && isValidId(appealId)
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(appealId)
+        && isValidBanAppeal(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().adminNote == ''
+        && incoming().reviewedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned == true;
+      allow update: if isAdmin() && isValidId(appealId)
+        && isValidBanAppeal(incoming())
+        && (incoming().status == 'unbanned' || incoming().status == 'maintained')
+        && incoming().userId == existing().userId
+        && incoming().username == existing().username
+        && incoming().userEmail == existing().userEmail
+        && incoming().reason == existing().reason
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'reviewedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(appealId);
     }
 
     match /test/{docId} {

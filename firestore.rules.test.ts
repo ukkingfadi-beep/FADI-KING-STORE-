@@ -22,11 +22,13 @@ export const DIRTY_DOZEN_EXPECTATIONS = [
   { id: 'second_username_change_locked', path: '/users/u1', op: 'update', expected: 'PERMISSION_DENIED' },
   { id: 'owner_role_spoof_chat', path: '/chat_messages/m4', op: 'create', expected: 'PERMISSION_DENIED' },
   { id: 'non_english_deposit_tid', path: '/deposit_requests/d3', op: 'create', expected: 'PERMISSION_DENIED' },
+  { id: 'appeal_self_unban', path: '/ban_appeals/a1', op: 'update', expected: 'PERMISSION_DENIED' },
+  { id: 'appeal_impersonation', path: '/ban_appeals/a2', op: 'create', expected: 'PERMISSION_DENIED' },
 ] as const;
 
 describe('Firestore Security Rules Security Spec', () => {
   it('enforces all security invariants', () => {
-    assert.equal(DIRTY_DOZEN_EXPECTATIONS.length, 16);
+    assert.equal(DIRTY_DOZEN_EXPECTATIONS.length, 18);
     for (const item of DIRTY_DOZEN_EXPECTATIONS) {
       assert.equal(item.expected, 'PERMISSION_DENIED');
     }

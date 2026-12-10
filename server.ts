@@ -1783,6 +1783,298 @@ app.post('/api/push/broadcast', async (req, res) => {
 });
 
 // ============================================================================
+// Live Visitor, Active User & Referral Analytics Routes (Zero Firestore Writes)
+// ============================================================================
+function readBundledFirebaseMeta(): { projectId: string; firestoreDatabaseId: string } {
+  try {
+    const raw = fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+    const parsed = JSON.parse(raw) as { projectId?: string; firestoreDatabaseId?: string };
+    return {
+      projectId: String(parsed.projectId || '').trim(),
+      firestoreDatabaseId: String(parsed.firestoreDatabaseId || '(default)').trim() || '(default)',
+    };
+  } catch {
+    return { projectId: '', firestoreDatabaseId: '(default)' };
+  }
+}
+
+async function verifyAdminWithBearerFallback(
+  fbUser: NonNullable<Awaited<ReturnType<typeof verifyFirebaseIdToken>>>,
+  bearer: string
+): Promise<boolean> {
+  if (await isVerifiedAdminUser(fbUser)) return true;
+  if (!fbUser.emailVerified) return false;
+  const cfg = readBundledFirebaseMeta();
+  if (!cfg.projectId) return false;
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      cfg.projectId
+    )}/databases/${encodeURIComponent(
+      cfg.firestoreDatabaseId
+    )}/documents/admins/${encodeURIComponent(fbUser.uid)}`;
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${bearer}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+function mapSourceToken(token: string): { sourceKey: string; sourceLabel: string } | null {
+  const clean = token.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  if (!clean) return null;
+  if (clean === 'google' || clean.startsWith('google.')) {
+    return { sourceKey: 'google', sourceLabel: 'Google Search' };
+  }
+  if (clean === 'telegram' || clean === 'tg' || clean === 't.me') {
+    return { sourceKey: 'telegram', sourceLabel: 'Telegram' };
+  }
+  if (clean === 'whatsapp' || clean === 'wa' || clean === 'wa.me') {
+    return { sourceKey: 'whatsapp', sourceLabel: 'WhatsApp' };
+  }
+  if (clean === 'facebook' || clean === 'fb') {
+    return { sourceKey: 'facebook', sourceLabel: 'Facebook' };
+  }
+  if (clean === 'instagram' || clean === 'ig') {
+    return { sourceKey: 'instagram', sourceLabel: 'Instagram' };
+  }
+  if (clean === 'youtube' || clean === 'yt' || clean === 'youtu.be') {
+    return { sourceKey: 'youtube', sourceLabel: 'YouTube' };
+  }
+  if (clean === 'discord') {
+    return { sourceKey: 'discord', sourceLabel: 'Discord' };
+  }
+  if (clean === 'tiktok') {
+    return { sourceKey: 'tiktok', sourceLabel: 'TikTok' };
+  }
+  if (clean === 'twitter' || clean === 'x' || clean === 't.co') {
+    return { sourceKey: 'x-twitter', sourceLabel: 'X / Twitter' };
+  }
+  if (clean === 'bing') {
+    return { sourceKey: 'bing', sourceLabel: 'Bing Search' };
+  }
+  return { sourceKey: `ref_${clean.slice(0, 48)}`, sourceLabel: `Ref: ${clean.slice(0, 48)}` };
+}
+
+function classifyReferralSource(params: {
+  rawReferrer: string;
+  rawRef: string;
+  rawUtmSource: string;
+  requestHost: string;
+}): { sourceKey: string; sourceLabel: string; sampleUrl: string } {
+  const explicit = params.rawRef || params.rawUtmSource;
+  if (explicit) {
+    const mapped = mapSourceToken(explicit);
+    if (mapped) {
+      return {
+        ...mapped,
+        sampleUrl: params.rawReferrer && isSafeUrl(params.rawReferrer, false)
+          ? params.rawReferrer.slice(0, 240)
+          : '',
+      };
+    }
+  }
+
+  const refUrlStr = params.rawReferrer.trim();
+  if (refUrlStr && isSafeUrl(refUrlStr, false)) {
+    try {
+      const parsed = new URL(refUrlStr);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      const reqHostOnly = params.requestHost.split(':')[0].toLowerCase().replace(/^www\./, '');
+      if (host && host !== reqHostOnly) {
+        if (host.includes('google.')) {
+          return { sourceKey: 'google', sourceLabel: 'Google Search', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host === 't.me' || host.endsWith('telegram.org')) {
+          return { sourceKey: 'telegram', sourceLabel: 'Telegram', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host === 'wa.me' || host.endsWith('whatsapp.com')) {
+          return { sourceKey: 'whatsapp', sourceLabel: 'WhatsApp', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host.endsWith('facebook.com') || host === 'fb.com') {
+          return { sourceKey: 'facebook', sourceLabel: 'Facebook', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host.endsWith('instagram.com')) {
+          return { sourceKey: 'instagram', sourceLabel: 'Instagram', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host.endsWith('youtube.com') || host === 'youtu.be') {
+          return { sourceKey: 'youtube', sourceLabel: 'YouTube', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host.endsWith('discord.com') || host === 'discord.gg') {
+          return { sourceKey: 'discord', sourceLabel: 'Discord', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host.endsWith('tiktok.com')) {
+          return { sourceKey: 'tiktok', sourceLabel: 'TikTok', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host === 't.co' || host.endsWith('twitter.com') || host === 'x.com') {
+          return { sourceKey: 'x-twitter', sourceLabel: 'X / Twitter', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        if (host.endsWith('bing.com')) {
+          return { sourceKey: 'bing', sourceLabel: 'Bing Search', sampleUrl: refUrlStr.slice(0, 240) };
+        }
+        return {
+          sourceKey: host.slice(0, 80),
+          sourceLabel: host.slice(0, 80),
+          sampleUrl: refUrlStr.slice(0, 240),
+        };
+      }
+    } catch {
+      // Fall back to direct
+    }
+  }
+
+  return { sourceKey: 'direct', sourceLabel: 'Direct / Bookmark', sampleUrl: '' };
+}
+
+app.post('/api/analytics/visit', (req, res) => {
+  const rawVisitorId = typeof req.body?.visitorId === 'string' ? req.body.visitorId.trim() : '';
+  const visitorId = /^[a-zA-Z0-9_-]{4,80}$/.test(rawVisitorId)
+    ? rawVisitorId
+    : `vis_${crypto.randomBytes(8).toString('hex')}`;
+  const rawReferrer = typeof req.body?.referrer === 'string' ? req.body.referrer.trim().slice(0, 300) : '';
+  const rawRef = sanitizeText(req.body?.ref, 60);
+  const rawUtmSource = sanitizeText(req.body?.utmSource, 60);
+  const requestHost = String(req.headers.host || '');
+
+  const classified = classifyReferralSource({
+    rawReferrer,
+    rawRef,
+    rawUtmSource,
+    requestHost,
+  });
+
+  const now = new Date().toISOString();
+
+  const existingVisitor = db
+    .prepare('SELECT visitor_id FROM analytics_visitors WHERE visitor_id = ?')
+    .get(visitorId) as { visitor_id: string } | undefined;
+
+  if (!existingVisitor) {
+    db.prepare(
+      `INSERT INTO analytics_visitors (
+        visitor_id, first_referrer_source, first_referrer_url,
+        last_referrer_source, last_referrer_url, visit_count, first_seen_at, last_seen_at
+      ) VALUES (?, ?, ?, ?, ?, 1, ?, ?)`
+    ).run(
+      visitorId,
+      classified.sourceLabel,
+      classified.sampleUrl,
+      classified.sourceLabel,
+      classified.sampleUrl,
+      now,
+      now
+    );
+  } else {
+    db.prepare(
+      `UPDATE analytics_visitors
+       SET last_referrer_source = ?, last_referrer_url = ?, visit_count = visit_count + 1, last_seen_at = ?
+       WHERE visitor_id = ?`
+    ).run(classified.sourceLabel, classified.sampleUrl, now, visitorId);
+  }
+
+  const seenSource = db
+    .prepare('SELECT 1 as ok FROM analytics_visitor_sources WHERE visitor_id = ? AND source_key = ?')
+    .get(visitorId, classified.sourceKey) as { ok: number } | undefined;
+
+  if (!seenSource) {
+    db.prepare('INSERT INTO analytics_visitor_sources (visitor_id, source_key) VALUES (?, ?)').run(
+      visitorId,
+      classified.sourceKey
+    );
+  }
+
+  const existingRef = db
+    .prepare('SELECT source_key, sample_url FROM analytics_referrals WHERE source_key = ?')
+    .get(classified.sourceKey) as { source_key: string; sample_url: string } | undefined;
+
+  if (!existingRef) {
+    db.prepare(
+      `INSERT INTO analytics_referrals (source_key, source_label, sample_url, visit_count, unique_visitors, last_visit_at)
+       VALUES (?, ?, ?, 1, 1, ?)`
+    ).run(classified.sourceKey, classified.sourceLabel, classified.sampleUrl, now);
+  } else {
+    const nextSample = classified.sampleUrl || existingRef.sample_url || '';
+    db.prepare(
+      `UPDATE analytics_referrals
+       SET visit_count = visit_count + 1,
+           unique_visitors = unique_visitors + ?,
+           sample_url = ?,
+           last_visit_at = ?
+       WHERE source_key = ?`
+    ).run(seenSource ? 0 : 1, nextSample, now, classified.sourceKey);
+  }
+
+  const totalVisitors = (
+    db.prepare('SELECT COUNT(*) as c FROM analytics_visitors').get() as { c: number }
+  ).c;
+
+  res.json({
+    ok: true,
+    visitorId,
+    totalVisitors,
+    activeUsers: getLiveOnlineCount(),
+  });
+});
+
+app.get('/api/analytics/summary', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const fbUser = bearer ? await verifyFirebaseIdToken(bearer) : null;
+  if (!fbUser) {
+    res.status(401).json({ error: 'Valid Firebase authentication required.' });
+    return;
+  }
+
+  const adminOk = await verifyAdminWithBearerFallback(fbUser, bearer);
+  if (!adminOk) {
+    res.status(403).json({ error: 'Admin role required to view analytics.' });
+    return;
+  }
+
+  const totalVisitors = (
+    db.prepare('SELECT COUNT(*) as c FROM analytics_visitors').get() as { c: number }
+  ).c;
+  const totalVisits = (
+    db.prepare('SELECT COALESCE(SUM(visit_count), 0) as s FROM analytics_visitors').get() as {
+      s: number;
+    }
+  ).s;
+  const todayStart = new Date();
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const todayVisitors = (
+    db
+      .prepare('SELECT COUNT(*) as c FROM analytics_visitors WHERE last_seen_at >= ?')
+      .get(todayStart.toISOString()) as { c: number }
+  ).c;
+
+  const referrals = db
+    .prepare(
+      `SELECT source_key, source_label, sample_url, visit_count, unique_visitors, last_visit_at
+       FROM analytics_referrals
+       ORDER BY unique_visitors DESC, visit_count DESC
+       LIMIT 50`
+    )
+    .all() as {
+    source_key: string;
+    source_label: string;
+    sample_url: string;
+    visit_count: number;
+    unique_visitors: number;
+    last_visit_at: string;
+  }[];
+
+  res.json({
+    totalVisitors,
+    totalVisits,
+    todayVisitors,
+    activeUsers: getLiveOnlineCount(),
+    referrals,
+    updatedAt: new Date().toISOString(),
+  });
+});
+
+// ============================================================================
 // Vite Dev Middleware / Static Prod Serving
 // ============================================================================
 const PORT = Number(process.env.PORT) || 3000;

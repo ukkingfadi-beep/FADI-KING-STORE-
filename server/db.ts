@@ -163,6 +163,32 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS analytics_visitors (
+    visitor_id TEXT PRIMARY KEY,
+    first_referrer_source TEXT NOT NULL DEFAULT 'Direct / Bookmark',
+    first_referrer_url TEXT NOT NULL DEFAULT '',
+    last_referrer_source TEXT NOT NULL DEFAULT 'Direct / Bookmark',
+    last_referrer_url TEXT NOT NULL DEFAULT '',
+    visit_count INTEGER NOT NULL DEFAULT 1,
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS analytics_referrals (
+    source_key TEXT PRIMARY KEY,
+    source_label TEXT NOT NULL,
+    sample_url TEXT NOT NULL DEFAULT '',
+    visit_count INTEGER NOT NULL DEFAULT 0,
+    unique_visitors INTEGER NOT NULL DEFAULT 0,
+    last_visit_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS analytics_visitor_sources (
+    visitor_id TEXT NOT NULL,
+    source_key TEXT NOT NULL,
+    PRIMARY KEY (visitor_id, source_key)
+  );
 `);
 
 function ensureColumn(table: string, column: string, definition: string): void {

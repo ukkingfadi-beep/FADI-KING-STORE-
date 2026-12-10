@@ -308,6 +308,23 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["tokenId", "userId", "email", "role", "token", "platform", "updatedAt"]
+    },
+    "BanAppeal": {
+      "title": "BanAppeal",
+      "description": "Global site ban review appeal submitted by a globally banned user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 40 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 120 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "unbanned", "maintained"] },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "userEmail", "reason", "status", "adminNote", "reviewedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -390,6 +407,10 @@
     "/fcm_tokens/{tokenId}": {
       "schema": { "$ref": "#/entities/FcmToken" },
       "description": "Registered FCM device tokens for push alerts."
+    },
+    "/ban_appeals/{appealId}": {
+      "schema": { "$ref": "#/entities/BanAppeal" },
+      "description": "Global site ban review requests submitted by banned users."
     }
   }
 }
