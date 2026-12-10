@@ -321,6 +321,30 @@ function replaceMetaContent(
   );
 }
 
+function withVersionQuery(absUrl: string, updatedAt: string): string {
+  if (!updatedAt) return absUrl;
+  const ts = Date.parse(updatedAt);
+  if (!Number.isFinite(ts) || ts <= 0) return absUrl;
+  try {
+    const u = new URL(absUrl);
+    if (u.pathname === '/brand-dp.jpg' || u.pathname === '/api/brand-image') {
+      u.searchParams.set('v', String(Math.floor(ts / 1000)));
+      return u.toString();
+    }
+  } catch {
+    // Keep original URL
+  }
+  return absUrl;
+}
+
+function guessImageMime(urlStr: string): string {
+  const lower = urlStr.toLowerCase();
+  if (lower.includes('.png')) return 'image/png';
+  if (lower.includes('.webp')) return 'image/webp';
+  if (lower.includes('.gif')) return 'image/gif';
+  return 'image/jpeg';
+}
+
 export function injectDynamicOgIntoHtml(
   rawHtml: string,
   meta: ResolvedOgMeta,
@@ -328,7 +352,8 @@ export function injectDynamicOgIntoHtml(
 ): string {
   let html = rawHtml;
   const safeTitleText = escapeHtmlText(meta.title);
-  const absImageUrl = resolveAbsoluteMediaUrl(meta.imageUrl, canonicalBaseUrl);
+  const rawAbsImageUrl = resolveAbsoluteMediaUrl(meta.imageUrl, canonicalBaseUrl);
+  const absImageUrl = withVersionQuery(rawAbsImageUrl, meta.updatedAt);
   const activeLogoHref = isSafeHttpOrRootPath(meta.logoUrl) ? meta.logoUrl : '/brand-dp.jpg';
 
   if (/<title>[\s\S]*?<\/title>/i.test(html)) {
@@ -340,6 +365,8 @@ export function injectDynamicOgIntoHtml(
   html = replaceMetaContent(html, 'property', 'og:description', meta.description);
   html = replaceMetaContent(html, 'property', 'og:image', absImageUrl);
   html = replaceMetaContent(html, 'property', 'og:image:secure_url', absImageUrl);
+  html = replaceMetaContent(html, 'property', 'og:image:type', guessImageMime(absImageUrl));
+  html = replaceMetaContent(html, 'property', 'og:image:alt', `${meta.siteName || 'FADI KING STORE'} — Official VIP Emblem`);
   html = replaceMetaContent(html, 'name', 'twitter:title', meta.title);
   html = replaceMetaContent(html, 'name', 'twitter:description', meta.description);
   html = replaceMetaContent(html, 'name', 'twitter:image', absImageUrl);

@@ -269,6 +269,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [brandSaveProgress, setBrandSaveProgress] = useState('');
   const [brandSaveError, setBrandSaveError] = useState('');
   const [brandCopied, setBrandCopied] = useState(false);
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
 
   const [feedback, setFeedback] = useState('');
   const [seeding, setSeeding] = useState(false);
@@ -3690,10 +3691,34 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="text-xs font-mono text-blue-600 dark:text-sky-300 underline truncate">
-                    https://fadi-king-store11.vercel.app/
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <div className="text-xs font-mono text-blue-600 dark:text-sky-300 underline truncate">
+                      https://fadi-king-store11.vercel.app/
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const baseOrigin =
+                          typeof window !== 'undefined' &&
+                          window.location.origin &&
+                          !window.location.origin.includes('localhost')
+                            ? window.location.origin
+                            : 'https://fadi-king-store11.vercel.app';
+                        const freshShareUrl = `${baseOrigin}/?v=${Math.floor(Date.now() / 1000)}`;
+                        navigator.clipboard?.writeText(freshShareUrl);
+                        setShareLinkCopied(true);
+                        window.setTimeout(() => setShareLinkCopied(false), 2500);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95"
+                    >
+                      {shareLinkCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      {shareLinkCopied ? 'Fresh Link Copied!' : 'Copy Fresh Share Link'}
+                    </button>
                   </div>
                 </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  <strong>WhatsApp Tip:</strong> WhatsApp caches previously shared exact links for several days. Use <strong>Copy Fresh Share Link</strong> (<code className="font-mono">?v=...</code>) whenever you update your DP so WhatsApp fetches the new emblem immediately.
+                </p>
               </div>
 
               {/* Website Header & Store Logo Live Preview */}

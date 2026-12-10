@@ -1,15 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0B1324" />
-      <stop offset="100%" stop-color="#1E3A8A" />
+    <linearGradient id="obsidian" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141312" />
+      <stop offset="100%" stop-color="#090807" />
     </linearGradient>
-    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#60A5FA" />
-      <stop offset="100%" stop-color="#2563EB" />
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF1B8" />
+      <stop offset="45%" stop-color="#E5B84B" />
+      <stop offset="100%" stop-color="#9A6B19" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <circle cx="256" cy="256" r="186" fill="none" stroke="#3B82F6" stroke-opacity="0.35" stroke-width="10" />
-  <path d="M286 98L142 282h102l-26 132 152-194H266l20-122z" fill="url(#bolt)" stroke="#EFF6FF" stroke-width="10" stroke-linejoin="round" />
+  <rect width="512" height="512" rx="108" fill="url(#obsidian)" />
+  <rect x="20" y="20" width="472" height="472" rx="92" fill="none" stroke="url(#gold)" stroke-opacity="0.38" stroke-width="6" />
+  <path d="M188 150l28-46 40 34 40-34 28 46z" fill="url(#gold)" />
+  <path d="M164 166h184v112c0 64-46 112-92 132-46-20-92-68-92-132V166z" fill="none" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round" />
+  <text x="256" y="294" text-anchor="middle" font-family="Georgia, serif" font-weight="800" font-size="112" fill="url(#gold)" letter-spacing="-4">FK</text>
+  <text x="256" y="454" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="36" fill="url(#gold)" letter-spacing="4">FADI KING</text>
 </svg>

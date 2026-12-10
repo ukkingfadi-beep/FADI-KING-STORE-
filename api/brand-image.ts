@@ -1,5 +1,126 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { fetchBrandMediaImageById } from '../server/ogMeta';
+
+const ALLOWED_BRAND_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+function readFirebaseClientConfig(): {
+  projectId: string;
+  firestoreDatabaseId: string;
+  apiKey: string;
+} {
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as {
+        projectId?: string;
+        firestoreDatabaseId?: string;
+        apiKey?: string;
+      };
+      if (parsed.projectId && parsed.projectId !== 'remixed-project-id') {
+        return {
+          projectId: String(parsed.projectId).trim(),
+          firestoreDatabaseId:
+            String(parsed.firestoreDatabaseId || '(default)').trim() || '(default)',
+          apiKey: String(parsed.apiKey || '').trim(),
+        };
+      }
+    }
+  } catch {
+    // Fall back to environment variables
+  }
+  return {
+    projectId: String(process.env.VITE_FIREBASE_PROJECT_ID || '').trim(),
+    firestoreDatabaseId:
+      String(process.env.VITE_FIREBASE_DATABASE_ID || '(default)').trim() || '(default)',
+    apiKey: String(process.env.VITE_FIREBASE_API_KEY || '').trim(),
+  };
+}
+
+async function fetchBrandMediaImageById(
+  assetId: string
+): Promise<{ buffer: Buffer; contentType: string } | null> {
+  const cleanId = assetId.trim();
+  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(cleanId)) {
+    return null;
+  }
+
+  const cfg = readFirebaseClientConfig();
+  if (!cfg.projectId || !cfg.apiKey) {
+    return null;
+  }
+
+  const baseDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    cfg.projectId
+  )}/databases/${encodeURIComponent(
+    cfg.firestoreDatabaseId
+  )}/documents/media_assets/${encodeURIComponent(cleanId)}`;
+
+  try {
+    const metaRes = await fetch(`${baseDocUrl}?key=${encodeURIComponent(cfg.apiKey)}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!metaRes.ok) return null;
+
+    const metaJson = (await metaRes.json()) as {
+      fields?: {
+        kind?: { stringValue?: string };
+        mimeType?: { stringValue?: string };
+      };
+    };
+    const kind = String(metaJson.fields?.kind?.stringValue || '').toLowerCase();
+    const rawMime = String(metaJson.fields?.mimeType?.stringValue || '').toLowerCase();
+    if (kind !== 'image' || !ALLOWED_BRAND_IMAGE_MIMES.has(rawMime)) {
+      return null;
+    }
+
+    const chunksRes = await fetch(
+      `${baseDocUrl}/chunks?pageSize=20&key=${encodeURIComponent(cfg.apiKey)}`,
+      {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+      }
+    );
+    if (!chunksRes.ok) return null;
+
+    const chunksJson = (await chunksRes.json()) as {
+      documents?: {
+        fields?: {
+          index?: { integerValue?: string; doubleValue?: number };
+          data?: { stringValue?: string };
+        };
+      }[];
+    };
+    const docs = Array.isArray(chunksJson.documents) ? chunksJson.documents : [];
+    if (docs.length === 0) return null;
+
+    docs.sort((a, b) => {
+      const idxA = Number(a.fields?.index?.integerValue ?? a.fields?.index?.doubleValue ?? 0);
+      const idxB = Number(b.fields?.index?.integerValue ?? b.fields?.index?.doubleValue ?? 0);
+      return idxA - idxB;
+    });
+
+    const buffers = docs.map((d) =>
+      Buffer.from(String(d.fields?.data?.stringValue || ''), 'base64')
+    );
+    const fullBuffer = Buffer.concat(buffers);
+    if (fullBuffer.length === 0) return null;
+
+    return {
+      buffer: fullBuffer,
+      contentType: rawMime === 'image/jpg' ? 'image/jpeg' : rawMime,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method && req.method !== 'GET' && req.method !== 'HEAD') {

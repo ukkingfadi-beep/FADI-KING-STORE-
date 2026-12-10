@@ -1365,7 +1365,6 @@ export default function App() {
           <InfinitySplashScreen
             key="infinity-splash"
             brandName={settings.site_name || 'FADI KING STORE'}
-            logoUrl={activeBrandLogoUrl || undefined}
           />
         )}
       </AnimatePresence>
