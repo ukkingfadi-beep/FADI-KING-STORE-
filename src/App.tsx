@@ -125,7 +125,7 @@ import { OfficialChannel } from './components/OfficialChannel';
 import { WalletView, PurchasesView } from './components/WalletAndPurchases';
 import { AdminPanel } from './components/AdminPanel';
 import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
-import { ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
+import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
 import { LiveScreenModal } from './components/LiveScreenModal';
 
@@ -214,9 +214,11 @@ export default function App() {
     id: string;
     title: string;
     body: string;
+    audioUrl?: string;
     url?: string;
   } | null>(null);
   const [liveDepositAlert, setLiveDepositAlert] = useState<DepositRequest | null>(null);
+  const [onlineUsersCount, setOnlineUsersCount] = useState<number>(1);
 
   // Theme & Sound state
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -302,6 +304,89 @@ export default function App() {
   const seenNotificationIdsRef = useRef<Set<string> | null>(null);
   const seenPendingDepositIdsRef = useRef<Set<string> | null>(null);
   const seenChatIdsRef = useRef<Set<string> | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const presenceSessionIdRef = useRef<string>(
+    `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+  );
+
+  useEffect(() => {
+    if (searchOpen) {
+      const id = window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      return () => window.clearTimeout(id);
+    }
+  }, [searchOpen]);
+
+  // Zero-Firestore-Write Live Online Users Tracking (/ws + HTTP Heartbeat)
+  useEffect(() => {
+    let active = true;
+    let ws: WebSocket | null = null;
+    let reconnectTimer: number | null = null;
+
+    const pingHttpPresence = async () => {
+      try {
+        const res = await fetch('/api/presence/ping', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: presenceSessionIdRef.current }),
+        });
+        if (res.ok && active) {
+          const data = (await res.json()) as { count?: number };
+          if (typeof data.count === 'number' && data.count > 0) {
+            setOnlineUsersCount(data.count);
+          }
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    const connectWs = () => {
+      if (!active || typeof window === 'undefined') return;
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data)) as {
+              event?: string;
+              payload?: { count?: number };
+            };
+            if (
+              msg.event === 'presence:count' &&
+              typeof msg.payload?.count === 'number' &&
+              msg.payload.count > 0
+            ) {
+              setOnlineUsersCount(msg.payload.count);
+            }
+          } catch {
+            // Ignore malformed messages
+          }
+        };
+        ws.onclose = () => {
+          if (active) {
+            reconnectTimer = window.setTimeout(connectWs, 8000);
+          }
+        };
+      } catch {
+        // Fall back silently to HTTP heartbeat
+      }
+    };
+
+    void pingHttpPresence();
+    connectWs();
+    const hb = window.setInterval(() => void pingHttpPresence(), 25000);
+
+    return () => {
+      active = false;
+      window.clearInterval(hb);
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      try {
+        ws?.close();
+      } catch {
+        // Ignore
+      }
+    };
+  }, []);
 
   const effectiveSettings = useMemo<SiteSettings>(
     () => (currencyOverride ? { ...settings, currency_mode: currencyOverride } : settings),
@@ -699,6 +784,7 @@ export default function App() {
                     id: item.id,
                     title: item.title,
                     body: item.body,
+                    audioUrl: item.audio_url || undefined,
                     url: item.type === 'deposit' ? '/?tab=wallet' : '/?tab=catalog',
                   });
                 }
@@ -772,6 +858,7 @@ export default function App() {
                 id: item.id,
                 title: item.title,
                 body: item.body,
+                audioUrl: item.audio_url || undefined,
                 url: '/?tab=catalog',
               });
             }
@@ -1159,6 +1246,9 @@ export default function App() {
         />
 
         <main className="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-5 space-y-5 overflow-x-clip">
+          <h1 className="sr-only">
+            Fadi King MD Digital Store — Official Fadi King Store, Fahad King Store, Mr Fadi King Store &amp; FADI KING MD VIP Digital Toolkit
+          </h1>
           {/* High-Priority Real-Time Admin Deposit Alert Banner */}
           {isAdmin && liveDepositAlert && (
             <motion.div
@@ -1215,47 +1305,52 @@ export default function App() {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl bg-blue-600 text-white p-3.5 shadow-lg flex items-center justify-between gap-3"
+              className="rounded-2xl bg-blue-600 text-white p-3.5 shadow-lg space-y-2"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <Bell className="w-5 h-5 shrink-0" />
-                <div className="min-w-0">
-                  <div className="font-display font-bold text-xs sm:text-sm truncate">
-                    {liveToast.title}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Bell className="w-5 h-5 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-display font-bold text-xs sm:text-sm truncate">
+                      {liveToast.title}
+                    </div>
+                    <div className="text-xs text-blue-100 line-clamp-2">{liveToast.body}</div>
                   </div>
-                  <div className="text-xs text-blue-100 line-clamp-2">{liveToast.body}</div>
                 </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {liveToast.url && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {liveToast.url && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (liveToast.url?.includes('tab=wallet')) setActiveTab('wallet');
+                        else if (liveToast.url?.includes('tab=catalog')) setActiveTab('catalog');
+                        else if (liveToast.url?.includes('tab=channel')) setActiveTab('channel');
+                        setLiveToast(null);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-white text-blue-700 text-xs font-bold"
+                    >
+                      Open
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      if (liveToast.url?.includes('tab=wallet')) setActiveTab('wallet');
-                      else if (liveToast.url?.includes('tab=catalog')) setActiveTab('catalog');
-                      else if (liveToast.url?.includes('tab=channel')) setActiveTab('channel');
-                      setLiveToast(null);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-white text-blue-700 text-xs font-bold"
+                    onClick={() => setLiveToast(null)}
+                    className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25"
+                    aria-label="Dismiss notification"
                   >
-                    Open
+                    <X className="w-4 h-4" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setLiveToast(null)}
-                  className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25"
-                  aria-label="Dismiss notification"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                </div>
               </div>
+              {liveToast.audioUrl && (
+                <ResolvedAudio src={liveToast.audioUrl} controls className="w-full h-8" />
+              )}
             </motion.div>
           )}
 
-          {/* Expandable Search Bar + Filter Drawer (Visible in VIP Shop / Catalog or when Search toggled) */}
+          {/* Expandable Search Bar + Filter Drawer (Visible in VIP Shop / Catalog or whenever Search toggled from header) */}
           <AnimatePresence>
-            {(activeTab === 'catalog' || (activeTab === 'home' && searchOpen)) && (
+            {(activeTab === 'catalog' || searchOpen) && (
               <motion.section
                 initial={{ opacity: 0, y: -10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -1267,11 +1362,12 @@ export default function App() {
                   <div className="relative flex-1">
                     <Search className="w-4 h-4 text-slate-400 dark:text-purple-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
+                      ref={searchInputRef}
                       type="search"
                       value={searchQuery}
                       onChange={(e) => {
                         setSearchQuery(e.target.value);
-                        if (activeTab === 'home' && e.target.value.trim()) {
+                        if (activeTab !== 'catalog' && e.target.value.trim()) {
                           setActiveTab('catalog');
                         }
                       }}
@@ -1291,6 +1387,16 @@ export default function App() {
                   >
                     <SlidersHorizontal className="w-4 h-4" />
                   </button>
+                  {searchOpen && activeTab !== 'catalog' && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchOpen(false)}
+                      aria-label="Close search"
+                      className="w-11 h-11 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#15142B] text-slate-500 dark:text-slate-300 flex items-center justify-center shrink-0 active:scale-95"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 <AnimatePresence>
@@ -1944,6 +2050,7 @@ export default function App() {
               messages={visibleChatMessages}
               user={user}
               isAdmin={isAdmin}
+              onlineCount={onlineUsersCount}
               settings={effectiveSettings}
               adminUsersMap={adminUsersMap}
               onOpenAuth={() => setAuthModalOpen(true)}
@@ -2461,6 +2568,12 @@ export default function App() {
           )}
           </motion.div>
           </AnimatePresence>
+
+          <footer className="pt-2 pb-1 text-center">
+            <p className="text-[10px] sm:text-[11px] text-slate-400/80 dark:text-slate-500/80 leading-relaxed">
+              Fadi King MD Digital Store — Official Fadi King Store, Fahad King Store &amp; Mr Fadi King Store (FADI KING MD) · VIP Digital Toolkit, Pro Apps &amp; Instant Wallet Delivery
+            </p>
+          </footer>
         </main>
 
         <OfflineIndicator />

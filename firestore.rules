@@ -367,10 +367,11 @@ service cloud.firestore {
 
     function isValidNotification(data) {
       return data.keys().hasAll(['userId', 'title', 'body', 'type', 'isRead', 'createdAt'])
-        && data.keys().hasOnly(['userId', 'title', 'body', 'type', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'audioUrl', 'type', 'isRead', 'createdAt'])
         && isValidId(data.userId)
         && isStringBetween(data.title, 1, 100)
         && isStringBetween(data.body, 1, 300)
+        && (!data.keys().hasAny(['audioUrl']) || isOptionalStringMax(data.audioUrl, 150000))
         && (data.type == 'deposit' || data.type == 'purchase' || data.type == 'release' || data.type == 'system')
         && data.isRead is bool
         && data.createdAt is timestamp;
@@ -725,12 +726,15 @@ service cloud.firestore {
         );
       allow update: if isSignedIn() && isEmailVerified() && isValidId(notifId)
         && isValidNotification(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
         && (
-          isAdmin() ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'audioUrl', 'type', 'isRead'])
+          ) ||
           (
             resource.data.userId == request.auth.uid &&
-            incoming().userId == existing().userId &&
-            incoming().createdAt == existing().createdAt &&
             incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
           )
         );

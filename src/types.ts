@@ -142,6 +142,7 @@ export interface AppNotification {
   user_id: string | null;
   title: string;
   body: string;
+  audio_url?: string;
   type: 'deposit' | 'purchase' | 'release' | 'system';
   is_read: boolean;
   created_at: string;

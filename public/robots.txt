@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fadi-king-store11.vercel.app/sitemap.xml

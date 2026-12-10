@@ -21,7 +21,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import type { ChatMessage, SiteSettings, UserProfile } from '../types';
-import { formatPriceDisplay, formatTimeAgo, uploadMediaFile } from '../lib/api';
+import { formatTimeAgo, uploadMediaFile } from '../lib/api';
 import {
   adminAdjustUserDoc,
   deleteChatMessageForEveryone,
@@ -44,6 +44,7 @@ interface ChatRoomProps {
   user: UserProfile | null;
   settings: SiteSettings;
   isAdmin: boolean;
+  onlineCount?: number;
   adminUsersMap: Record<string, UserProfile>;
   onOpenAuth: () => void;
   onLocalHideMessage: (id: string) => void;
@@ -52,8 +53,8 @@ interface ChatRoomProps {
 export const ChatRoom: React.FC<ChatRoomProps> = ({
   messages,
   user,
-  settings,
   isAdmin,
+  onlineCount = 1,
   adminUsersMap,
   onOpenAuth,
   onLocalHideMessage,
@@ -272,7 +273,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/50 px-3 py-1 rounded-full tabular-nums shadow-[0_0_12px_rgba(16,185,129,0.2)]">
               <Users className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-300" />
-              Live
+              {Math.max(1, onlineCount)} Live
             </span>
           </div>
         </div>
@@ -323,11 +324,6 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             const isMine = user && msg.user_id === user.id;
             const canDeleteEveryone = Boolean(isAdmin || isMine);
             const knownUser = adminUsersMap[msg.user_id];
-            const senderEmail = isAdmin ? knownUser?.email : undefined;
-            const senderBalance =
-              isAdmin && knownUser
-                ? formatPriceDisplay(knownUser.wallet_balance, settings).primary
-                : null;
             const resolvedRole: 'owner' | 'admin' | 'user' =
               msg.sender_role === 'owner' || isOwnerEmail(knownUser?.email) || (isMine && user?.is_owner)
                 ? 'owner'
@@ -374,16 +370,6 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-[#1B1932] text-slate-700 dark:text-slate-300 text-[10px] font-semibold">
                       <UserIcon className="w-2.5 h-2.5" />
                       USER
-                    </span>
-                  )}
-                  {senderEmail && (
-                    <span className="text-[10px] font-mono text-slate-400">
-                      ({senderEmail})
-                    </span>
-                  )}
-                  {senderBalance && (
-                    <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800">
-                      Bal: {senderBalance}
                     </span>
                   )}
                   <span className="text-[11px] text-slate-400">

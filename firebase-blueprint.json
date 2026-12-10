@@ -221,12 +221,13 @@
     },
     "Notification": {
       "title": "Notification",
-      "description": "User or global store alert notification.",
+      "description": "User or global store alert notification with optional admin voice note.",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 100 },
         "body": { "type": "string", "maxLength": 300 },
+        "audioUrl": { "type": "string", "maxLength": 150000 },
         "type": { "type": "string", "enum": ["deposit", "purchase", "release", "system"] },
         "isRead": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }

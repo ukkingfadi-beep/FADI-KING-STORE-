@@ -22,7 +22,6 @@ import {
   Play,
   Moon,
   Sun,
-  Trash2,
   Headphones,
   Monitor,
   Search,
@@ -41,7 +40,7 @@ import {
   formatTimeAgo,
   isValidOwnerContactNumber,
 } from '../lib/api';
-import { useResolvedMediaUrl } from './ResolvedMedia';
+import { ResolvedAudio, useResolvedMediaUrl } from './ResolvedMedia';
 import { PWAInstallButton } from './PWAInstallPrompt';
 
 export type ActiveTab =
@@ -76,8 +75,8 @@ interface HeaderAndNavProps {
   onOpenAuth: () => void;
   onLogout: () => void;
   onMarkNotificationsRead: () => void;
-  onDeleteNotification: (notif: AppNotification) => void;
-  onClearAllNotifications: () => void;
+  onDeleteNotification?: (notif: AppNotification) => void;
+  onClearAllNotifications?: () => void;
 }
 
 export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
@@ -102,8 +101,6 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   onOpenAuth,
   onLogout,
   onMarkNotificationsRead,
-  onDeleteNotification,
-  onClearAllNotifications,
 }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
@@ -189,18 +186,18 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         </div>
       )}
 
-      {/* Sticky Cosmic Violet & Gold Top Header (3-Line Menu + Full Brand Name Visible) */}
+      {/* Sticky Cosmic Violet & Gold Top Header (3-Line Menu + Full Brand Name + Top Search) */}
       <header className="sticky top-0 z-30 w-full bg-white/95 dark:bg-[#090816]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-amber-300/20 shadow-[0_1px_18px_rgba(245,196,94,0.08)] transition-colors overflow-x-clip">
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+        <div className="max-w-6xl mx-auto px-2 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-2 min-w-0">
           {/* Left: 3-Line Menu Trigger + Full Brand Wordmark */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => onSetDrawerOpen(true)}
               aria-label="Open menu"
-              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-slate-700 dark:text-amber-200/90 hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all shrink-0"
+              className="flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-slate-700 dark:text-amber-200/90 hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all shrink-0"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
             </button>
 
             <button
@@ -208,7 +205,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               onClick={onOpenHiddenAdmin}
               className="flex flex-col items-start text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
             >
-              <span className="font-display font-extrabold text-[13.5px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
+              <span className="font-display font-extrabold text-[12.5px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
                 <span className="text-slate-900 dark:bg-gradient-to-r dark:from-[#FCE5A2] dark:to-[#E2B250] dark:bg-clip-text dark:text-transparent">
                   {brandLeading}
                 </span>
@@ -221,7 +218,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   </>
                 )}
               </span>
-              <span className="text-[7.5px] sm:text-[10px] font-semibold tracking-[0.04em] sm:tracking-[0.08em] text-slate-500 dark:text-slate-300/80 uppercase whitespace-nowrap">
+              <span className="text-[6.5px] sm:text-[10px] font-semibold tracking-[0.02em] sm:tracking-[0.08em] text-slate-500 dark:text-slate-300/80 uppercase whitespace-nowrap">
                 {brandTagline}
               </span>
             </button>
@@ -252,7 +249,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             ))}
           </nav>
 
-          {/* Right Action Cluster (Currency Pill, Bell, Cart, VIP Profile Emblem) */}
+          {/* Right Action Cluster (Currency Pill, Search, Bell, Cart, VIP Profile Emblem) */}
           <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 relative">
             {/* Compact Currency Pill */}
             <button
@@ -261,20 +258,20 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 onSelectCurrencyMode(settings.currency_mode === 'PKR' ? 'USD' : 'PKR')
               }
               title="Switch Display Currency (USD / PKR)"
-              className="h-7 sm:h-8 px-1.5 sm:px-2.5 rounded-full border border-slate-200 dark:border-white/20 bg-slate-50 dark:bg-[#17162B] text-[9.5px] sm:text-[11px] font-mono font-bold text-slate-700 dark:text-slate-100 hover:border-amber-400 flex items-center gap-1 active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="h-6.5 sm:h-8 px-1.5 sm:px-2.5 rounded-full border border-slate-200 dark:border-white/20 bg-slate-50 dark:bg-[#17162B] text-[9px] sm:text-[11px] font-mono font-bold text-slate-700 dark:text-slate-100 hover:border-amber-400 flex items-center gap-1 active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <span>{settings.currency_mode === 'PKR' ? 'PKR Rs' : 'USD $'}</span>
             </button>
 
-            {/* Desktop Search Toggle (Catalog / VIP Shop always includes Search on mobile) */}
+            {/* Top Search Button (Always visible on mobile & desktop) */}
             <button
               type="button"
               onClick={onToggleSearch}
               aria-label="Search tools"
-              className={`hidden sm:flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
+              className={`flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
                 searchOpen
                   ? 'bg-purple-600/20 text-purple-600 dark:text-amber-300 border border-amber-300/40'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5'
               }`}
             >
               <Search className="w-4 h-4" />
@@ -326,116 +323,30 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             </div>
 
             {/* Notification Bell */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={handleToggleNotif}
-                aria-label="Notifications"
-                className="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative"
-              >
-                <Bell className="w-4.5 h-4.5 fill-current/20" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </button>
-
-              <AnimatePresence>
-                {notifOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setNotifOpen(false)}
-                    />
-                    <motion.div
-                      initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute right-0 mt-2 w-[min(calc(100vw-1rem),24rem)] bg-white dark:bg-[#131226] rounded-2xl shadow-2xl border border-slate-200 dark:border-amber-300/25 z-50 overflow-hidden"
-                    >
-                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-white/10 gap-2">
-                        <span className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                          Alert Center ({notifications.length})
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {notifications.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={onClearAllNotifications}
-                              className="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-[11px] font-semibold flex items-center gap-1"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              Clear All
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setNotifOpen(false)}
-                            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-white/10">
-                        {notifications.length === 0 ? (
-                          <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                            No notifications yet.
-                          </div>
-                        ) : (
-                          notifications.map((n) => (
-                            <div
-                              key={n.id}
-                              className={`px-4 py-3 text-left flex items-start justify-between gap-2.5 ${
-                                n.is_read
-                                  ? 'bg-white dark:bg-[#131226]'
-                                  : 'bg-amber-50/50 dark:bg-purple-500/15'
-                              }`}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-semibold text-xs text-slate-900 dark:text-white truncate">
-                                    {n.title}
-                                  </span>
-                                  <span className="text-[11px] text-slate-400 shrink-0">
-                                    {formatTimeAgo(n.created_at)}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
-                                  {n.body}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => onDeleteNotification(n)}
-                                title="Delete notification"
-                                aria-label="Delete notification"
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0 transition-colors"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
+            <button
+              type="button"
+              onClick={handleToggleNotif}
+              aria-label="Notifications"
+              className="h-7 w-7 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
+            >
+              <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 fill-current/20" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 right-0 min-w-[14px] h-[14px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
 
             {/* Golden Shopping Cart / Vault Bag */}
             <button
               type="button"
               onClick={() => onSelectTab('purchases')}
               aria-label="My Purchases"
-              className="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
+              className="h-7 w-7 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
             >
-              <ShoppingCart className="w-4.5 h-4.5" />
+              <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               {purchasesCount > 0 && (
-                <span className="absolute -top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-gradient-to-r from-[#F4D388] to-[#C89B42] text-slate-950 text-[9px] font-extrabold flex items-center justify-center tabular-nums shadow-xs">
+                <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full bg-gradient-to-r from-[#F4D388] to-[#C89B42] text-slate-950 text-[8.5px] font-extrabold flex items-center justify-center tabular-nums shadow-xs">
                   {purchasesCount}
                 </span>
               )}
@@ -447,7 +358,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               onClick={() => (user ? onSelectTab('account') : onOpenAuth())}
               aria-label={user ? 'VIP Account' : 'VIP Sign In'}
               title={user ? `@${user.username} — VIP Account` : 'Sign In / Join VIP'}
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border-2 border-amber-400/75 bg-gradient-to-b from-[#2A223B] to-[#131122] overflow-hidden flex flex-col items-center justify-center shrink-0 active:scale-95 transition-transform shadow-[0_0_12px_rgba(245,196,94,0.3)]"
+              className="h-7 w-7 sm:h-9 sm:w-9 rounded-full border-2 border-amber-400/75 bg-gradient-to-b from-[#2A223B] to-[#131122] overflow-hidden flex flex-col items-center justify-center shrink-0 active:scale-95 transition-transform shadow-[0_0_12px_rgba(245,196,94,0.3)]"
             >
               {user?.avatar_url ? (
                 <img
@@ -457,8 +368,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 />
               ) : (
                 <>
-                  <Crown className="w-3.5 h-3.5 text-amber-300 leading-none" />
-                  <span className="text-[7px] font-extrabold tracking-wider text-amber-200 leading-none mt-0.5">
+                  <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 leading-none" />
+                  <span className="text-[6.5px] sm:text-[7px] font-extrabold tracking-wider text-amber-200 leading-none mt-0.5">
                     VIP
                   </span>
                 </>
@@ -467,6 +378,79 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           </div>
         </div>
       </header>
+
+      {/* Compact Viewport-Anchored Alert Center Popup (Rendered outside header so it is never clipped) */}
+      <AnimatePresence>
+        {notifOpen && (
+          <div className="fixed inset-0 z-50">
+            <div
+              className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
+              onClick={() => setNotifOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.96 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed left-3 right-3 top-15 sm:left-auto sm:right-6 sm:top-17 sm:w-88 z-50 bg-white dark:bg-[#131226] rounded-2xl shadow-2xl border border-slate-200 dark:border-amber-300/30 overflow-hidden flex flex-col max-h-[68vh]"
+            >
+              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-white/10 gap-2 shrink-0 bg-slate-50/80 dark:bg-[#191731]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Bell className="w-4 h-4 text-amber-500 dark:text-amber-300 shrink-0" />
+                  <span className="font-display font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                    Alerts ({notifications.length})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(false)}
+                  aria-label="Close alerts"
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-white/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/10">
+                {notifications.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No notifications yet.
+                  </div>
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      className={`px-3.5 py-2.5 text-left space-y-1 ${
+                        n.is_read
+                          ? 'bg-white dark:bg-[#131226]'
+                          : 'bg-amber-50/50 dark:bg-purple-500/15'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-xs text-slate-900 dark:text-white leading-snug">
+                          {n.title}
+                        </span>
+                        <span className="text-[10px] text-slate-400 shrink-0 pt-0.5">
+                          {formatTimeAgo(n.created_at)}
+                        </span>
+                      </div>
+                      {n.body && (
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words">
+                          {n.body}
+                        </p>
+                      )}
+                      {n.audio_url && (
+                        <div className="pt-1">
+                          <ResolvedAudio src={n.audio_url} controls className="w-full h-8" />
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Animated Slide-Out Navigation Drawer */}
       <AnimatePresence>

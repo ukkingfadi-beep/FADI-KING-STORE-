@@ -393,6 +393,7 @@ export function mapNotification(id: string, data: Record<string, unknown>): AppN
     user_id: data.userId === 'ALL' ? null : String(data.userId || ''),
     title: String(data.title || ''),
     body: String(data.body || ''),
+    audio_url: String(data.audioUrl || ''),
     type: (data.type as AppNotification['type']) || 'system',
     is_read: Boolean(data.isRead),
     created_at: toIsoString(data.createdAt),
@@ -1295,7 +1296,8 @@ export async function adminDeleteAnnouncement(id: string): Promise<void> {
 export async function adminBroadcastNotification(
   title: string,
   body: string,
-  type: 'system' | 'release' = 'system'
+  type: 'system' | 'release' = 'system',
+  audioUrl = ''
 ): Promise<void> {
   const id = `sys_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   try {
@@ -1303,12 +1305,51 @@ export async function adminBroadcastNotification(
       userId: 'ALL',
       title: clip(title, 100),
       body: clip(body, 300),
+      ...(audioUrl ? { audioUrl: clip(audioUrl, 150000) } : {}),
       type,
       isRead: false,
       createdAt: serverTimestamp(),
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `notifications/${id}`);
+  }
+}
+
+export async function adminFetchAllNotifications(): Promise<AppNotification[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(100))
+    );
+    return snap.docs.map((d) => mapNotification(d.id, d.data()));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'notifications');
+  }
+}
+
+export async function adminUpdateNotification(params: {
+  id: string;
+  title: string;
+  body: string;
+  audioUrl?: string;
+  type: AppNotification['type'];
+}): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'notifications', params.id), {
+      title: clip(params.title, 100),
+      body: clip(params.body, 300),
+      audioUrl: clip(params.audioUrl || '', 150000),
+      type: params.type,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `notifications/${params.id}`);
+  }
+}
+
+export async function adminDeleteNotification(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'notifications', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `notifications/${id}`);
   }
 }
 

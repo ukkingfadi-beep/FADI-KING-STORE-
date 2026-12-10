@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ShieldCheck,
@@ -37,12 +37,15 @@ import {
   Headphones,
   X,
   Wand2,
+  Mic,
+  Square,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
 import type {
   AdminStats,
   Announcement,
+  AppNotification,
   Banner,
   Category,
   ChannelPost,
@@ -80,8 +83,10 @@ import {
   adminDeleteBanner,
   adminDeleteCategory,
   adminDeleteChannelPost,
+  adminDeleteNotification,
   adminDeleteProduct,
   adminFetchAllDeposits,
+  adminFetchAllNotifications,
   adminFetchAllUsers,
   adminFetchProductDeliverable,
   adminFetchStatsAndAllPurchases,
@@ -92,6 +97,7 @@ import {
   adminUpdateBannerHeight,
   adminUpdateCategoryIcon,
   adminUpdateCategoryStyle,
+  adminUpdateNotification,
   approveDepositAtomic,
   BOOTSTRAPPED_ADMIN_EMAIL,
   initializeStarterCatalogOnce,
@@ -196,6 +202,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [postPinned, setPostPinned] = useState(false);
   const [bcTitle, setBcTitle] = useState('');
   const [bcBody, setBcBody] = useState('');
+  const [bcType, setBcType] = useState<'system' | 'release' | 'deposit' | 'purchase'>('system');
+  const [bcAudioUrl, setBcAudioUrl] = useState('');
+  const [editingNotifId, setEditingNotifId] = useState<string | null>(null);
+  const [adminNotifications, setAdminNotifications] = useState<AppNotification[]>([]);
+  const [bcRecording, setBcRecording] = useState(false);
+  const bcMediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const bcAudioChunksRef = useRef<Blob[]>([]);
 
   // Banner / Category state
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
@@ -250,20 +263,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) return;
-    const [fetchedUsers, fetchedDeposits, purchaseStats, deviceCounts, serverPush] =
-      await Promise.all([
-        adminFetchAllUsers(),
-        adminFetchAllDeposits(),
-        adminFetchStatsAndAllPurchases(),
-        adminCountPushDevices(),
-        fetchPushServerStatus(),
-      ]);
+    const [
+      fetchedUsers,
+      fetchedDeposits,
+      purchaseStats,
+      deviceCounts,
+      serverPush,
+      fetchedNotifs,
+    ] = await Promise.all([
+      adminFetchAllUsers(),
+      adminFetchAllDeposits(),
+      adminFetchStatsAndAllPurchases(),
+      adminCountPushDevices(),
+      fetchPushServerStatus(),
+      adminFetchAllNotifications().catch(() => [] as AppNotification[]),
+    ]);
     setUsers(fetchedUsers);
     onUsersLoaded(fetchedUsers);
     setDeposits(fetchedDeposits);
     setAllPurchases(purchaseStats.purchases);
     setPushDevicesCount(deviceCounts);
     setPushServerStatus(serverPush);
+    setAdminNotifications(fetchedNotifs);
 
     const defaults: Record<string, string> = {};
     for (const d of fetchedDeposits) {
@@ -1953,51 +1974,213 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+            <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                   <Bell className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  Broadcast Push Notification to All Users
+                  {editingNotifId
+                    ? 'Edit Alert Notification'
+                    : 'Alert Notifications (Voice & Text)'}
                 </h3>
-                <span className="text-[11px] font-mono text-blue-600 dark:text-blue-400 font-semibold">
-                  {pushDevicesCount.total} devices
-                </span>
+                <div className="flex items-center gap-2">
+                  {editingNotifId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingNotifId(null);
+                        setBcTitle('');
+                        setBcBody('');
+                        setBcAudioUrl('');
+                        setBcType('system');
+                      }}
+                      className="text-xs font-semibold text-blue-600 dark:text-blue-400"
+                    >
+                      Cancel Edit
+                    </button>
+                  )}
+                  <span className="text-[11px] font-mono text-blue-600 dark:text-blue-400 font-semibold">
+                    {pushDevicesCount.total} devices
+                  </span>
+                </div>
               </div>
-              <input
-                type="text"
-                placeholder="Push Alert Title (e.g. New VIP Tool Released!)"
-                value={bcTitle}
-                onChange={(e) => setBcTitle(e.target.value)}
-                className={inputCls}
-              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  placeholder="Alert Title (e.g. New VIP Drop!)"
+                  value={bcTitle}
+                  onChange={(e) => setBcTitle(e.target.value)}
+                  className={`sm:col-span-2 ${inputCls}`}
+                />
+                <select
+                  value={bcType}
+                  onChange={(e) =>
+                    setBcType(e.target.value as 'system' | 'release' | 'deposit' | 'purchase')
+                  }
+                  className={inputCls}
+                >
+                  <option value="system">System Alert</option>
+                  <option value="release">New Release</option>
+                  <option value="deposit">Deposit Update</option>
+                  <option value="purchase">Purchase Info</option>
+                </select>
+              </div>
+
               <textarea
                 rows={2}
-                placeholder="Push message body to alert all app users..."
+                placeholder="Alert message body (or leave short caption if sending Voice Alert)..."
                 value={bcBody}
                 onChange={(e) => setBcBody(e.target.value)}
                 className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none"
               />
+
+              {/* Voice Alert Recorder & Gallery Audio Uploader */}
+              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <Mic className="w-3.5 h-3.5 text-purple-600 dark:text-amber-300" />
+                    Admin Voice Alert (Optional)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (bcRecording) {
+                          bcMediaRecorderRef.current?.stop();
+                          setBcRecording(false);
+                          return;
+                        }
+                        try {
+                          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                          const recorder = new MediaRecorder(stream);
+                          bcAudioChunksRef.current = [];
+                          recorder.ondataavailable = (ev) => {
+                            if (ev.data.size > 0) bcAudioChunksRef.current.push(ev.data);
+                          };
+                          recorder.onstop = async () => {
+                            stream.getTracks().forEach((t) => t.stop());
+                            const blob = new Blob(bcAudioChunksRef.current, {
+                              type: recorder.mimeType || 'audio/webm',
+                            });
+                            if (blob.size < 200) return;
+                            setUploadingField('alert_voice');
+                            try {
+                              const uploaded = await uploadMediaFile(blob, 'alert_voice', {
+                                preferredKind: 'audio',
+                              });
+                              setBcAudioUrl(uploaded.url);
+                            } catch (err) {
+                              setFeedback(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Could not upload recorded voice alert.'
+                              );
+                            } finally {
+                              setUploadingField('');
+                            }
+                          };
+                          bcMediaRecorderRef.current = recorder;
+                          recorder.start();
+                          setBcRecording(true);
+                        } catch {
+                          setFeedback('Microphone permission is required to record a voice alert.');
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 active:scale-95 ${
+                        bcRecording
+                          ? 'bg-rose-600 text-white animate-pulse'
+                          : 'bg-purple-600 hover:bg-purple-700 text-white'
+                      }`}
+                    >
+                      {bcRecording ? (
+                        <>
+                          <Square className="w-3 h-3 fill-white" />
+                          Stop Recording
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="w-3.5 h-3.5" />
+                          Record Voice
+                        </>
+                      )}
+                    </button>
+
+                    <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer hover:border-blue-500">
+                      <Upload className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                      {uploadingField === 'alert_voice' ? 'Uploading...' : 'Audio File'}
+                      <input
+                        type="file"
+                        accept="audio/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          handleUpload(
+                            file,
+                            'alert_voice',
+                            (url) => setBcAudioUrl(url),
+                            'audio'
+                          );
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {bcAudioUrl && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <ResolvedAudio src={bcAudioUrl} controls className="flex-1 h-8" />
+                    <button
+                      type="button"
+                      onClick={() => setBcAudioUrl('')}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-[11px] font-semibold shrink-0"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
-                disabled={sendingBroadcast}
+                disabled={sendingBroadcast || uploadingField === 'alert_voice'}
                 onClick={async () => {
-                  if (!bcTitle.trim() || !bcBody.trim()) return;
+                  const titleText = bcTitle.trim() || (bcAudioUrl ? 'Admin Voice Alert' : '');
+                  const bodyText = bcBody.trim() || (bcAudioUrl ? 'Tap play to listen to admin voice alert.' : '');
+                  if (!titleText || (!bodyText && !bcAudioUrl)) return;
                   setSendingBroadcast(true);
                   try {
-                    await adminBroadcastNotification(bcTitle.trim(), bcBody.trim(), 'system');
-                    const pushRes = await sendPushNotificationViaServer('/api/push/broadcast', {
-                      title: bcTitle.trim(),
-                      body: bcBody.trim(),
-                      url: '/?tab=catalog',
-                      type: 'broadcast',
-                    });
+                    if (editingNotifId) {
+                      await adminUpdateNotification({
+                        id: editingNotifId,
+                        title: titleText,
+                        body: bodyText,
+                        type: bcType,
+                        audioUrl: bcAudioUrl,
+                      });
+                      setFeedback('Alert notification updated for all users.');
+                      setEditingNotifId(null);
+                    } else {
+                      const pushType = bcType === 'release' ? 'release' : 'system';
+                      await adminBroadcastNotification(titleText, bodyText, pushType, bcAudioUrl);
+                      const pushRes = await sendPushNotificationViaServer('/api/push/broadcast', {
+                        title: titleText,
+                        body: bodyText,
+                        url: '/?tab=catalog',
+                        type: pushType === 'release' ? 'release' : 'broadcast',
+                      });
+                      setFeedback(
+                        pushRes.dispatched
+                          ? `Broadcast saved & FCM push sent to ${pushRes.dispatched} device(s).`
+                          : 'Live alert notification sent to all active users.'
+                      );
+                    }
                     setBcTitle('');
                     setBcBody('');
-                    setFeedback(
-                      pushRes.dispatched
-                        ? `Broadcast saved & FCM push sent to ${pushRes.dispatched} device(s).`
-                        : 'Live broadcast notification sent to all active users.'
-                    );
+                    setBcAudioUrl('');
+                    setBcType('system');
+                    const refreshed = await adminFetchAllNotifications().catch(() => []);
+                    setAdminNotifications(refreshed);
                   } finally {
                     setSendingBroadcast(false);
                   }
@@ -2005,8 +2188,94 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className="w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98]"
               >
                 <Send className="w-3.5 h-3.5" />
-                {sendingBroadcast ? 'Sending Push Broadcast...' : 'Send Push Notification to All Users'}
+                {sendingBroadcast
+                  ? 'Saving...'
+                  : editingNotifId
+                  ? 'Save Alert Changes'
+                  : 'Send Alert Notification to All Users'}
               </button>
+
+              {/* All Old & New Alert Notifications Management (Edit / Delete ONLY inside Admin Panel) */}
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span>All Sent Alerts ({adminNotifications.length})</span>
+                  <span>Old &amp; New</span>
+                </div>
+                <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                  {adminNotifications.length === 0 ? (
+                    <div className="py-4 text-center text-xs text-slate-400">
+                      No alert notifications found.
+                    </div>
+                  ) : (
+                    adminNotifications.map((n) => (
+                      <div
+                        key={n.id}
+                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1.5 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-slate-900 dark:text-white">
+                                {n.title}
+                              </span>
+                              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                {n.type}
+                              </span>
+                              <span className="text-[10px] text-slate-400">
+                                {n.user_id === 'ALL' ? 'Broadcast' : n.user_id} · {formatTimeAgo(n.created_at)}
+                              </span>
+                            </div>
+                            {n.body && (
+                              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 break-words">
+                                {n.body}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingNotifId(n.id);
+                                setBcTitle(n.title);
+                                setBcBody(n.body);
+                                setBcType(n.type);
+                                setBcAudioUrl(n.audio_url || '');
+                              }}
+                              title="Edit notification"
+                              className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await adminDeleteNotification(n.id);
+                                setAdminNotifications((prev) =>
+                                  prev.filter((item) => item.id !== n.id)
+                                );
+                                if (editingNotifId === n.id) {
+                                  setEditingNotifId(null);
+                                  setBcTitle('');
+                                  setBcBody('');
+                                  setBcAudioUrl('');
+                                }
+                                setFeedback('Alert notification deleted.');
+                              }}
+                              title="Delete notification"
+                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        {n.audio_url && (
+                          <ResolvedAudio src={n.audio_url} controls className="w-full h-8" />
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>

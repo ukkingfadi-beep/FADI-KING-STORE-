@@ -349,6 +349,25 @@ interface ClientMeta {
 }
 
 const clients = new Set<ClientMeta>();
+const httpPresence = new Map<string, number>();
+const HTTP_PRESENCE_TTL_MS = 45000;
+
+function pruneHttpPresence(): boolean {
+  const cutoff = Date.now() - HTTP_PRESENCE_TTL_MS;
+  let removed = false;
+  for (const [sid, ts] of httpPresence.entries()) {
+    if (ts < cutoff) {
+      httpPresence.delete(sid);
+      removed = true;
+    }
+  }
+  return removed;
+}
+
+function getLiveOnlineCount(): number {
+  pruneHttpPresence();
+  return Math.max(clients.size, httpPresence.size, 1);
+}
 
 function broadcastAll(event: string, payload: unknown): void {
   const msg = JSON.stringify({ event, payload });
@@ -369,8 +388,32 @@ function broadcastToUser(userId: string, event: string, payload: unknown): void 
 }
 
 function broadcastPresence(): void {
-  broadcastAll('presence:count', { count: clients.size });
+  broadcastAll('presence:count', { count: getLiveOnlineCount() });
 }
+
+setInterval(() => {
+  if (pruneHttpPresence()) {
+    broadcastPresence();
+  }
+}, 15000);
+
+app.post('/api/presence/ping', (req, res) => {
+  const rawSid = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+  const sid = /^[a-zA-Z0-9_-]{4,80}$/.test(rawSid)
+    ? rawSid
+    : `anon_${crypto.randomBytes(6).toString('hex')}`;
+  const hadSession = httpPresence.has(sid);
+  httpPresence.set(sid, Date.now());
+  const count = getLiveOnlineCount();
+  if (!hadSession) {
+    broadcastPresence();
+  }
+  res.json({ sessionId: sid, count });
+});
+
+app.get('/api/presence', (_req, res) => {
+  res.json({ count: getLiveOnlineCount() });
+});
 
 wss.on('connection', (ws) => {
   const meta: ClientMeta = { ws };
