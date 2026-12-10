@@ -10,18 +10,22 @@ export interface ResolvedOgMeta {
   updatedAt: string;
 }
 
+const DEFAULT_ORIGIN = 'https://fadi-king-store11.vercel.app';
+
 const DEFAULT_OG_META: ResolvedOgMeta = {
   siteName: 'FADI KING STORE',
   title: 'Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit',
   description:
     'Fadi King MD Digital Store (Fadi King Store, Fahad King Store & Mr Fadi King Store) — Official FADI KING MD VIP digital toolkit, pro apps, security utilities, and instant wallet delivery.',
-  imageUrl: 'https://fadi-king-store11.vercel.app/pwa-512x512.png',
-  logoUrl: '',
+  imageUrl: '/brand-dp.jpg',
+  logoUrl: '/brand-dp.jpg',
   updatedAt: '',
 };
 
 let cachedMeta: { value: ResolvedOgMeta; fetchedAt: number } | null = null;
 let lastManualRefreshAt = 0;
+
+const brandImageCache = new Map<string, { buffer: Buffer; contentType: string }>();
 
 export function invalidateOgMetaCache(): void {
   cachedMeta = null;
@@ -78,6 +82,29 @@ function isSafeHttpUrl(val: string): boolean {
   }
 }
 
+function isSafeHttpOrRootPath(val: string): boolean {
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > 2000) return false;
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.includes('..') && /^\/[a-zA-Z0-9_./?=&%-]+$/.test(trimmed);
+  }
+  return isSafeHttpUrl(trimmed);
+}
+
+function resolveAbsoluteMediaUrl(val: string, canonicalBaseUrl?: string): string {
+  const trimmed = val.trim();
+  if (!trimmed) return `${DEFAULT_ORIGIN}/brand-dp.jpg`;
+  if (isSafeHttpUrl(trimmed)) return trimmed;
+  if (isSafeHttpOrRootPath(trimmed)) {
+    const base =
+      canonicalBaseUrl && isSafeHttpUrl(canonicalBaseUrl)
+        ? canonicalBaseUrl.replace(/\/+$/, '')
+        : DEFAULT_ORIGIN;
+    return `${base}${trimmed}`;
+  }
+  return `${DEFAULT_ORIGIN}/brand-dp.jpg`;
+}
+
 function readFirestoreString(
   fields: Record<string, { stringValue?: unknown }> | undefined,
   key: string
@@ -127,17 +154,17 @@ export async function fetchLiveOgMeta(forceRefresh = false): Promise<ResolvedOgM
     const rawTitle = readFirestoreString(fields, 'linkPreviewTitle');
     const rawDesc = readFirestoreString(fields, 'linkPreviewDescription');
 
-    const safePreviewUrl = isSafeHttpUrl(rawPreviewUrl)
+    const safePreviewUrl = isSafeHttpOrRootPath(rawPreviewUrl)
       ? rawPreviewUrl
-      : isSafeHttpUrl(rawLogoUrl)
+      : isSafeHttpOrRootPath(rawLogoUrl)
       ? rawLogoUrl
       : DEFAULT_OG_META.imageUrl;
 
-    const safeLogoUrl = isSafeHttpUrl(rawLogoUrl)
+    const safeLogoUrl = isSafeHttpOrRootPath(rawLogoUrl)
       ? rawLogoUrl
-      : isSafeHttpUrl(rawPreviewUrl)
+      : isSafeHttpOrRootPath(rawPreviewUrl)
       ? rawPreviewUrl
-      : '';
+      : DEFAULT_OG_META.logoUrl;
 
     const resolved: ResolvedOgMeta = {
       siteName: siteName.slice(0, 60),
@@ -155,8 +182,105 @@ export async function fetchLiveOgMeta(forceRefresh = false): Promise<ResolvedOgM
   }
 }
 
+const ALLOWED_BRAND_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+export async function fetchBrandMediaImageById(
+  assetId: string
+): Promise<{ buffer: Buffer; contentType: string } | null> {
+  const cleanId = assetId.trim();
+  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(cleanId)) {
+    return null;
+  }
+
+  const cached = brandImageCache.get(cleanId);
+  if (cached) return cached;
+
+  const cfg = readFirebaseClientConfig();
+  if (!cfg.projectId || !cfg.apiKey) {
+    return null;
+  }
+
+  const baseDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    cfg.projectId
+  )}/databases/${encodeURIComponent(
+    cfg.firestoreDatabaseId
+  )}/documents/media_assets/${encodeURIComponent(cleanId)}`;
+
+  try {
+    const metaRes = await fetch(`${baseDocUrl}?key=${encodeURIComponent(cfg.apiKey)}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!metaRes.ok) return null;
+
+    const metaJson = (await metaRes.json()) as {
+      fields?: {
+        kind?: { stringValue?: string };
+        mimeType?: { stringValue?: string };
+      };
+    };
+    const kind = String(metaJson.fields?.kind?.stringValue || '').toLowerCase();
+    const rawMime = String(metaJson.fields?.mimeType?.stringValue || '').toLowerCase();
+    if (kind !== 'image' || !ALLOWED_BRAND_IMAGE_MIMES.has(rawMime)) {
+      return null;
+    }
+
+    const chunksRes = await fetch(
+      `${baseDocUrl}/chunks?pageSize=20&key=${encodeURIComponent(cfg.apiKey)}`,
+      {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+      }
+    );
+    if (!chunksRes.ok) return null;
+
+    const chunksJson = (await chunksRes.json()) as {
+      documents?: {
+        fields?: {
+          index?: { integerValue?: string; doubleValue?: number };
+          data?: { stringValue?: string };
+        };
+      }[];
+    };
+    const docs = Array.isArray(chunksJson.documents) ? chunksJson.documents : [];
+    if (docs.length === 0) return null;
+
+    docs.sort((a, b) => {
+      const idxA = Number(a.fields?.index?.integerValue ?? a.fields?.index?.doubleValue ?? 0);
+      const idxB = Number(b.fields?.index?.integerValue ?? b.fields?.index?.doubleValue ?? 0);
+      return idxA - idxB;
+    });
+
+    const buffers = docs.map((d) =>
+      Buffer.from(String(d.fields?.data?.stringValue || ''), 'base64')
+    );
+    const fullBuffer = Buffer.concat(buffers);
+    if (fullBuffer.length === 0) return null;
+
+    const result = {
+      buffer: fullBuffer,
+      contentType: rawMime === 'image/jpg' ? 'image/jpeg' : rawMime,
+    };
+
+    if (brandImageCache.size >= 15) {
+      const firstKey = brandImageCache.keys().next().value;
+      if (firstKey) brandImageCache.delete(firstKey);
+    }
+    brandImageCache.set(cleanId, result);
+    return result;
+  } catch {
+    return null;
+  }
+}
+
 function escapeHtmlAttr(input: string): string {
-  return input
+  return String(input || '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
@@ -164,7 +288,7 @@ function escapeHtmlAttr(input: string): string {
 }
 
 function escapeHtmlText(input: string): string {
-  return input
+  return String(input || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
@@ -204,6 +328,8 @@ export function injectDynamicOgIntoHtml(
 ): string {
   let html = rawHtml;
   const safeTitleText = escapeHtmlText(meta.title);
+  const absImageUrl = resolveAbsoluteMediaUrl(meta.imageUrl, canonicalBaseUrl);
+  const activeLogoHref = isSafeHttpOrRootPath(meta.logoUrl) ? meta.logoUrl : '/brand-dp.jpg';
 
   if (/<title>[\s\S]*?<\/title>/i.test(html)) {
     html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitleText}</title>`);
@@ -212,27 +338,25 @@ export function injectDynamicOgIntoHtml(
   html = replaceMetaContent(html, 'name', 'description', meta.description);
   html = replaceMetaContent(html, 'property', 'og:title', meta.title);
   html = replaceMetaContent(html, 'property', 'og:description', meta.description);
-  html = replaceMetaContent(html, 'property', 'og:image', meta.imageUrl);
-  html = replaceMetaContent(html, 'property', 'og:image:secure_url', meta.imageUrl);
+  html = replaceMetaContent(html, 'property', 'og:image', absImageUrl);
+  html = replaceMetaContent(html, 'property', 'og:image:secure_url', absImageUrl);
   html = replaceMetaContent(html, 'name', 'twitter:title', meta.title);
   html = replaceMetaContent(html, 'name', 'twitter:description', meta.description);
-  html = replaceMetaContent(html, 'name', 'twitter:image', meta.imageUrl);
+  html = replaceMetaContent(html, 'name', 'twitter:image', absImageUrl);
 
   if (canonicalBaseUrl && isSafeHttpUrl(canonicalBaseUrl)) {
     html = replaceMetaContent(html, 'property', 'og:url', canonicalBaseUrl);
   }
 
-  if (meta.logoUrl && isSafeHttpUrl(meta.logoUrl)) {
-    const safeLogoAttr = escapeHtmlAttr(meta.logoUrl);
-    html = html.replace(
-      /<link\b[^>]*\brel=["']icon["'][^>]*>/i,
-      `<link rel="icon" href="${safeLogoAttr}" />`
-    );
-    html = html.replace(
-      /(<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*\bhref=)(["'])[^"']*\2/i,
-      `$1"${safeLogoAttr}"`
-    );
-  }
+  const safeLogoAttr = escapeHtmlAttr(activeLogoHref);
+  html = html.replace(
+    /<link\b[^>]*\brel=["']icon["'][^>]*>/i,
+    `<link rel="icon" href="${safeLogoAttr}" />`
+  );
+  html = html.replace(
+    /(<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*\bhref=)(["'])[^"']*\2/i,
+    `$1"${safeLogoAttr}"`
+  );
 
   html = html.replace(
     /(<script\s+type=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script>)/i,
@@ -242,8 +366,8 @@ export function injectDynamicOgIntoHtml(
         if (Array.isArray(parsed['@graph'])) {
           for (const node of parsed['@graph']) {
             if (node && typeof node === 'object') {
-              if ('logo' in node) node.logo = meta.imageUrl;
-              if ('image' in node) node.image = meta.imageUrl;
+              if ('logo' in node) node.logo = absImageUrl;
+              if ('image' in node) node.image = absImageUrl;
             }
           }
           const safeJson = JSON.stringify(parsed).replace(/</g, '\\u003c');

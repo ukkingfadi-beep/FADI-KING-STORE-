@@ -26,6 +26,7 @@ import {
 import { streamGoogleDriveVideo, warmDriveVideoCache } from './server/driveVideo.ts';
 import {
   canManualRefreshNow,
+  fetchBrandMediaImageById,
   fetchLiveOgMeta,
   injectDynamicOgIntoHtml,
   invalidateOgMetaCache,
@@ -2087,6 +2088,23 @@ app.get('/api/meta', async (_req, res) => {
   const meta = await fetchLiveOgMeta();
   res.setHeader('Cache-Control', 'no-store');
   res.json(meta);
+});
+
+app.get('/api/brand-image', async (req, res) => {
+  const assetId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(assetId)) {
+    res.status(400).json({ error: 'Invalid brand image ID.' });
+    return;
+  }
+  const media = await fetchBrandMediaImageById(assetId);
+  if (!media) {
+    res.status(404).json({ error: 'Brand image not found.' });
+    return;
+  }
+  res.setHeader('Content-Type', media.contentType);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.setHeader('Content-Length', String(media.buffer.length));
+  res.status(200).send(media.buffer);
 });
 
 app.post('/api/og/refresh', async (_req, res) => {

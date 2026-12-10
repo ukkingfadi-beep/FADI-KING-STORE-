@@ -78,8 +78,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   owner_contact_number: '',
   owner_contact_label: 'Owner Direct Support',
   live_screen_video_url: 'https://drive.google.com/file/d/1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8/view?usp=drivesdk',
-  link_preview_image_url: '',
-  store_logo_url: '',
+  link_preview_image_url: '/brand-dp.jpg',
+  store_logo_url: '/brand-dp.jpg',
   link_preview_title: 'Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit',
   link_preview_description:
     'Fadi King MD Digital Store (Fadi King Store, Fahad King Store & Mr Fadi King Store) — Official FADI KING MD VIP digital toolkit, pro apps, security utilities, and instant wallet delivery.',
@@ -488,8 +488,14 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
         DEFAULT_SITE_SETTINGS.live_screen_video_url ??
         ''
     ),
-    link_preview_image_url: String(data.linkPreviewImageUrl || ''),
-    store_logo_url: String(data.storeLogoUrl || ''),
+    link_preview_image_url:
+      String(data.linkPreviewImageUrl || '').trim() ||
+      DEFAULT_SITE_SETTINGS.link_preview_image_url ||
+      '/brand-dp.jpg',
+    store_logo_url:
+      String(data.storeLogoUrl || '').trim() ||
+      DEFAULT_SITE_SETTINGS.store_logo_url ||
+      '/brand-dp.jpg',
     link_preview_title: String(
       data.linkPreviewTitle || DEFAULT_SITE_SETTINGS.link_preview_title || ''
     ),

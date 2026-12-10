@@ -163,7 +163,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   const storeLogoUrl = (
     settings.store_logo_url ||
     settings.link_preview_image_url ||
-    ''
+    '/brand-dp.jpg'
   ).trim();
 
   return (
@@ -214,17 +214,17 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
-              className="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2.5 text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
             >
               {storeLogoUrl && (
                 <img
                   src={storeLogoUrl}
                   alt={brandName}
-                  className="w-5.5 h-5.5 sm:w-8 sm:h-8 rounded-lg object-cover border border-amber-300/65 shadow-[0_0_10px_rgba(245,196,94,0.28)] shrink-0"
+                  className="w-6.5 h-6.5 sm:w-9 sm:h-9 rounded-lg object-cover border border-amber-300/75 shadow-[0_0_12px_rgba(245,196,94,0.34)] shrink-0"
                 />
               )}
               <div className="flex flex-col items-start">
-                <span className="font-display font-extrabold text-[11.5px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
+                <span className="font-display font-extrabold text-[11px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
                   <span className="text-slate-900 dark:bg-gradient-to-r dark:from-[#FCE5A2] dark:to-[#E2B250] dark:bg-clip-text dark:text-transparent">
                     {brandLeading}
                   </span>
@@ -237,7 +237,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     </>
                   )}
                 </span>
-                <span className="text-[6px] sm:text-[10px] font-semibold tracking-[0.01em] sm:tracking-[0.08em] text-slate-500 dark:text-slate-300/80 uppercase whitespace-nowrap">
+                <span className="text-[5.5px] sm:text-[10px] font-semibold tracking-[0.01em] sm:tracking-[0.08em] text-slate-500 dark:text-slate-300/80 uppercase whitespace-nowrap">
                   {brandTagline}
                 </span>
               </div>

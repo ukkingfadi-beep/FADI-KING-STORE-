@@ -3269,18 +3269,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {/* LINK PREVIEW & STORE LOGO SETTINGS */}
       {section === 'link_preview' && (() => {
+        const isValidBrandUrlOrPath = (val: string): boolean => {
+          const trimmed = val.trim();
+          if (!trimmed) return false;
+          if (/^https?:\/\//i.test(trimmed)) return true;
+          return (
+            trimmed.startsWith('/') &&
+            !trimmed.startsWith('//') &&
+            !trimmed.includes('..') &&
+            /^\/[a-zA-Z0-9_./?=&%-]+$/.test(trimmed)
+          );
+        };
+
         const currentSavedUrl = (
           draftSettings.link_preview_image_url ||
           draftSettings.store_logo_url ||
-          ''
+          '/brand-dp.jpg'
         ).trim();
         const activePreviewImage =
           pendingBrandObjectUrl ||
           currentSavedUrl ||
-          'https://fadi-king-store11.vercel.app/pwa-512x512.png';
+          '/brand-dp.jpg';
         const activeLogoPreview =
           pendingBrandObjectUrl ||
-          (draftSettings.store_logo_url || draftSettings.link_preview_image_url || '').trim();
+          (draftSettings.store_logo_url || draftSettings.link_preview_image_url || '/brand-dp.jpg').trim();
         const previewTitle =
           (draftSettings.link_preview_title || '').trim() ||
           'Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit';
@@ -3326,9 +3338,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 finalLogoUrl = uploaded.url;
               }
             } else {
-              if (finalPreviewUrl && !/^https?:\/\//i.test(finalPreviewUrl)) {
+              if (finalPreviewUrl && !isValidBrandUrlOrPath(finalPreviewUrl)) {
                 throw new Error(
-                  'Link Preview URL must start with https:// or http:// (or pick an image from gallery to upload to Firebase Storage).'
+                  'Link Preview URL must start with https:// or / (or pick an image from gallery).'
                 );
               }
               if (brandSyncToLogo && finalPreviewUrl) {
@@ -3336,11 +3348,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               }
             }
 
-            setBrandSaveProgress('Saving public URL to Firestore & refreshing meta tags...');
+            setBrandSaveProgress('Saving to Firestore & updating WhatsApp meta tags...');
             const updatedSettings: SiteSettings = {
               ...draftSettings,
-              link_preview_image_url: finalPreviewUrl,
-              store_logo_url: finalLogoUrl,
+              link_preview_image_url: finalPreviewUrl || '/brand-dp.jpg',
+              store_logo_url: finalLogoUrl || finalPreviewUrl || '/brand-dp.jpg',
               link_preview_title: previewTitle,
               link_preview_description: previewDescription,
             };
@@ -3348,7 +3360,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             await adminSaveStoreSettings(updatedSettings);
             setDraftSettings(updatedSettings);
 
-            // Invalidate Express/SSR crawler cache so WhatsApp & social bots get the latest Firestore URL immediately
+            // Invalidate Express/SSR crawler cache so WhatsApp & social bots get the latest URL immediately
             const token = await auth.currentUser?.getIdToken().catch(() => '');
             await fetch('/api/og/refresh', {
               method: 'POST',
@@ -3365,9 +3377,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             setPendingBrandObjectUrl('');
             setBrandSaveProgress('');
             setFeedback(
-              finalPreviewUrl
-                ? 'Uploaded to Firebase Storage, saved in Firestore, and updated og:image & Store Logo live!'
-                : 'Link Preview & Store Logo settings saved to Firestore.'
+              'Store DP, og:image & WhatsApp link preview updated live across website and crawlers!'
             );
           } catch (err) {
             setBrandSaveError(
@@ -3391,8 +3401,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             setPendingBrandObjectUrl('');
             const updatedSettings: SiteSettings = {
               ...draftSettings,
-              link_preview_image_url: '',
-              store_logo_url: '',
+              link_preview_image_url: '/brand-dp.jpg',
+              store_logo_url: '/brand-dp.jpg',
             };
             await adminSaveStoreSettings(updatedSettings);
             setDraftSettings(updatedSettings);
@@ -3404,7 +3414,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
               },
             }).catch(() => {});
-            setFeedback('Restored default store icon and link preview.');
+            setFeedback('Restored official FADI KING STORE golden FK emblem DP.');
           } catch (err) {
             setBrandSaveError(
               err instanceof Error ? err.message : 'Failed to reset link preview settings.'
@@ -3416,7 +3426,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         return (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left Column: Photo Picker, Pre-Upload Preview & Firebase Storage Action */}
+            {/* Left Column: Photo Picker, Pre-Upload Preview & Save Action */}
             <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -3427,7 +3437,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                   Select any photo from your mobile or computer gallery, inspect the live preview below, then click{' '}
-                  <strong className="text-slate-700 dark:text-slate-200">Save &amp; Update Preview</strong> to upload to Firebase Storage and automatically update WhatsApp/social meta tags (<code className="font-mono">og:image</code>, <code className="font-mono">twitter:image</code>) and your main store logo.
+                  <strong className="text-slate-700 dark:text-slate-200">Save &amp; Update Preview</strong> to upload to cloud storage and automatically update WhatsApp/social meta tags (<code className="font-mono">og:image</code>, <code className="font-mono">twitter:image</code>) and your main store logo.
                 </p>
               </div>
 
@@ -3462,9 +3472,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <Eye className="w-3 h-3 text-amber-300" />
                     {pendingBrandFile
                       ? `Live Preview (Before Upload): ${pendingBrandFile.name}`
-                      : currentSavedUrl
-                      ? 'Active Saved Preview'
-                      : 'Default Store Icon'}
+                      : currentSavedUrl === '/brand-dp.jpg'
+                      ? 'Official FK Store DP Active'
+                      : 'Active Saved Preview'}
                   </div>
                 </div>
 
@@ -3522,12 +3532,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="space-y-2.5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Public Link Preview Image URL (Firebase Storage / HTTPS)
+                    Public Link Preview Image URL (Cloud / HTTPS)
                   </label>
                   <div className="flex gap-2">
                     <input
-                      type="url"
-                      placeholder="Auto-filled after Firebase Storage upload, or paste https://..."
+                      type="text"
+                      placeholder="/brand-dp.jpg or https://..."
                       value={draftSettings.link_preview_image_url || ''}
                       onChange={(e) =>
                         setDraftSettings((prev) => ({
@@ -3541,7 +3551,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          navigator.clipboard?.writeText(draftSettings.link_preview_image_url || '');
+                          const raw = draftSettings.link_preview_image_url || '';
+                          const copyVal =
+                            raw.startsWith('/') && typeof window !== 'undefined'
+                              ? `${window.location.origin}${raw}`
+                              : raw;
+                          navigator.clipboard?.writeText(copyVal);
                           setBrandCopied(true);
                           window.setTimeout(() => setBrandCopied(false), 1800);
                         }}
@@ -3561,8 +3576,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       Separate Main Store Logo URL (Optional)
                     </label>
                     <input
-                      type="url"
-                      placeholder="https://..."
+                      type="text"
+                      placeholder="/brand-dp.jpg or https://..."
                       value={draftSettings.store_logo_url || ''}
                       onChange={(e) =>
                         setDraftSettings((prev) => ({
@@ -3627,7 +3642,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     : 'Save & Update Preview'}
                 </button>
 
-                {(currentSavedUrl || pendingBrandFile) && (
+                {(currentSavedUrl !== '/brand-dp.jpg' || pendingBrandFile) && (
                   <button
                     type="button"
                     disabled={brandSaving}

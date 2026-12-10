@@ -233,9 +233,18 @@ export default function App() {
   const [soundMuted, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
 
   // Firestore synced state (hydrates from real cached Admin snapshot if available, never demo starter catalog)
-  const [settings, setSettings] = useState<SiteSettings>(
-    () => initialStoreCache?.settings || DEFAULT_SITE_SETTINGS
-  );
+  const [settings, setSettings] = useState<SiteSettings>(() => {
+    const cached = initialStoreCache?.settings;
+    if (!cached) return DEFAULT_SITE_SETTINGS;
+    return {
+      ...DEFAULT_SITE_SETTINGS,
+      ...cached,
+      link_preview_image_url:
+        cached.link_preview_image_url?.trim() || DEFAULT_SITE_SETTINGS.link_preview_image_url,
+      store_logo_url:
+        cached.store_logo_url?.trim() || DEFAULT_SITE_SETTINGS.store_logo_url,
+    };
+  });
   const [categories, setCategories] = useState<Category[]>(
     () => initialStoreCache?.categories || []
   );
@@ -446,20 +455,32 @@ export default function App() {
   // Dynamically sync <head> meta tags (og:image, twitter:image, title, favicon, JSON-LD) with Firestore settings
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const defaultOgImage = 'https://fadi-king-store11.vercel.app/pwa-512x512.png';
+    const toSafePublicMetaUrl = (raw: string, fallbackPath: string): string => {
+      const trimmed = raw.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('..')) {
+        return `${window.location.origin}${trimmed}`;
+      }
+      return `${window.location.origin}${fallbackPath}`;
+    };
+
     const rawPreview = (
       settings.link_preview_image_url ||
       settings.store_logo_url ||
-      ''
+      '/brand-dp.jpg'
     ).trim();
-    const safeOgImage = /^https?:\/\//i.test(rawPreview) ? rawPreview : defaultOgImage;
+    const safeOgImage = toSafePublicMetaUrl(rawPreview, '/brand-dp.jpg');
 
     const rawLogo = (
       settings.store_logo_url ||
       settings.link_preview_image_url ||
-      ''
+      '/brand-dp.jpg'
     ).trim();
-    const safeIconUrl = /^https?:\/\//i.test(rawLogo) ? rawLogo : '';
+    const safeIconUrl = /^https?:\/\//i.test(rawLogo)
+      ? rawLogo
+      : rawLogo.startsWith('/') && !rawLogo.startsWith('//')
+      ? rawLogo
+      : '/brand-dp.jpg';
 
     const nextTitle =
       (settings.link_preview_title || '').trim() ||
@@ -491,17 +512,12 @@ export default function App() {
 
     const faviconEl = document.head.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
     if (faviconEl) {
-      if (safeIconUrl) {
-        faviconEl.removeAttribute('type');
-        faviconEl.href = safeIconUrl;
-      } else {
-        faviconEl.type = 'image/svg+xml';
-        faviconEl.href = '/icon.svg';
-      }
+      faviconEl.removeAttribute('type');
+      faviconEl.href = safeIconUrl;
     }
     const appleEl = document.head.querySelector('link[rel="apple-touch-icon"]') as HTMLLinkElement | null;
     if (appleEl) {
-      appleEl.href = safeIconUrl || '/apple-touch-icon.png';
+      appleEl.href = safeIconUrl;
     }
 
     const ldScript = document.head.querySelector('script[type="application/ld+json"]');
@@ -1325,7 +1341,7 @@ export default function App() {
   const activeBrandLogoUrl = (
     settings.store_logo_url ||
     settings.link_preview_image_url ||
-    ''
+    '/brand-dp.jpg'
   ).trim();
 
   if (isGloballyBanned && user) {

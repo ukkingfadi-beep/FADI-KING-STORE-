@@ -24,7 +24,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|src/assets/|pwa-|apple-touch-icon|icon\\.svg|manifest\\.webmanifest|sw\\.js|workbox-|firebase-messaging-sw\\.js|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!api/|assets/|src/assets/|brand-dp\\.jpg|pwa-|apple-touch-icon|icon\\.svg|manifest\\.webmanifest|sw\\.js|workbox-|firebase-messaging-sw\\.js|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/api/og"
     }
   ]

@@ -644,7 +644,8 @@ export async function uploadMediaAsset(
 }
 
 async function prepareBrandImageForStorage(
-  file: File
+  file: File,
+  maxBytes = 420 * 1024
 ): Promise<{ blob: Blob; mime: string; ext: string }> {
   const rawMime = (file.type || '').toLowerCase();
   const rawName = (file.name || '').toLowerCase();
@@ -652,8 +653,12 @@ async function prepareBrandImageForStorage(
   const isPng = rawMime === 'image/png' || rawName.endsWith('.png');
   const isWebp = rawMime === 'image/webp' || rawName.endsWith('.webp');
 
-  // Social crawlers (WhatsApp/Facebook/Telegram) require raster PNG/JPEG/WebP — rasterize SVGs or oversized photos cleanly
-  if (!isSvg && file.size <= 1200 * 1024 && (isPng || isWebp || rawMime === 'image/jpeg' || rawMime === 'image/jpg')) {
+  // Social crawlers (WhatsApp/Facebook/Telegram) require raster PNG/JPEG/WebP under 500 KB for instant preview cards
+  if (
+    !isSvg &&
+    file.size <= maxBytes &&
+    (isPng || isWebp || rawMime === 'image/jpeg' || rawMime === 'image/jpg')
+  ) {
     const ext = isPng ? 'png' : isWebp ? 'webp' : 'jpg';
     const mime = isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg';
     return { blob: file, mime, ext };
@@ -664,34 +669,49 @@ async function prepareBrandImageForStorage(
     const img = new Image();
     img.onload = () => {
       try {
-        const maxDim = 1200;
-        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round((img.width || 512) * scale));
-        canvas.height = Math.max(1, Math.round((img.height || 512) * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          URL.revokeObjectURL(objectUrl);
-          reject(new Error('Could not initialize image canvas.'));
-          return;
-        }
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-        const targetMime = isPng || isSvg ? 'image/png' : 'image/jpeg';
-        const targetExt = isPng || isSvg ? 'png' : 'jpg';
-        canvas.toBlob(
-          (outBlob) => {
-            URL.revokeObjectURL(objectUrl);
-            if (!outBlob) {
-              reject(new Error('Failed to encode preview image.'));
+        const encodeAttempt = (dim: number, targetMime: string, quality: number): Promise<Blob | null> =>
+          new Promise((res) => {
+            const scale = Math.min(1, dim / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || 512) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || 512) * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              res(null);
               return;
             }
-            resolve({ blob: outBlob, mime: targetMime, ext: targetExt });
-          },
-          targetMime,
-          0.9
-        );
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((outBlob) => res(outBlob), targetMime, quality);
+          });
+
+        (async () => {
+          const preferPng = isPng || isSvg;
+          let targetMime = preferPng ? 'image/png' : 'image/jpeg';
+          let targetExt = preferPng ? 'png' : 'jpg';
+          let outBlob = await encodeAttempt(1080, targetMime, 0.9);
+
+          if (!outBlob) {
+            throw new Error('Failed to encode preview image.');
+          }
+          if (outBlob.size > maxBytes) {
+            outBlob = (await encodeAttempt(900, 'image/jpeg', 0.86)) || outBlob;
+            targetMime = 'image/jpeg';
+            targetExt = 'jpg';
+          }
+          if (outBlob.size > maxBytes) {
+            outBlob = (await encodeAttempt(720, 'image/jpeg', 0.78)) || outBlob;
+          }
+          if (outBlob.size > maxBytes) {
+            outBlob = (await encodeAttempt(560, 'image/jpeg', 0.7)) || outBlob;
+          }
+
+          URL.revokeObjectURL(objectUrl);
+          resolve({ blob: outBlob, mime: targetMime, ext: targetExt });
+        })().catch((err) => {
+          URL.revokeObjectURL(objectUrl);
+          reject(err instanceof Error ? err : new Error('Failed to prepare preview image.'));
+        });
       } catch (err) {
         URL.revokeObjectURL(objectUrl);
         reject(err instanceof Error ? err : new Error('Failed to prepare preview image.'));
@@ -705,9 +725,65 @@ async function prepareBrandImageForStorage(
   });
 }
 
+function tryUploadToStorageFast(
+  fileOrBlob: File | Blob,
+  filePath: string,
+  mime: string,
+  onProgress?: (status: string) => void
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const storageRef = ref(storage, filePath);
+    const task = uploadBytesResumable(storageRef, fileOrBlob, {
+      contentType: mime || 'image/jpeg',
+    });
+
+    let settled = false;
+    const guardTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try {
+          task.cancel();
+        } catch {
+          // ignore
+        }
+        reject(new Error('Firebase Storage timed out'));
+      }
+    }, 6500);
+
+    task.on(
+      'state_changed',
+      (snap) => {
+        if (snap.totalBytes > 0) {
+          const pct = Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100));
+          onProgress?.(`Uploading (${pct}%)...`);
+        }
+      },
+      (err) => {
+        clearTimeout(guardTimer);
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      },
+      async () => {
+        clearTimeout(guardTimer);
+        if (settled) return;
+        settled = true;
+        try {
+          const url = await getDownloadURL(task.snapshot.ref);
+          resolve(url);
+        } catch (err) {
+          reject(err);
+        }
+      }
+    );
+  });
+}
+
 /**
- * Uploads a selected brand logo / link preview image directly to Firebase Storage
- * and returns its public HTTPS download URL for og:image & Firestore persistence.
+ * Uploads a selected brand logo / link preview image to Firebase Storage when active,
+ * and falls back reliably to Firestore media_assets + /api/brand-image?id=... so
+ * gallery uploads always succeed and serve crisp HTTPS raster images to WhatsApp/social crawlers.
  */
 export async function uploadBrandPreviewToFirebaseStorage(
   file: File,
@@ -726,34 +802,66 @@ export async function uploadBrandPreviewToFirebaseStorage(
     throw new Error('Please select a valid image file (PNG, JPG, WebP, or GIF).');
   }
 
-  onProgress?.('Preparing image for Firebase Storage...');
-  const prepared = await prepareBrandImageForStorage(file);
+  onProgress?.('Optimizing image for store logo & link preview...');
+  const prepared = await prepareBrandImageForStorage(file, 450 * 1024);
   const storagePath = `branding/link_preview_${Date.now()}_${Math.random()
     .toString(36)
     .slice(2, 7)}.${prepared.ext}`;
 
-  onProgress?.('Uploading to Firebase Storage (0%)...');
+  onProgress?.('Uploading image...');
   try {
-    const publicUrl = await tryUploadToStorageWithStallGuard(
+    const publicUrl = await tryUploadToStorageFast(
       prepared.blob,
       storagePath,
       prepared.mime,
-      'image',
       onProgress
     );
-    if (!/^https?:\/\//i.test(publicUrl)) {
-      throw new Error('Firebase Storage did not return a public HTTPS download URL.');
+    if (/^https?:\/\//i.test(publicUrl)) {
+      return {
+        url: publicUrl,
+        contentType: prepared.mime,
+        bytes: prepared.blob.size,
+      };
     }
+  } catch {
+    // Fall back to Firestore cloud media asset served at /api/brand-image?id=...
+  }
+
+  try {
+    onProgress?.('Saving image to cloud store...');
+    const assetId = `brand_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const sliceBuffer = await prepared.blob.arrayBuffer();
+    const b64 = uint8ToBase64(new Uint8Array(sliceBuffer));
+    if (b64.length > 880000) {
+      throw new Error('Optimized image exceeds 880 KB chunk limit. Try a smaller image.');
+    }
+
+    await setDoc(doc(db, 'media_assets', assetId), {
+      ownerId: currentUser.uid,
+      kind: 'image',
+      mimeType: prepared.mime,
+      chunkCount: 1,
+      totalBytes: prepared.blob.size,
+      createdAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'media_assets', assetId, 'chunks', 'c_0'), {
+      index: 0,
+      data: b64,
+    });
+
+    const routeUrl = `/api/brand-image?id=${encodeURIComponent(assetId)}`;
     return {
-      url: publicUrl,
+      url: routeUrl,
       contentType: prepared.mime,
       bytes: prepared.blob.size,
     };
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err || 'Upload failed');
-    throw new Error(
-      `Firebase Storage upload failed (${detail}). Ensure Firebase Storage rules allow admin writes to /branding/* or paste a public HTTPS image URL.`
-    );
+  } catch (fallbackErr) {
+    if (isFirestoreQuotaError(fallbackErr)) {
+      throw new Error(getQuotaExceededMessage());
+    }
+    const detail =
+      fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr || 'Upload failed');
+    throw new Error(`Could not upload image (${detail}). Please try another image or paste an HTTPS URL.`);
   }
 }
 
