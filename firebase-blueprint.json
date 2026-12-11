@@ -329,6 +329,21 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "username", "userEmail", "reason", "status", "adminNote", "reviewedBy", "createdAt", "updatedAt"]
+    },
+    "SiteVisit": {
+      "title": "SiteVisit",
+      "description": "One-per-user-per-day storefront visit & referral source record for live analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "visitorId": { "type": "string", "maxLength": 128 },
+        "dayKey": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "sourceKey": { "type": "string", "maxLength": 80 },
+        "sourceLabel": { "type": "string", "maxLength": 80 },
+        "sampleUrl": { "type": "string", "maxLength": 240 },
+        "visitedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "visitorId", "dayKey", "sourceKey", "sourceLabel", "sampleUrl", "visitedAt"]
     }
   },
   "firestore": {
@@ -415,6 +430,10 @@
     "/ban_appeals/{appealId}": {
       "schema": { "$ref": "#/entities/BanAppeal" },
       "description": "Global site ban review requests submitted by banned users."
+    },
+    "/site_visits/{visitId}": {
+      "schema": { "$ref": "#/entities/SiteVisit" },
+      "description": "Quota-capped daily visitor and referral attribution records."
     }
   }
 }

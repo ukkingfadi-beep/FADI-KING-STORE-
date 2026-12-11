@@ -37,6 +37,8 @@ import type {
   Product,
   PurchaseMode,
   PurchaseRecord,
+  ReferralStat,
+  SiteAnalyticsSummary,
   SiteSettings,
   UserProfile,
 } from '../types';
@@ -1777,4 +1779,251 @@ export async function adminReviewBanAppeal(params: {
     handleFirestoreError(err, OperationType.UPDATE, `ban_appeals/${appeal.id}`);
   }
 }
+
+function mapClientSourceToken(token: string): { sourceKey: string; sourceLabel: string } | null {
+  const clean = token.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  if (!clean) return null;
+  if (clean === 'google' || clean.startsWith('google.')) {
+    return { sourceKey: 'google', sourceLabel: 'Google Search' };
+  }
+  if (clean === 'telegram' || clean === 'tg' || clean === 't.me') {
+    return { sourceKey: 'telegram', sourceLabel: 'Telegram' };
+  }
+  if (clean === 'whatsapp' || clean === 'wa' || clean === 'wa.me') {
+    return { sourceKey: 'whatsapp', sourceLabel: 'WhatsApp' };
+  }
+  if (clean === 'facebook' || clean === 'fb') {
+    return { sourceKey: 'facebook', sourceLabel: 'Facebook' };
+  }
+  if (clean === 'instagram' || clean === 'ig') {
+    return { sourceKey: 'instagram', sourceLabel: 'Instagram' };
+  }
+  if (clean === 'youtube' || clean === 'yt' || clean === 'youtu.be') {
+    return { sourceKey: 'youtube', sourceLabel: 'YouTube' };
+  }
+  if (clean === 'discord') {
+    return { sourceKey: 'discord', sourceLabel: 'Discord' };
+  }
+  if (clean === 'tiktok') {
+    return { sourceKey: 'tiktok', sourceLabel: 'TikTok' };
+  }
+  if (clean === 'twitter' || clean === 'x' || clean === 't.co') {
+    return { sourceKey: 'x-twitter', sourceLabel: 'X / Twitter' };
+  }
+  if (clean === 'bing') {
+    return { sourceKey: 'bing', sourceLabel: 'Bing Search' };
+  }
+  return { sourceKey: `ref_${clean.slice(0, 48)}`, sourceLabel: `Ref: ${clean.slice(0, 48)}` };
+}
+
+export function classifyClientReferralSource(params: {
+  rawReferrer: string;
+  rawRef: string;
+  rawUtmSource: string;
+  requestHost: string;
+}): { sourceKey: string; sourceLabel: string; sampleUrl: string } {
+  const explicit = (params.rawRef || params.rawUtmSource || '').trim();
+  const safeSample =
+    /^https?:\/\//i.test(params.rawReferrer) ? params.rawReferrer.slice(0, 240) : '';
+  if (explicit) {
+    const mapped = mapClientSourceToken(explicit);
+    if (mapped) {
+      return { ...mapped, sampleUrl: safeSample };
+    }
+  }
+  const refUrlStr = params.rawReferrer.trim();
+  if (refUrlStr && /^https?:\/\//i.test(refUrlStr)) {
+    try {
+      const parsed = new URL(refUrlStr);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      const reqHostOnly = params.requestHost.split(':')[0].toLowerCase().replace(/^www\./, '');
+      if (host && host !== reqHostOnly) {
+        if (host.includes('google.')) {
+          return { sourceKey: 'google', sourceLabel: 'Google Search', sampleUrl: safeSample };
+        }
+        if (host === 't.me' || host.endsWith('telegram.org')) {
+          return { sourceKey: 'telegram', sourceLabel: 'Telegram', sampleUrl: safeSample };
+        }
+        if (host === 'wa.me' || host.endsWith('whatsapp.com')) {
+          return { sourceKey: 'whatsapp', sourceLabel: 'WhatsApp', sampleUrl: safeSample };
+        }
+        if (host.endsWith('facebook.com') || host === 'fb.com') {
+          return { sourceKey: 'facebook', sourceLabel: 'Facebook', sampleUrl: safeSample };
+        }
+        if (host.endsWith('instagram.com')) {
+          return { sourceKey: 'instagram', sourceLabel: 'Instagram', sampleUrl: safeSample };
+        }
+        if (host.endsWith('youtube.com') || host === 'youtu.be') {
+          return { sourceKey: 'youtube', sourceLabel: 'YouTube', sampleUrl: safeSample };
+        }
+        if (host.endsWith('discord.com') || host === 'discord.gg') {
+          return { sourceKey: 'discord', sourceLabel: 'Discord', sampleUrl: safeSample };
+        }
+        if (host.endsWith('tiktok.com')) {
+          return { sourceKey: 'tiktok', sourceLabel: 'TikTok', sampleUrl: safeSample };
+        }
+        if (host === 't.co' || host.endsWith('twitter.com') || host === 'x.com') {
+          return { sourceKey: 'x-twitter', sourceLabel: 'X / Twitter', sampleUrl: safeSample };
+        }
+        if (host.endsWith('bing.com')) {
+          return { sourceKey: 'bing', sourceLabel: 'Bing Search', sampleUrl: safeSample };
+        }
+        return {
+          sourceKey: host.slice(0, 80),
+          sourceLabel: host.slice(0, 80),
+          sampleUrl: safeSample,
+        };
+      }
+    } catch {
+      // Fall back to direct
+    }
+  }
+  return { sourceKey: 'direct', sourceLabel: 'Direct / Bookmark', sampleUrl: '' };
+}
+
+export async function recordQuotaSafeSiteVisit(params: {
+  uid: string;
+  visitorId: string;
+  referrer: string;
+  ref: string;
+  utmSource: string;
+  host: string;
+}): Promise<void> {
+  if (!isValidWhereId(params.uid)) return;
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const storageKey = `fkmd_fs_visit_${params.uid}_${dayKey}`;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage.getItem(storageKey) === '1') {
+      return;
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+
+  const visitId = `${params.uid}_${dayKey}`;
+  const cleanVisitor = /^[a-zA-Z0-9_-]{4,80}$/.test(params.visitorId)
+    ? params.visitorId
+    : `vis_${params.uid.slice(0, 20)}`;
+  const classified = classifyClientReferralSource({
+    rawReferrer: params.referrer,
+    rawRef: params.ref,
+    rawUtmSource: params.utmSource,
+    requestHost: params.host,
+  });
+
+  try {
+    const visitRef = doc(db, 'site_visits', visitId);
+    const existing = await getDoc(visitRef);
+    if (!existing.exists()) {
+      await setDoc(visitRef, {
+        userId: params.uid,
+        visitorId: cleanVisitor,
+        dayKey,
+        sourceKey: clip(classified.sourceKey, 80) || 'direct',
+        sourceLabel: clip(classified.sourceLabel, 80) || 'Direct / Bookmark',
+        sampleUrl: clip(classified.sampleUrl, 240),
+        visitedAt: serverTimestamp(),
+      });
+    }
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(storageKey, '1');
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+  } catch {
+    // Non-critical telemetry failure should never break user storefront session
+  }
+}
+
+export async function adminFetchAnalyticsSummaryFromFirestore(
+  activeUsersCount = 1
+): Promise<SiteAnalyticsSummary> {
+  try {
+    const [visitsSnap, usersSnap] = await Promise.all([
+      getDocs(query(collection(db, 'site_visits'), orderBy('visitedAt', 'desc'), limit(250))),
+      getDocs(query(collection(db, 'users'), limit(250))),
+    ]);
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const uniqueUsers = new Set<string>();
+    const todayUsers = new Set<string>();
+    const refMap = new Map<
+      string,
+      {
+        source_key: string;
+        source_label: string;
+        sample_url: string;
+        visit_count: number;
+        visitors: Set<string>;
+        last_visit_at: string;
+      }
+    >();
+
+    for (const d of visitsSnap.docs) {
+      const data = d.data();
+      const uid = typeof data.userId === 'string' ? data.userId : d.id;
+      const dayKey = typeof data.dayKey === 'string' ? data.dayKey : '';
+      const sourceKey = typeof data.sourceKey === 'string' && data.sourceKey ? data.sourceKey : 'direct';
+      const sourceLabel =
+        typeof data.sourceLabel === 'string' && data.sourceLabel
+          ? data.sourceLabel
+          : 'Direct / Bookmark';
+      const sampleUrl = typeof data.sampleUrl === 'string' ? data.sampleUrl : '';
+      const visitedIso = toIsoString(data.visitedAt);
+
+      uniqueUsers.add(uid);
+      if (dayKey === todayKey) {
+        todayUsers.add(uid);
+      }
+
+      const prev = refMap.get(sourceKey);
+      if (!prev) {
+        refMap.set(sourceKey, {
+          source_key: sourceKey,
+          source_label: sourceLabel,
+          sample_url: sampleUrl,
+          visit_count: 1,
+          visitors: new Set([uid]),
+          last_visit_at: visitedIso,
+        });
+      } else {
+        prev.visit_count += 1;
+        prev.visitors.add(uid);
+        if (!prev.sample_url && sampleUrl) prev.sample_url = sampleUrl;
+        if (visitedIso > prev.last_visit_at) prev.last_visit_at = visitedIso;
+      }
+    }
+
+    const referrals: ReferralStat[] = Array.from(refMap.values())
+      .map((r) => ({
+        source_key: r.source_key,
+        source_label: r.source_label,
+        sample_url: r.sample_url,
+        visit_count: r.visit_count,
+        unique_visitors: r.visitors.size,
+        last_visit_at: r.last_visit_at,
+      }))
+      .sort((a, b) => b.unique_visitors - a.unique_visitors || b.visit_count - a.visit_count)
+      .slice(0, 50);
+
+    const registeredUsers = usersSnap.docs.length;
+    const totalVisitors = Math.max(uniqueUsers.size, registeredUsers, 1);
+    const totalVisits = Math.max(visitsSnap.docs.length, uniqueUsers.size, registeredUsers, 1);
+    const todayVisitors = Math.max(todayUsers.size, 1);
+
+    return {
+      totalVisitors,
+      totalVisits,
+      todayVisitors,
+      activeUsers: Math.max(1, activeUsersCount),
+      referrals,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'site_visits');
+  }
+}
+
 

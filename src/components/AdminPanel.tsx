@@ -98,6 +98,7 @@ import {
   adminDeleteChannelPost,
   adminDeleteNotification,
   adminDeleteProduct,
+  adminFetchAnalyticsSummaryFromFirestore,
   adminFetchAllBanAppeals,
   adminFetchAllDeposits,
   adminFetchAllNotifications,
@@ -311,20 +312,57 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setAnalyticsLoading(true);
     setAnalyticsError('');
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) {
-        setAnalyticsError('Admin sign-in token unavailable.');
-        return;
+      const token = await auth.currentUser?.getIdToken().catch(() => '');
+      const [apiResult, firestoreResult] = await Promise.allSettled([
+        token
+          ? fetch('/api/analytics/summary', {
+              headers: { Authorization: `Bearer ${token}` },
+            }).then(async (res) => {
+              if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+              }
+              return (await res.json()) as SiteAnalyticsSummary;
+            })
+          : Promise.reject(new Error('No token')),
+        adminFetchAnalyticsSummaryFromFirestore(1),
+      ]);
+
+      const apiData = apiResult.status === 'fulfilled' ? apiResult.value : null;
+      const fsData = firestoreResult.status === 'fulfilled' ? firestoreResult.value : null;
+
+      if (apiData && fsData) {
+        const mergedRefs = new Map<string, SiteAnalyticsSummary['referrals'][number]>();
+        for (const r of fsData.referrals) {
+          mergedRefs.set(r.source_key, { ...r });
+        }
+        for (const r of apiData.referrals) {
+          const existing = mergedRefs.get(r.source_key);
+          if (!existing) {
+            mergedRefs.set(r.source_key, { ...r });
+          } else {
+            existing.visit_count = Math.max(existing.visit_count, r.visit_count);
+            existing.unique_visitors = Math.max(existing.unique_visitors, r.unique_visitors);
+            if (!existing.sample_url && r.sample_url) existing.sample_url = r.sample_url;
+            if (r.last_visit_at > existing.last_visit_at) existing.last_visit_at = r.last_visit_at;
+          }
+        }
+        setAnalytics({
+          totalVisitors: Math.max(apiData.totalVisitors, fsData.totalVisitors),
+          totalVisits: Math.max(apiData.totalVisits, fsData.totalVisits),
+          todayVisitors: Math.max(apiData.todayVisitors, fsData.todayVisitors),
+          activeUsers: Math.max(apiData.activeUsers, fsData.activeUsers, 1),
+          referrals: Array.from(mergedRefs.values())
+            .sort((a, b) => b.unique_visitors - a.unique_visitors || b.visit_count - a.visit_count)
+            .slice(0, 50),
+          updatedAt: apiData.updatedAt || fsData.updatedAt,
+        });
+      } else if (apiData) {
+        setAnalytics(apiData);
+      } else if (fsData) {
+        setAnalytics(fsData);
+      } else {
+        throw new Error('Could not fetch live analytics.');
       }
-      const res = await fetch('/api/analytics/summary', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const errData = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(errData.error || `Failed to load analytics (${res.status})`);
-      }
-      const data = (await res.json()) as SiteAnalyticsSummary;
-      setAnalytics(data);
     } catch (err) {
       setAnalyticsError(err instanceof Error ? err.message : 'Could not fetch live analytics.');
     } finally {
@@ -382,16 +420,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   useEffect(() => {
     if (isAdmin && user) {
       loadAdminData().catch(() => {});
-      loadAnalyticsSummary().catch(() => {});
     }
-  }, [isAdmin, user, loadAdminData, loadAnalyticsSummary]);
+  }, [isAdmin, user, loadAdminData]);
 
   useEffect(() => {
     if (!isAdmin || !user || section !== 'analytics') return;
     loadAnalyticsSummary().catch(() => {});
     const timer = window.setInterval(() => {
       loadAnalyticsSummary().catch(() => {});
-    }, 10000);
+    }, 30000);
     return () => window.clearInterval(timer);
   }, [isAdmin, user, section, loadAnalyticsSummary]);
 

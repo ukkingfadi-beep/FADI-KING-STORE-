@@ -1,20 +1,29 @@
-import { isFcmServerConfigured } from '../../server/fcm';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
-interface VercelLikeRequest {
-  method?: string;
+function isFcmServerConfigured(): boolean {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw) as { client_email?: string; private_key?: string };
+    return Boolean(parsed.client_email && parsed.private_key);
+  } catch {
+    return false;
+  }
 }
 
-interface VercelLikeResponse {
-  status: (code: number) => VercelLikeResponse;
-  json: (data: unknown) => void;
-}
-
-export default function handler(req: VercelLikeRequest, res: VercelLikeResponse): void {
+export default function handler(req: IncomingMessage, res: ServerResponse): void {
   if (req.method && req.method !== 'GET') {
-    res.status(405).json({ error: 'Method not allowed.' });
+    res.statusCode = 405;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Method not allowed.' }));
     return;
   }
-  res.status(200).json({
-    fcmServerConfigured: isFcmServerConfigured(),
-  });
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(
+    JSON.stringify({
+      fcmServerConfigured: isFcmServerConfigured(),
+    })
+  );
 }

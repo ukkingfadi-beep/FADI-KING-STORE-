@@ -485,6 +485,25 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidSiteVisit(data, visitId) {
+      return data.keys().hasAll([
+        'userId', 'visitorId', 'dayKey', 'sourceKey', 'sourceLabel', 'sampleUrl', 'visitedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'visitorId', 'dayKey', 'sourceKey', 'sourceLabel', 'sampleUrl', 'visitedAt'
+      ])
+      && isValidId(data.userId)
+      && data.userId == request.auth.uid
+      && isValidId(data.visitorId)
+      && isStringBetween(data.dayKey, 10, 16)
+      && data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && visitId == (request.auth.uid + '_' + data.dayKey)
+      && isStringBetween(data.sourceKey, 1, 80)
+      && isStringBetween(data.sourceLabel, 1, 80)
+      && isOptionalStringMax(data.sampleUrl, 240)
+      && data.visitedAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Match Blocks
     // -------------------------------------------------------------------------
@@ -851,6 +870,19 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'reviewedBy', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(appealId);
+    }
+
+    match /site_visits/{visitId} {
+      allow get: if isValidId(visitId) && isSignedIn()
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(visitId)
+        && isValidSiteVisit(incoming(), visitId)
+        && incoming().visitedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(visitId);
     }
 
     match /test/{docId} {

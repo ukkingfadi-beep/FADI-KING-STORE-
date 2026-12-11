@@ -100,6 +100,7 @@ import {
   mapStoreSettings,
   mapUserProfile,
   markUserNotificationsRead,
+  recordQuotaSafeSiteVisit,
   sortByCreatedDesc,
   updateUserProfileSelf,
   verifyGlobalBanStatusOnLoad,
@@ -416,6 +417,20 @@ export default function App() {
       const refParam = params.get('ref') || '';
       const utmSource = params.get('utm_source') || '';
 
+      try {
+        window.sessionStorage.setItem(
+          'fkmd_initial_ref',
+          JSON.stringify({
+            visitorId,
+            referrer: document.referrer || '',
+            ref: refParam,
+            utmSource,
+          })
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
+
       void fetch('/api/analytics/visit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -430,6 +445,44 @@ export default function App() {
       // Ignore storage/network restrictions
     }
   }, []);
+
+  // Persist at most 1 daily verified visit record per user in Firestore (quota-safe)
+  useEffect(() => {
+    if (!authReady || !user || !auth.currentUser?.emailVerified) return;
+    let visitorId = `vis_${user.id.slice(0, 20)}`;
+    let referrer = document.referrer || '';
+    let ref = '';
+    let utmSource = '';
+    try {
+      const saved = window.sessionStorage.getItem('fkmd_initial_ref');
+      if (saved) {
+        const parsed = JSON.parse(saved) as {
+          visitorId?: string;
+          referrer?: string;
+          ref?: string;
+          utmSource?: string;
+        };
+        if (parsed.visitorId) visitorId = parsed.visitorId;
+        if (parsed.referrer) referrer = parsed.referrer;
+        if (parsed.ref) ref = parsed.ref;
+        if (parsed.utmSource) utmSource = parsed.utmSource;
+      } else {
+        const params = new URLSearchParams(window.location.search);
+        ref = params.get('ref') || '';
+        utmSource = params.get('utm_source') || '';
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    void recordQuotaSafeSiteVisit({
+      uid: user.id,
+      visitorId,
+      referrer,
+      ref,
+      utmSource,
+      host: typeof window !== 'undefined' ? window.location.host : '',
+    });
+  }, [authReady, user]);
 
   const effectiveSettings = useMemo<SiteSettings>(
     () => (currencyOverride ? { ...settings, currency_mode: currencyOverride } : settings),

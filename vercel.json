@@ -35,6 +35,9 @@
     },
     "api/meta.ts": {
       "includeFiles": "firebase-applet-config.json"
+    },
+    "api/analytics/summary.ts": {
+      "includeFiles": "firebase-applet-config.json"
     }
   },
   "rewrites": [
