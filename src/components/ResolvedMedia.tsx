@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, Minimize2, X } from 'lucide-react';
 import { resolveMediaUrl } from '../lib/firebase';
+import {
+  extractGoogleDriveFileId,
+  toGoogleDriveEmbedUrl,
+  toGoogleDriveProxyUrl,
+} from '../lib/driveVideo';
 
 export function useResolvedMediaUrl(rawUrl?: string): {
   resolvedUrl: string;
@@ -51,11 +56,19 @@ export function useResolvedMediaUrl(rawUrl?: string): {
 
 export const ResolvedVideo: React.FC<
   React.VideoHTMLAttributes<HTMLVideoElement> & { rawSrc?: string }
-> = ({ rawSrc, src, className = '', ...rest }) => {
+> = ({ rawSrc, src, className = '', onError, ...rest }) => {
   const target = rawSrc ?? src;
-  const { resolvedUrl, resolving } = useResolvedMediaUrl(target);
+  const driveFileId = extractGoogleDriveFileId(target || '');
+  const { resolvedUrl, resolving } = useResolvedMediaUrl(
+    driveFileId ? undefined : target
+  );
+  const [useDriveEmbed, setUseDriveEmbed] = useState(false);
 
-  if (resolving) {
+  useEffect(() => {
+    setUseDriveEmbed(false);
+  }, [target]);
+
+  if (resolving && !driveFileId) {
     return (
       <div className={`flex items-center justify-center bg-slate-900 text-slate-300 ${className}`}>
         <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
@@ -63,11 +76,38 @@ export const ResolvedVideo: React.FC<
     );
   }
 
-  if (!resolvedUrl) {
+  if (driveFileId && useDriveEmbed) {
+    return (
+      <iframe
+        src={toGoogleDriveEmbedUrl(driveFileId)}
+        title="Video player"
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="no-referrer-when-downgrade"
+        className={`${className} border-0 bg-black`}
+      />
+    );
+  }
+
+  const finalSrc = driveFileId ? toGoogleDriveProxyUrl(driveFileId) : resolvedUrl;
+  if (!finalSrc) {
     return null;
   }
 
-  return <video src={resolvedUrl} className={className} {...rest} />;
+  return (
+    <video
+      src={finalSrc}
+      className={className}
+      onError={(e) => {
+        if (driveFileId && rest.controls && !useDriveEmbed) {
+          setUseDriveEmbed(true);
+          return;
+        }
+        onError?.(e);
+      }}
+      {...rest}
+    />
+  );
 };
 
 export const ResolvedImage: React.FC<

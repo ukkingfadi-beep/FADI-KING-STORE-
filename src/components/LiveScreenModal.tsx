@@ -11,23 +11,17 @@ import {
   X,
 } from 'lucide-react';
 import { ResolvedVideo } from './ResolvedMedia';
+import {
+  extractGoogleDriveFileId,
+  toGoogleDriveEmbedUrl,
+  toGoogleDriveProxyUrl,
+  toGoogleDriveViewUrl,
+} from '../lib/driveVideo';
+
+export { extractGoogleDriveFileId };
 
 export const DEFAULT_LIVE_SCREEN_URL =
   'https://drive.google.com/file/d/1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8/view?usp=drivesdk';
-
-export function extractGoogleDriveFileId(rawUrl: string): string | null {
-  const trimmed = (rawUrl || '').trim();
-  if (!trimmed) return null;
-  if (/^[a-zA-Z0-9_-]{18,80}$/.test(trimmed)) return trimmed;
-
-  const fileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,80})/i);
-  if (fileMatch?.[1]) return fileMatch[1];
-
-  const idMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{10,80})/i);
-  if (idMatch?.[1] && trimmed.includes('google.com')) return idMatch[1];
-
-  return null;
-}
 
 interface LiveScreenModalProps {
   open: boolean;
@@ -45,8 +39,13 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
   const effectiveUrl = (videoUrl || '').trim() || DEFAULT_LIVE_SCREEN_URL;
   const driveFileId = extractGoogleDriveFileId(effectiveUrl);
   const proxyStreamUrl = driveFileId
-    ? `/api/drive-video?id=${encodeURIComponent(driveFileId)}`
+    ? toGoogleDriveProxyUrl(driveFileId)
     : effectiveUrl;
+  const driveEmbedUrl = driveFileId ? toGoogleDriveEmbedUrl(driveFileId) : '';
+  const externalVideoUrl =
+    driveFileId && !effectiveUrl.startsWith('http')
+      ? toGoogleDriveViewUrl(driveFileId)
+      : effectiveUrl;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -54,6 +53,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
   const autoRetriedRef = useRef(false);
 
   const [muted, setMuted] = useState(false);
+  const [playerMode, setPlayerMode] = useState<'stream' | 'embed'>('stream');
   const [initialLoading, setInitialLoading] = useState(true);
   const [buffering, setBuffering] = useState(false);
   const [driveBlocked, setDriveBlocked] = useState(false);
@@ -69,6 +69,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
     window.addEventListener('keydown', onKeyDown);
 
     autoRetriedRef.current = false;
+    setPlayerMode('stream');
     setInitialLoading(true);
     setBuffering(false);
     setDriveBlocked(false);
@@ -87,6 +88,49 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
       videoRef.current.muted = muted;
     }
   }, [muted]);
+
+  // If Google Drive direct stream stalls during initial load, fall back automatically to Drive embed
+  useEffect(() => {
+    if (
+      !open ||
+      playerMode !== 'stream' ||
+      !initialLoading ||
+      !driveEmbedUrl ||
+      driveBlocked ||
+      playbackError ||
+      effectiveUrl.startsWith('fkmd-media://')
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setPlayerMode('embed');
+      setBuffering(false);
+      setInitialLoading(true);
+      setReloadKey((k) => k + 1);
+    }, 8500);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    open,
+    playerMode,
+    initialLoading,
+    driveEmbedUrl,
+    driveBlocked,
+    playbackError,
+    effectiveUrl,
+    reloadKey,
+  ]);
+
+  // Clear loading overlay promptly in embed mode even if iframe onLoad fires late on mobile browsers
+  useEffect(() => {
+    if (!open || playerMode !== 'embed' || !initialLoading) return;
+    const timer = window.setTimeout(() => {
+      setInitialLoading(false);
+      setBuffering(false);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [open, playerMode, initialLoading, reloadKey]);
 
   const handleFirstFrameReady = () => {
     setInitialLoading(false);
@@ -107,10 +151,21 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
 
   const handleManualRetry = () => {
     autoRetriedRef.current = true;
+    setPlayerMode('stream');
     setInitialLoading(true);
     setBuffering(false);
     setDriveBlocked(false);
     setPlaybackError('');
+    setReloadKey((k) => k + 1);
+  };
+
+  const handleSwitchToEmbed = () => {
+    if (!driveEmbedUrl) return;
+    setPlayerMode('embed');
+    setDriveBlocked(false);
+    setPlaybackError('');
+    setBuffering(false);
+    setInitialLoading(true);
     setReloadKey((k) => k + 1);
   };
 
@@ -140,18 +195,27 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
         return;
       }
       const payload = await checkRes.json().catch(() => ({}));
-      setInitialLoading(false);
-      setBuffering(false);
       if (payload?.code === 'DRIVE_PRIVATE') {
+        setInitialLoading(false);
+        setBuffering(false);
         setDriveBlocked(true);
-      } else {
-        setPlaybackError(payload?.error || 'Unable to load video stream right now.');
+        return;
       }
     } catch {
-      setInitialLoading(false);
-      setBuffering(false);
-      setPlaybackError('Unable to load video stream right now.');
+      // Fall through to embed player fallback below
     }
+
+    if (driveEmbedUrl) {
+      setPlayerMode('embed');
+      setBuffering(false);
+      setInitialLoading(true);
+      setReloadKey((k) => k + 1);
+      return;
+    }
+
+    setInitialLoading(false);
+    setBuffering(false);
+    setPlaybackError('Unable to load video stream right now.');
   };
 
   return (
@@ -195,16 +259,20 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {buffering && !initialLoading && !driveBlocked && !playbackError && (
-                  <span
-                    aria-label="Buffering"
-                    className="w-7 h-7 rounded-full bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center"
-                  >
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-300" />
-                  </span>
-                )}
+                {buffering &&
+                  !initialLoading &&
+                  !driveBlocked &&
+                  !playbackError &&
+                  playerMode === 'stream' && (
+                    <span
+                      aria-label="Buffering"
+                      className="w-7 h-7 rounded-full bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center"
+                    >
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-300" />
+                    </span>
+                  )}
 
-                {!driveBlocked && !playbackError && (
+                {!driveBlocked && !playbackError && playerMode === 'stream' && (
                   <button
                     type="button"
                     onClick={() => setMuted((m) => !m)}
@@ -217,6 +285,30 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                       <Volume2 className="w-4 h-4 text-cyan-300" />
                     )}
                   </button>
+                )}
+
+                {!driveBlocked && !playbackError && playerMode === 'embed' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleManualRetry}
+                      aria-label="Retry video stream"
+                      title="Retry direct stream"
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-cyan-300 flex items-center justify-center transition-colors active:scale-95"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    </button>
+                    <a
+                      href={externalVideoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Open video link externally"
+                      title="Open video link"
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-indigo-300 flex items-center justify-center transition-colors active:scale-95"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </>
                 )}
 
                 <button
@@ -256,15 +348,35 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                         Drive mein <strong>&ldquo;Anyone with the link&rdquo;</strong> karein, ya Admin Panel se gallery se direct MP4 video upload karein.
                       </p>
                     </div>
-                    <a
-                      href={effectiveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Open in Google Drive</span>
-                    </a>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {driveEmbedUrl && (
+                        <button
+                          type="button"
+                          onClick={handleSwitchToEmbed}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold active:scale-95 transition-all"
+                        >
+                          <MonitorPlay className="w-3.5 h-3.5" />
+                          <span>Try Embed</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleManualRetry}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold active:scale-95 transition-all"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Retry</span>
+                      </button>
+                      <a
+                        href={externalVideoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open in Google Drive</span>
+                      </a>
+                    </div>
                   </div>
                 ) : playbackError ? (
                   <div className="p-4 text-center space-y-3 flex flex-col items-center justify-center">
@@ -278,8 +390,18 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Retry</span>
                       </button>
+                      {driveEmbedUrl && (
+                        <button
+                          type="button"
+                          onClick={handleSwitchToEmbed}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold active:scale-95 transition-all"
+                        >
+                          <MonitorPlay className="w-3.5 h-3.5" />
+                          <span>Try Embed</span>
+                        </button>
+                      )}
                       <a
-                        href={effectiveUrl}
+                        href={externalVideoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition-all"
@@ -313,9 +435,23 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                     onWaiting={() => setBuffering(true)}
                     className="w-full h-full object-contain bg-black"
                   />
+                ) : playerMode === 'embed' && driveEmbedUrl ? (
+                  <iframe
+                    key={`embed-${reloadKey}`}
+                    src={driveEmbedUrl}
+                    title={`${brandName} Live Screen`}
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    referrerPolicy="no-referrer-when-downgrade"
+                    onLoad={() => {
+                      setInitialLoading(false);
+                      setBuffering(false);
+                    }}
+                    className="w-full h-full border-0 bg-black"
+                  />
                 ) : (
                   <video
-                    key={reloadKey}
+                    key={`stream-${reloadKey}`}
                     ref={videoRef}
                     src={proxyStreamUrl}
                     autoPlay
