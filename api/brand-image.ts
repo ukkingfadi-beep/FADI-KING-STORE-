@@ -73,6 +73,7 @@ async function fetchBrandMediaImageById(
       fields?: {
         kind?: { stringValue?: string };
         mimeType?: { stringValue?: string };
+        chunkCount?: { integerValue?: string; doubleValue?: number };
       };
     };
     const kind = String(metaJson.fields?.kind?.stringValue || '').toLowerCase();
@@ -81,37 +82,70 @@ async function fetchBrandMediaImageById(
       return null;
     }
 
-    const chunksRes = await fetch(
-      `${baseDocUrl}/chunks?pageSize=20&key=${encodeURIComponent(cfg.apiKey)}`,
-      {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(6000),
-      }
+    const rawChunkCount = Number(
+      metaJson.fields?.chunkCount?.integerValue ?? metaJson.fields?.chunkCount?.doubleValue ?? 1
     );
-    if (!chunksRes.ok) return null;
+    const chunkCount = Math.min(20, Math.max(1, Number.isFinite(rawChunkCount) ? Math.floor(rawChunkCount) : 1));
 
-    const chunksJson = (await chunksRes.json()) as {
-      documents?: {
-        fields?: {
-          index?: { integerValue?: string; doubleValue?: number };
-          data?: { stringValue?: string };
+    // Fetch individual chunk docs via GET (works even when Firestore rules forbid collection list)
+    const directChunkResults = await Promise.all(
+      Array.from({ length: chunkCount }, async (_, idx) => {
+        const res = await fetch(
+          `${baseDocUrl}/chunks/c_${idx}?key=${encodeURIComponent(cfg.apiKey)}`,
+          {
+            headers: { Accept: 'application/json' },
+            signal: AbortSignal.timeout(6000),
+          }
+        );
+        if (!res.ok) return null;
+        const json = (await res.json()) as {
+          fields?: {
+            data?: { stringValue?: string };
+          };
         };
-      }[];
-    };
-    const docs = Array.isArray(chunksJson.documents) ? chunksJson.documents : [];
-    if (docs.length === 0) return null;
-
-    docs.sort((a, b) => {
-      const idxA = Number(a.fields?.index?.integerValue ?? a.fields?.index?.doubleValue ?? 0);
-      const idxB = Number(b.fields?.index?.integerValue ?? b.fields?.index?.doubleValue ?? 0);
-      return idxA - idxB;
-    });
-
-    const buffers = docs.map((d) =>
-      Buffer.from(String(d.fields?.data?.stringValue || ''), 'base64')
+        const b64 = String(json.fields?.data?.stringValue || '');
+        return b64 ? Buffer.from(b64, 'base64') : null;
+      })
     );
-    const fullBuffer = Buffer.concat(buffers);
-    if (fullBuffer.length === 0) return null;
+
+    let fullBuffer: Buffer | null = null;
+    if (directChunkResults.every((b) => b !== null)) {
+      fullBuffer = Buffer.concat(directChunkResults as Buffer[]);
+    } else {
+      // Fallback to listing chunks if chunk document IDs differ
+      const chunksRes = await fetch(
+        `${baseDocUrl}/chunks?pageSize=20&key=${encodeURIComponent(cfg.apiKey)}`,
+        {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(6000),
+        }
+      );
+      if (!chunksRes.ok) return null;
+
+      const chunksJson = (await chunksRes.json()) as {
+        documents?: {
+          fields?: {
+            index?: { integerValue?: string; doubleValue?: number };
+            data?: { stringValue?: string };
+          };
+        }[];
+      };
+      const docs = Array.isArray(chunksJson.documents) ? chunksJson.documents : [];
+      if (docs.length === 0) return null;
+
+      docs.sort((a, b) => {
+        const idxA = Number(a.fields?.index?.integerValue ?? a.fields?.index?.doubleValue ?? 0);
+        const idxB = Number(b.fields?.index?.integerValue ?? b.fields?.index?.doubleValue ?? 0);
+        return idxA - idxB;
+      });
+
+      const buffers = docs.map((d) =>
+        Buffer.from(String(d.fields?.data?.stringValue || ''), 'base64')
+      );
+      fullBuffer = Buffer.concat(buffers);
+    }
+
+    if (!fullBuffer || fullBuffer.length === 0) return null;
 
     return {
       buffer: fullBuffer,
