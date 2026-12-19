@@ -39,6 +39,7 @@ import {
 } from '../lib/api';
 import { submitDepositRequest } from '../lib/firestoreStore';
 import { sendPushNotificationViaServer } from '../lib/fcm';
+import { HexMedallion } from './LuxuryPrimitives';
 
 interface WalletViewProps {
   user: UserProfile | null;
@@ -69,20 +70,22 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
   if (!user) {
     return (
-      <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
-          <Wallet className="w-7 h-7" />
+      <div className="fk-card-gold-3d rounded-3xl p-8 text-center space-y-4">
+        <div className="flex justify-center">
+          <HexMedallion variant="gold" size="lg">
+            <Wallet className="w-7 h-7 text-[#F8E2A3]" />
+          </HexMedallion>
         </div>
-        <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
+        <h2 className="font-luxury font-bold text-xl fk-gold-text">
           Sign In to Access Your Wallet
         </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        <p className="text-sm text-slate-600 dark:text-[#DFD5F2]/80 max-w-md mx-auto">
           Top up your balance via EasyPaisa, JazzCash, or USDT and unlock tools instantly.
         </p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold active:scale-95 transition-transform"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl fk-btn-gold-3d text-sm font-extrabold uppercase tracking-wide cursor-pointer"
         >
           <LogIn className="w-4 h-4" />
           Continue with Google Email
@@ -181,23 +184,27 @@ export const WalletView: React.FC<WalletViewProps> = ({
       transition={{ duration: 0.25 }}
       className="space-y-6"
     >
-      {/* Wallet Balance Hero with Interactive USD/PKR Currency Switcher */}
-      <div className="rounded-3xl bg-[#0B1324] dark:bg-[#0D162B] text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
-        <div>
+      {/* Double-Gold Wallet Balance Hero */}
+      <div className="rounded-3xl fk-card-gold-3d p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full bg-purple-600/22 blur-3xl"
+        />
+        <div className="relative z-10">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-purple-600 dark:text-[#F4CE74]">
               Available Wallet Balance
             </span>
-            <div className="inline-flex items-center rounded-lg bg-white/10 p-0.5 border border-white/15">
+            <div className="inline-flex items-center rounded-xl fk-well-3d p-1 gap-0.5">
               {(['USD', 'PKR', 'BOTH'] as CurrencyMode[]).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => onSelectCurrencyMode(mode)}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                  className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                     settings.currency_mode === mode
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'fk-pill-violet-active'
+                      : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {mode}
@@ -205,45 +212,45 @@ export const WalletView: React.FC<WalletViewProps> = ({
               ))}
             </div>
           </div>
-          <div className="font-mono font-extrabold text-3xl sm:text-5xl mt-1.5 tabular-nums">
+          <div className="font-mono font-extrabold text-3xl sm:text-5xl mt-2 tabular-nums fk-gold-text drop-shadow-[0_2px_12px_rgba(226,181,82,0.3)]">
             {walletDisplay.primary}
           </div>
           {walletDisplay.secondary && (
-            <div className="font-mono text-sm text-blue-300 mt-0.5 tabular-nums">
+            <div className="font-mono text-sm text-purple-600 dark:text-[#C084FC] mt-0.5 tabular-nums">
               ≈ {walletDisplay.secondary}
             </div>
           )}
-          <p className="text-xs text-slate-400 mt-1.5">
+          <p className="text-xs text-slate-500 dark:text-[#DFD5F2]/70 mt-1.5">
             Signed in as {user.email}
           </p>
         </div>
-        <div className="bg-white/10 border border-white/15 rounded-2xl p-4 max-w-sm text-xs text-slate-200 leading-relaxed">
+        <div className="relative z-10 fk-well-3d rounded-2xl p-4 max-w-sm text-xs text-slate-600 dark:text-[#E5DCF5]/85 leading-relaxed">
           {settings.deposit_instructions}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top-Up Request Form with Strict English/Numeric Validation */}
+        {/* Top-Up Request Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-xs"
+          className="fk-card-3d rounded-3xl p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <PlusCircle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-              <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+              <PlusCircle className="w-5 h-5 text-purple-600 dark:text-[#F4CE74]" />
+              <h3 className="font-luxury font-bold text-base sm:text-lg fk-gold-text">
                 Submit Deposit Request
               </h3>
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400">
-              <Coins className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-price-pill-3d text-[10px] font-mono font-bold">
+              <Coins className="w-3 h-3" />
               {isPkrMode ? 'PKR Input' : 'USD Input'}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
                 {isPkrMode ? 'Amount Sent (PKR Rs)' : 'Amount Sent (USD $)'}
               </label>
               <input
@@ -254,7 +261,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder={isPkrMode ? '5000' : '25.00'}
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-mono"
+                className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm font-mono"
               />
               {Number.isFinite(parsedAmount) && parsedAmount > 0 && (
                 <div className="text-[11px] font-mono text-blue-600 dark:text-blue-400 mt-1">
@@ -266,13 +273,13 @@ export const WalletView: React.FC<WalletViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
                 Payment Method
               </label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-blue-600 outline-none text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                className="w-full h-11 px-3 rounded-xl fk-well-3d focus:border-amber-300/75 outline-none text-sm text-slate-900 dark:text-[#F5EFE0]"
               >
                 <option value="EasyPaisa">EasyPaisa</option>
                 <option value="JazzCash">JazzCash</option>
@@ -284,7 +291,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
               Transaction ID / TID / Hash
             </label>
             <input
@@ -294,7 +301,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
               value={txRef}
               onChange={(e) => setTxRef(sanitizeDepositTidInput(e.target.value))}
               placeholder="394810294 or TRC20Hash123"
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-mono"
+              className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm font-mono"
             />
             <p className="text-[11px] text-slate-400 mt-1">
               English letters (A-Z) and numbers (0-9) only. Spaces and special symbols are blocked.
@@ -302,7 +309,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
               Sender Number / Note (Optional)
             </label>
             <input
@@ -311,7 +318,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
               value={note}
               onChange={(e) => setNote(sanitizeDepositNoteInput(e.target.value))}
               placeholder="03001234567 or Ali Khan"
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-blue-600 outline-none text-sm"
+              className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 outline-none text-sm"
             />
             <p className="text-[11px] text-slate-400 mt-1">
               Numeric or English characters only (e.g., phone number or English sender name).
@@ -319,11 +326,11 @@ export const WalletView: React.FC<WalletViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1.5">
               Payment Screenshot Proof (Optional)
             </label>
-            <label className="flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 bg-slate-50 dark:bg-slate-900 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">
-              <Upload className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <label className="flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-dashed border-amber-300/45 hover:border-amber-300 fk-well-3d cursor-pointer text-xs font-semibold text-slate-600 dark:text-[#E5DCF5]">
+              <Upload className="w-4 h-4 text-amber-600 dark:text-[#F4CE74]" />
               <span>
                 {uploadingProof
                   ? 'Uploading screenshot...'
@@ -342,7 +349,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
               <img
                 src={proofImage}
                 alt="Deposit proof preview"
-                className="mt-2 h-24 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                className="mt-2 h-24 rounded-xl object-cover border border-amber-300/40"
               />
             )}
           </div>
@@ -363,15 +370,15 @@ export const WalletView: React.FC<WalletViewProps> = ({
           <button
             type="submit"
             disabled={loading || uploadingProof}
-            className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm shadow-sm shadow-blue-600/20 active:scale-[0.98] transition-all"
+            className="w-full min-h-[48px] rounded-xl fk-btn-gold-3d disabled:opacity-60 font-extrabold text-sm uppercase tracking-wide cursor-pointer"
           >
             {loading ? 'Submitting Request...' : 'Submit Deposit Request'}
           </button>
         </form>
 
         {/* Deposit History */}
-        <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-xs">
-          <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+        <div className="fk-card-3d rounded-3xl p-5 sm:p-6 space-y-4">
+          <h3 className="font-luxury font-bold text-base sm:text-lg fk-gold-text">
             Deposit Verification History
           </h3>
           {depositRequests.length === 0 ? (
@@ -385,10 +392,10 @@ export const WalletView: React.FC<WalletViewProps> = ({
                 return (
                   <div
                     key={dep.id}
-                    className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 space-y-1.5"
+                    className="p-3.5 rounded-2xl fk-well-3d space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-sm text-slate-900 dark:text-white tabular-nums">
+                      <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F8E2A3] tabular-nums">
                         {subDisp.primary}
                         {subDisp.secondary && (
                           <span className="text-xs text-slate-400 ml-1">({subDisp.secondary})</span>
@@ -483,20 +490,22 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
 
   if (!user) {
     return (
-      <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
-          <PackageCheck className="w-7 h-7" />
+      <div className="fk-card-gold-3d rounded-3xl p-8 text-center space-y-4">
+        <div className="flex justify-center">
+          <HexMedallion variant="violet" size="lg">
+            <PackageCheck className="w-7 h-7 text-[#E9D5FF]" />
+          </HexMedallion>
         </div>
-        <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
+        <h2 className="font-luxury font-bold text-xl fk-gold-text">
           My Purchases Vault
         </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        <p className="text-sm text-slate-600 dark:text-[#DFD5F2]/80 max-w-md mx-auto">
           Sign in with your Google email to access your unlocked apps, download links, and license keys.
         </p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold active:scale-95"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl fk-btn-gold-3d text-sm font-extrabold uppercase tracking-wide cursor-pointer"
         >
           <LogIn className="w-4 h-4" />
           Continue with Google Email
@@ -514,43 +523,47 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       transition={{ duration: 0.25 }}
       className="space-y-4"
     >
-      {/* Purchase History Visualization Summary Header */}
-      <div className="rounded-3xl bg-[#0B1324] dark:bg-[#0D162B] text-white p-5 sm:p-6 border border-slate-800 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Double-Gold Purchase Vault Summary Header */}
+      <div className="rounded-3xl fk-card-gold-3d p-5 sm:p-6 space-y-4 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full bg-purple-600/22 blur-3xl"
+        />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-purple-600 dark:text-[#F4CE74] text-xs font-extrabold uppercase tracking-wider">
               <Receipt className="w-4 h-4" />
               Purchase History &amp; Digital Vault
             </div>
-            <h2 className="font-display font-extrabold text-xl sm:text-2xl mt-0.5">
+            <h2 className="font-luxury font-bold text-xl sm:text-2xl mt-0.5 fk-gold-text">
               Unlocked Products &amp; License Log
             </h2>
           </div>
           <button
             type="button"
             onClick={onBrowseStore}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold"
+            className="px-4 py-2 rounded-xl fk-btn-violet-3d text-xs font-extrabold uppercase tracking-wide cursor-pointer"
           >
             Explore More Tools
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl bg-white/10 border border-white/10 p-3">
-            <span className="text-[11px] text-slate-300 block">Unlocked Tools</span>
-            <span className="font-mono font-extrabold text-lg sm:text-2xl tabular-nums">
+        <div className="relative z-10 grid grid-cols-3 gap-2.5">
+          <div className="rounded-2xl fk-well-3d p-3">
+            <span className="text-[11px] text-slate-500 dark:text-[#DFD5F2]/75 block">Unlocked Tools</span>
+            <span className="font-mono font-extrabold text-lg sm:text-2xl tabular-nums text-slate-900 dark:text-[#F5EFE0]">
               {purchases.length}
             </span>
           </div>
-          <div className="rounded-2xl bg-white/10 border border-white/10 p-3">
-            <span className="text-[11px] text-slate-300 block">Total Spent</span>
-            <span className="font-mono font-extrabold text-lg sm:text-2xl tabular-nums text-blue-300">
+          <div className="rounded-2xl fk-well-3d p-3">
+            <span className="text-[11px] text-slate-500 dark:text-[#DFD5F2]/75 block">Total Spent</span>
+            <span className="font-mono font-extrabold text-lg sm:text-2xl tabular-nums text-amber-700 dark:text-[#F8E2A3]">
               {spentDisp.primary}
             </span>
           </div>
-          <div className="rounded-2xl bg-white/10 border border-white/10 p-3">
-            <span className="text-[11px] text-slate-300 block">Last Activity</span>
-            <span className="font-mono font-bold text-xs sm:text-sm text-emerald-300 mt-1 block truncate">
+          <div className="rounded-2xl fk-well-3d p-3">
+            <span className="text-[11px] text-slate-500 dark:text-[#DFD5F2]/75 block">Last Activity</span>
+            <span className="font-mono font-bold text-xs sm:text-sm text-emerald-600 dark:text-emerald-300 mt-1 block truncate">
               {purchases[0] ? formatTimeAgo(purchases[0].created_at) : 'None yet'}
             </span>
           </div>
@@ -561,13 +574,13 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       {purchases.length > 0 && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-[#F4CE74]/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search purchased product or license key..."
-              className="w-full h-10 pl-10 pr-3.5 rounded-xl bg-white dark:bg-[#0D1424] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-600"
+              className="w-full h-10 pl-10 pr-3.5 rounded-xl fk-well-3d text-xs text-slate-900 dark:text-[#F5EFE0] outline-none focus:border-amber-300/75"
             />
           </div>
           <div className="flex items-center gap-1.5">
@@ -582,10 +595,10 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                 key={val}
                 type="button"
                 onClick={() => setModeFilter(val)}
-                className={`h-10 px-3 rounded-xl text-xs font-semibold border transition-colors ${
+                className={`h-10 px-3.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   modeFilter === val
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white dark:bg-[#0D1424] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    ? 'fk-pill-violet-active'
+                    : 'fk-pill-dark-3d text-slate-700 dark:text-slate-200'
                 }`}
               >
                 {label}
@@ -596,22 +609,22 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       )}
 
       {purchases.length === 0 ? (
-        <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-          <PackageCheck className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No unlocked items yet</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="fk-card-3d rounded-3xl p-10 text-center space-y-3">
+          <PackageCheck className="w-10 h-10 text-slate-300 dark:text-[#DFAF4F]/60 mx-auto" />
+          <p className="text-sm font-semibold text-slate-700 dark:text-[#F5EFE0]">No unlocked items yet</p>
+          <p className="text-xs text-slate-500 dark:text-[#CFC6E6]/75">
             Purchase any tool using your wallet balance to reveal its download URL and license key here.
           </p>
           <button
             type="button"
             onClick={onBrowseStore}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold active:scale-95"
+            className="px-5 py-2.5 rounded-xl fk-btn-gold-3d text-xs font-extrabold uppercase tracking-wide cursor-pointer"
           >
             Browse Storefront
           </button>
         </div>
       ) : filteredPurchases.length === 0 ? (
-        <div className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="fk-card-3d rounded-2xl p-8 text-center text-xs text-slate-500 dark:text-[#CFC6E6]/75">
           No purchase records match your search or filter.
         </div>
       ) : (
@@ -630,33 +643,33 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
             return (
               <div
                 key={pur.id}
-                className="bg-white/95 dark:bg-[#0D1424]/95 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-4"
+                className="fk-card-3d fk-card-3d-hover rounded-2xl p-4 flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start gap-3.5">
                   <img
                     src={pur.product_image}
                     alt={pur.product_title}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-16 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
+                    className="w-20 h-16 rounded-xl object-cover bg-slate-100 dark:bg-[#120C24] border border-amber-300/30 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                      <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-[#F5EFE0] truncate">
                         {pur.product_title}
                       </h3>
                       <div className="text-right shrink-0">
-                        <span className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400 tabular-nums block">
+                        <span className="font-mono text-xs font-bold fk-price-pill-3d px-2 py-0.5 rounded-full tabular-nums block">
                           {paid.primary}
                         </span>
                         {paid.secondary && (
-                          <span className="font-mono text-[10px] text-slate-400 tabular-nums block">
+                          <span className="font-mono text-[10px] text-slate-400 tabular-nums block mt-0.5">
                             {paid.secondary}
                           </span>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400 mt-1">
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold inline-flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full fk-pill-dark-3d text-slate-600 dark:text-[#F4CE74] font-semibold inline-flex items-center gap-1 text-[10px]">
                         {pur.purchase_mode === 'password' && <Key className="w-2.5 h-2.5" />}
                         {pur.purchase_mode === 'password' ? 'Key Unlocked' : 'Direct Buy'}
                       </span>
@@ -664,30 +677,30 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                       <span>{exactDate || formatTimeAgo(pur.created_at)}</span>
                     </div>
                     {pur.notice_text && (
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 line-clamp-2">
+                      <p className="text-xs text-slate-600 dark:text-[#CFC6E6]/80 mt-1.5 line-clamp-2">
                         {pur.notice_text}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 rounded-xl px-3 py-2 border border-slate-200/70 dark:border-slate-800">
+                <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-amber-300/18">
+                  <div className="flex items-center justify-between gap-2 fk-well-3d rounded-xl px-3 py-2">
                     <div className="min-w-0">
                       <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
                         License Key
                       </span>
-                      <code className="font-mono text-xs font-semibold text-slate-900 dark:text-white break-all">
+                      <code className="font-mono text-xs font-bold text-slate-900 dark:text-[#F8E2A3] break-all">
                         {pur.license_key}
                       </code>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopy(pur.id, pur.license_key)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1 shrink-0 active:scale-95"
+                      className="px-2.5 py-1.5 rounded-lg fk-pill-dark-3d text-xs font-bold text-slate-700 dark:text-[#F4CE74] flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                     >
                       {copiedId === pur.id ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -699,7 +712,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
                     href={pur.delivery_url || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98]"
+                    className="w-full min-h-[42px] rounded-xl fk-btn-gold-3d text-xs font-extrabold uppercase tracking-wide flex items-center justify-center gap-2"
                   >
                     <ExternalLink className="w-4 h-4" />
                     {pur.delivery_url ? 'Open Download / Resource Link' : 'Loading Download Link...'}

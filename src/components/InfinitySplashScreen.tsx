@@ -244,12 +244,12 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
       role="status"
       aria-live="polite"
       aria-label={`Loading ${brandName}`}
-      className="fixed inset-0 z-[100] bg-[#020307] flex flex-col items-center justify-center overflow-hidden select-none px-6"
+      className="fixed inset-0 z-[100] bg-[#07040F] flex flex-col items-center justify-center overflow-hidden select-none px-6"
     >
-      {/* Subtle deep obsidian ambient radial halo behind infinity loop */}
+      {/* Subtle deep obsidian-violet ambient radial halo behind infinity loop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute w-[340px] h-[200px] rounded-full bg-radial from-blue-600/20 via-indigo-700/8 to-transparent blur-2xl animate-splash-ambient"
+        className="pointer-events-none absolute w-[360px] h-[220px] rounded-full bg-radial from-purple-600/28 via-violet-800/14 to-transparent blur-2xl animate-splash-ambient"
       />
 
       <div className="relative z-10 flex flex-col items-center">
@@ -260,15 +260,15 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
           className="w-[240px] h-[103px] sm:w-[280px] sm:h-[120px] block"
         />
 
-        {/* Subtle Loading... caption matching reference video */}
-        <span className="mt-1 text-[11px] sm:text-xs font-medium tracking-[0.14em] text-slate-400/85">
+        {/* Subtle Loading... caption */}
+        <span className="mt-1 text-[11px] sm:text-xs font-medium tracking-[0.16em] text-[#DFD5F2]/75">
           Loading...
         </span>
 
-        {/* Compact multi-color radiant FADI KING STORE title directly beneath */}
+        {/* Compact luxury FADI KING STORE title directly beneath (no DP) */}
         <div className="mt-2.5 flex flex-col items-center gap-1.5">
-          <div className="h-px w-12 bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
-          <span className="font-display font-extrabold text-[11px] sm:text-xs tracking-[0.28em] uppercase bg-clip-text text-transparent animate-brand-color-sweep drop-shadow-[0_0_12px_rgba(56,189,248,0.45)] text-center">
+          <div className="h-px w-16 bg-gradient-to-r from-transparent via-[#E2B552]/70 to-transparent" />
+          <span className="font-luxury font-bold text-xs sm:text-sm tracking-[0.26em] uppercase bg-clip-text text-transparent animate-brand-color-sweep drop-shadow-[0_0_12px_rgba(226,181,82,0.42)] text-center">
             {brandName}
           </span>
         </div>

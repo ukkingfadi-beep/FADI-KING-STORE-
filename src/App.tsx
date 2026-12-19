@@ -131,6 +131,7 @@ import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './components/Resolv
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
 import { LiveScreenModal } from './components/LiveScreenModal';
 import { BannedAccountScreen } from './components/BannedAccountScreen';
+import { GoldOrnamentDivider, HexMedallion } from './components/LuxuryPrimitives';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -1412,7 +1413,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 dark:bg-[#080713] dark:bg-[radial-gradient(ellipse_at_top,_rgba(168,85,247,0.14),_transparent_54%)] text-slate-900 dark:text-slate-100 pb-24 md:pb-12 relative transition-colors duration-200">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip fk-canvas text-slate-900 dark:text-[#F5EFE0] pb-28 md:pb-12 relative transition-colors duration-200">
       <AnimatePresence>
         {showSplash && (
           <InfinitySplashScreen
@@ -1433,7 +1434,7 @@ export default function App() {
             alt=""
             className="w-full h-full object-cover opacity-20 dark:opacity-15"
           />
-          <div className="absolute inset-0 bg-white/75 dark:bg-[#080713]/82 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-white/75 dark:bg-[#07040F]/84 backdrop-blur-[2px]" />
         </div>
       )}
 
@@ -1478,24 +1479,24 @@ export default function App() {
             <motion.div
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl bg-[#0B1324] dark:bg-blue-950/90 text-white border border-blue-500/60 p-4 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-2xl fk-card-gold-3d text-slate-900 dark:text-[#F5EFE0] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 animate-pulse">
+                <div className="w-10 h-10 rounded-xl fk-btn-violet-3d flex items-center justify-center shrink-0 animate-pulse">
                   <BellRing className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-[#F4CE74]">
                     High-Priority Admin Deposit Alert
                   </div>
                   <div className="font-display font-bold text-sm sm:text-base">
                     @{liveDepositAlert.username} submitted{' '}
-                    <span className="text-blue-400 font-mono">
+                    <span className="text-amber-700 dark:text-[#FFE08A] font-mono">
                       {formatPriceDisplay(liveDepositAlert.amount_submitted, effectiveSettings).primary}
                     </span>{' '}
                     via {liveDepositAlert.payment_method}
                   </div>
-                  <div className="text-xs text-slate-300 font-mono">
+                  <div className="text-xs text-slate-500 dark:text-slate-300 font-mono">
                     TID: {liveDepositAlert.transaction_ref}
                   </div>
                 </div>
@@ -1508,14 +1509,14 @@ export default function App() {
                     setActiveTab('admin');
                     setLiveDepositAlert(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold active:scale-95"
+                  className="px-4 py-2 rounded-xl fk-btn-gold-3d text-xs font-extrabold uppercase tracking-wide"
                 >
                   Review &amp; Approve
                 </button>
                 <button
                   type="button"
                   onClick={() => setLiveDepositAlert(null)}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200"
+                  className="p-2 rounded-xl fk-pill-dark-3d text-slate-600 dark:text-slate-200 hover:text-amber-300"
                   aria-label="Dismiss deposit alert"
                 >
                   <X className="w-4 h-4" />
@@ -1529,16 +1530,18 @@ export default function App() {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl bg-blue-600 text-white p-3.5 shadow-lg space-y-2"
+              className="rounded-2xl fk-card-violet-3d text-slate-900 dark:text-white p-3.5 space-y-2"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <Bell className="w-5 h-5 shrink-0" />
+                  <div className="w-9 h-9 rounded-xl fk-pill-violet-active flex items-center justify-center shrink-0">
+                    <Bell className="w-4 h-4 text-[#FFE08A]" />
+                  </div>
                   <div className="min-w-0">
                     <div className="font-display font-bold text-xs sm:text-sm truncate">
                       {liveToast.title}
                     </div>
-                    <div className="text-xs text-blue-100 line-clamp-2">{liveToast.body}</div>
+                    <div className="text-xs text-slate-600 dark:text-purple-100/85 line-clamp-2">{liveToast.body}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -1551,7 +1554,7 @@ export default function App() {
                         else if (liveToast.url?.includes('tab=channel')) setActiveTab('channel');
                         setLiveToast(null);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white text-blue-700 text-xs font-bold"
+                      className="px-3 py-1.5 rounded-lg fk-btn-gold-3d text-xs font-extrabold"
                     >
                       Open
                     </button>
@@ -1559,7 +1562,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setLiveToast(null)}
-                    className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25"
+                    className="p-1.5 rounded-lg fk-pill-dark-3d text-slate-500 dark:text-slate-200"
                     aria-label="Dismiss notification"
                   >
                     <X className="w-4 h-4" />
@@ -1584,7 +1587,7 @@ export default function App() {
               >
                 <div className="flex items-center gap-2.5">
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-slate-400 dark:text-purple-300/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-slate-400 dark:text-[#F4CE74]/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       ref={searchInputRef}
                       type="search"
@@ -1596,17 +1599,17 @@ export default function App() {
                         }
                       }}
                       placeholder="Search apps, scripts, VIP tools..."
-                      className="w-full h-11 pl-10 pr-4 rounded-xl bg-white dark:bg-[#131226] border border-slate-200 dark:border-white/15 focus:border-amber-500 dark:focus:border-amber-300/65 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 shadow-2xs transition-colors"
+                      className="w-full h-11 pl-10 pr-4 rounded-xl fk-well-3d focus:border-amber-400 dark:focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 dark:text-[#F5EFE0] placeholder:text-slate-400 dark:placeholder:text-purple-200/40 transition-colors"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => setFilterOpen((v) => !v)}
                     aria-label="Toggle filters"
-                    className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 shrink-0 ${
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-95 shrink-0 ${
                       filterOpen || modeFilter !== 'all' || sortBy !== 'featured'
-                        ? 'bg-gradient-to-br from-[#F3D184] to-[#C89B42] text-slate-950 border-amber-300 shadow-sm'
-                        : 'bg-white dark:bg-[#15142B] text-amber-700 dark:text-amber-300 border-amber-400/40 dark:border-amber-300/35 hover:border-amber-400'
+                        ? 'fk-btn-gold-3d'
+                        : 'fk-pill-dark-3d text-amber-700 dark:text-[#F4CE74] hover:border-amber-300/70'
                     }`}
                   >
                     <SlidersHorizontal className="w-4 h-4" />
@@ -1616,7 +1619,7 @@ export default function App() {
                       type="button"
                       onClick={() => setSearchOpen(false)}
                       aria-label="Close search"
-                      className="w-11 h-11 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#15142B] text-slate-500 dark:text-slate-300 flex items-center justify-center shrink-0 active:scale-95"
+                      className="w-11 h-11 rounded-xl fk-pill-dark-3d text-slate-500 dark:text-slate-300 flex items-center justify-center shrink-0 active:scale-95"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1630,10 +1633,10 @@ export default function App() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -8, scale: 0.98 }}
                       transition={{ duration: 0.18 }}
-                      className="p-3.5 rounded-2xl bg-white dark:bg-[#131226] border border-slate-200/80 dark:border-amber-300/20 flex flex-wrap items-center justify-between gap-3"
+                      className="p-3.5 rounded-2xl fk-card-3d flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Access:</span>
+                        <span className="text-xs font-semibold text-slate-500 dark:text-[#F4CE74]/80 mr-1">Access:</span>
                         {(
                           [
                             ['all', 'All Modes'],
@@ -1645,10 +1648,10 @@ export default function App() {
                             key={val}
                             type="button"
                             onClick={() => setModeFilter(val)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
                               modeFilter === val
-                                ? 'bg-gradient-to-r from-[#F3D184] to-[#C89B42] text-slate-950 font-bold'
-                                : 'bg-slate-50 dark:bg-[#0D0C1D] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'
+                                ? 'fk-pill-violet-active'
+                                : 'fk-pill-dark-3d text-slate-700 dark:text-slate-200'
                             }`}
                           >
                             {label}
@@ -1657,13 +1660,13 @@ export default function App() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Sort:</span>
+                        <span className="text-xs font-semibold text-slate-500 dark:text-[#F4CE74]/80">Sort:</span>
                         <select
                           value={sortBy}
                           onChange={(e) =>
                             setSortBy(e.target.value as 'featured' | 'price_asc' | 'price_desc')
                           }
-                          className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0D0C1D] text-xs font-semibold text-slate-700 dark:text-slate-200"
+                          className="h-8 px-2.5 rounded-lg fk-well-3d text-xs font-semibold text-slate-700 dark:text-[#F5EFE0] outline-none"
                         >
                           <option value="featured">Featured</option>
                           <option value="price_asc">Price: Low to High</option>
@@ -1688,96 +1691,10 @@ export default function App() {
             className="space-y-6"
           >
 
-          {/* HOME STOREFRONT VIEW (EXACT COSMIC VIOLET & GOLD LUXURY LAYOUT) */}
+          {/* HOME STOREFRONT VIEW (3D LUXURY OBSIDIAN, VIOLET & METALLIC GOLD) */}
           {activeTab === 'home' && (
-            <div className="space-y-4 sm:space-y-5">
-              {/* 4 Glassmorphic Quick Action Feature Cards (VIP UNLOCK | LIVE STREAM | FAST WALLET | SUPPORT 24/7) */}
-              <section className="grid grid-cols-4 gap-2 sm:gap-3">
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: 0.02 }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => setActiveTab('catalog')}
-                  className="group rounded-2xl bg-gradient-to-b from-amber-500/20 via-[#1B1728] to-[#110F1F] border border-amber-400/55 hover:border-amber-300 px-1.5 py-2.5 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(245,196,94,0.14)] transition-colors"
-                >
-                  <KeyRound className="w-5 h-5 sm:w-6 sm:h-6 text-[#F7DC94] group-hover:scale-110 transition-transform" />
-                  <span className="text-[9px] sm:text-[11px] font-extrabold tracking-wide uppercase text-white text-center leading-tight line-clamp-1">
-                    VIP UNLOCK
-                  </span>
-                </motion.button>
-
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: 0.07 }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => setLiveScreenOpen(true)}
-                  className="group rounded-2xl bg-gradient-to-b from-purple-500/25 via-[#18132B] to-[#100E1F] border border-purple-400/50 hover:border-purple-300 px-1.5 py-2.5 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(168,85,247,0.16)] transition-colors"
-                >
-                  <Video className="w-5 h-5 sm:w-6 sm:h-6 text-purple-300 group-hover:scale-110 transition-transform" />
-                  <span className="text-[9px] sm:text-[11px] font-extrabold tracking-wide uppercase text-white text-center leading-tight line-clamp-1">
-                    LIVE STREAM
-                  </span>
-                </motion.button>
-
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: 0.12 }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => setActiveTab('wallet')}
-                  className="group rounded-2xl bg-gradient-to-b from-indigo-500/25 via-[#15142B] to-[#100F20] border border-sky-400/45 hover:border-amber-300 px-1.5 py-2.5 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(56,189,248,0.14)] transition-colors"
-                >
-                  <Wallet className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300 group-hover:scale-110 transition-transform" />
-                  <span className="text-[9px] sm:text-[11px] font-extrabold tracking-wide uppercase text-white text-center leading-tight line-clamp-1">
-                    FAST WALLET
-                  </span>
-                </motion.button>
-
-                {ownerContactReady ? (
-                  <motion.a
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: 0.17 }}
-                    whileHover={{ y: -3 }}
-                    whileTap={{ scale: 0.94 }}
-                    href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group rounded-2xl bg-gradient-to-b from-fuchsia-500/20 via-[#17132A] to-[#100E1F] border border-violet-400/45 hover:border-amber-300 px-1.5 py-2.5 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(139,92,246,0.15)] transition-colors"
-                  >
-                    <Headphones className="w-5 h-5 sm:w-6 sm:h-6 text-[#F4D388] group-hover:scale-110 transition-transform" />
-                    <span className="text-[9px] sm:text-[11px] font-extrabold tracking-wide uppercase text-white text-center leading-tight line-clamp-1">
-                      SUPPORT 24/7
-                    </span>
-                  </motion.a>
-                ) : (
-                  <motion.button
-                    type="button"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: 0.17 }}
-                    whileHover={{ y: -3 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => setActiveTab('chat')}
-                    className="group rounded-2xl bg-gradient-to-b from-fuchsia-500/20 via-[#17132A] to-[#100E1F] border border-violet-400/45 hover:border-amber-300 px-1.5 py-2.5 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(139,92,246,0.15)] transition-colors"
-                  >
-                    <Headphones className="w-5 h-5 sm:w-6 sm:h-6 text-[#F4D388] group-hover:scale-110 transition-transform" />
-                    <span className="text-[9px] sm:text-[11px] font-extrabold tracking-wide uppercase text-white text-center leading-tight line-clamp-1">
-                      SUPPORT 24/7
-                    </span>
-                  </motion.button>
-                )}
-              </section>
-
-              {/* Cosmic Violet & Gold Hero Showcase Card */}
+            <div className="space-y-4 sm:space-y-6">
+              {/* 1. Double-Gold-Framed 3D Hero Showcase Card (FIRST — matching luxury reference) */}
               {activeHero && (() => {
                 const linkedProduct =
                   products.find((p) => p.id === activeHero.product_id) || products[0] || null;
@@ -1793,165 +1710,171 @@ export default function App() {
                   : '4.9';
 
                 return (
-                  <div className="space-y-2.5">
-                    <section
-                      onPointerDown={handleHeroPointerDown}
-                      onPointerUp={handleHeroPointerUp}
-                      style={{ minHeight: `${activeHero.banner_height || 235}px` }}
-                      className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1B1330] via-[#131026] to-[#1D1234] text-white flex items-center shadow-[0_20px_48px_-16px_rgba(88,28,135,0.55)] select-none touch-pan-y border border-amber-300/35"
-                    >
-                      {/* Diagonal Gold Arc + Ambient Halo */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -right-10 -bottom-16 w-64 h-64 rounded-full bg-purple-500/25 blur-3xl"
-                      />
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 200 200"
-                        preserveAspectRatio="none"
-                        className="pointer-events-none absolute inset-y-0 right-[28%] w-32 h-full opacity-55"
+                  <div className="space-y-3">
+                    <div className="p-[3px] rounded-[28px] bg-gradient-to-br from-[#F8E2A3]/55 via-[#7A5214]/45 to-[#DFAF4F]/55 shadow-[0_22px_54px_-16px_rgba(109,40,217,0.62)]">
+                      <section
+                        onPointerDown={handleHeroPointerDown}
+                        onPointerUp={handleHeroPointerUp}
+                        style={{ minHeight: `${activeHero.banner_height || 230}px` }}
+                        className="relative rounded-[25px] overflow-hidden fk-card-gold-3d text-slate-900 dark:text-white flex items-center select-none touch-pan-y"
                       >
-                        <path
-                          d="M160 0 C95 60, 80 140, 20 200"
-                          fill="none"
-                          stroke="#E8BF6A"
-                          strokeWidth="1.5"
+                        {/* Layered Diagonal Bevel Slab (Left panel) */}
+                        <div
+                          aria-hidden="true"
+                          className="hidden dark:block pointer-events-none absolute inset-y-0 left-0 w-[68%] sm:w-[62%] fk-hero-slab border-r border-amber-300/35"
+                          style={{
+                            clipPath: 'polygon(0 0, 100% 0, 86% 100%, 0% 100%)',
+                          }}
                         />
-                      </svg>
 
-                      {/* Right-Hand Animated Showcase Artwork (Framed Cosmic Vignette) */}
-                      <AnimatePresence mode="wait">
-                        <motion.div
-                          key={activeHero.id}
-                          initial={{ opacity: 0, x: 24, scale: 0.96 }}
-                          animate={{ opacity: 1, x: 0, scale: 1 }}
-                          exit={{ opacity: 0, x: -16 }}
-                          transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                          className="absolute inset-y-0 right-0 w-[41%] sm:w-[42%] flex items-center justify-center p-2.5 sm:p-5 pointer-events-none"
-                        >
-                          <div className="relative w-full max-w-[190px] sm:max-w-[240px] aspect-square flex items-center justify-center animate-hero-float rounded-2xl bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.34),_#110E22_75%)] p-2 border border-amber-300/35 shadow-[0_14px_34px_rgba(88,28,135,0.5)]">
-                            <div className="relative w-full h-full rounded-xl overflow-hidden ring-1 ring-white/15">
-                              {activeHero.media_type === 'video' ? (
-                                <ResolvedVideo
-                                  src={activeHero.image_url}
-                                  autoPlay
-                                  muted
-                                  loop
-                                  playsInline
-                                  preload="metadata"
-                                  className="w-full h-full object-cover"
+                        {/* Royal Violet Ambient Radial Burst Behind Right Artwork */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -right-6 top-1/2 -translate-y-1/2 w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-[radial-gradient(circle,_rgba(168,85,247,0.52)_0%,_rgba(109,40,217,0.22)_44%,_transparent_72%)] blur-xl"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -left-8 -bottom-12 w-44 h-44 rounded-full bg-amber-400/10 blur-3xl"
+                        />
+
+                        {/* Right-Hand Floating Animated Showcase Artwork */}
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={activeHero.id}
+                            initial={{ opacity: 0, x: 24, scale: 0.94 }}
+                            animate={{ opacity: 1, x: 0, scale: 1 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                            className="absolute inset-y-0 right-0 w-[42%] sm:w-[40%] flex items-center justify-center p-2.5 sm:p-5 pointer-events-none"
+                          >
+                            <div className="relative w-full max-w-[178px] sm:max-w-[232px] aspect-square flex items-center justify-center animate-hero-float rounded-full bg-[radial-gradient(circle_at_center,_rgba(192,132,252,0.42),_rgba(45,18,86,0.75)_58%,_rgba(14,8,28,0.92)_100%)] p-[3px] shadow-[0_0_32px_rgba(168,85,247,0.55),_0_16px_34px_rgba(0,0,0,0.75)] ring-2 ring-[#E8BF6A]/70">
+                              <div className="relative w-full h-full rounded-full overflow-hidden ring-2 ring-[#0E081A] bg-[#0B0616]">
+                                {activeHero.media_type === 'video' ? (
+                                  <ResolvedVideo
+                                    src={activeHero.image_url}
+                                    autoPlay
+                                    muted
+                                    loop
+                                    playsInline
+                                    preload="metadata"
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <ResolvedImage
+                                    src={activeHero.image_url}
+                                    alt={activeHero.title}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover dark:brightness-[0.98]"
+                                  />
+                                )}
+                                <div
+                                  aria-hidden="true"
+                                  className="absolute inset-0 bg-[radial-gradient(circle,_transparent_54%,_rgba(11,6,22,0.55)_100%)]"
+                                />
+                              </div>
+                            </div>
+                          </motion.div>
+                        </AnimatePresence>
+
+                        {/* Left-Hand Copy, Metallic Gold Pills & Chamfered Gold CTA */}
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={`copy-${activeHero.id}`}
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                            className="relative z-10 p-4 sm:p-7 max-w-[64%] sm:max-w-lg space-y-2.5"
+                          >
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full fk-pill-gold-badge text-[9px] sm:text-[10px] font-extrabold tracking-[0.08em] uppercase max-w-full">
+                              {activeBrandLogoUrl ? (
+                                <img
+                                  src={activeBrandLogoUrl}
+                                  alt={settings.site_name || 'Store logo'}
+                                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full object-cover border border-[#6E4A10]/60 shrink-0"
                                 />
                               ) : (
-                                <ResolvedImage
-                                  src={activeHero.image_url}
-                                  alt={activeHero.title}
-                                  referrerPolicy="no-referrer"
-                                  className="w-full h-full object-cover dark:brightness-[0.94]"
-                                />
+                                <Star className="w-3 h-3 fill-[#1C1204] text-[#1C1204] shrink-0" />
                               )}
-                              <div
-                                aria-hidden="true"
-                                className="absolute inset-0 bg-[radial-gradient(circle,_transparent_48%,_rgba(14,13,29,0.62)_100%)]"
-                              />
-                            </div>
-                          </div>
-                        </motion.div>
-                      </AnimatePresence>
-
-                      {/* Left-Hand Copy, Stat Chips & Gold CTA */}
-                      <AnimatePresence mode="wait">
-                        <motion.div
-                          key={`copy-${activeHero.id}`}
-                          initial={{ opacity: 0, x: 20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: -16 }}
-                          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                          className="relative z-10 p-4 sm:p-8 max-w-[63%] sm:max-w-lg space-y-2"
-                        >
-                          <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold tracking-[0.08em] uppercase text-[#F5CF76]">
-                            {activeBrandLogoUrl && (
-                              <img
-                                src={activeBrandLogoUrl}
-                                alt={settings.site_name || 'Store logo'}
-                                className="w-4 h-4 sm:w-5 sm:h-5 rounded-md object-cover border border-amber-300/60 shrink-0"
-                              />
-                            )}
-                            <span className="line-clamp-1">
-                              {activeHero.kicker || 'EXCLUSIVE VIP TOOLKIT:'}
-                            </span>
-                          </div>
-
-                          <h1 className="font-display font-extrabold text-lg sm:text-3xl leading-[1.08] tracking-tight text-white uppercase drop-shadow-sm text-wrap:balance">
-                            <span className="line-clamp-2">{activeHero.title}</span>
-                          </h1>
-
-                          <p className="text-[11px] sm:text-sm text-slate-200/85 leading-snug line-clamp-1 sm:line-clamp-2">
-                            {activeHero.subtitle}
-                          </p>
-
-                          {/* Stat Chips Row (🔥 ONLY Rs ... | ★ 4.9 Verified) */}
-                          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                            {heroPriceText && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#251A22]/90 border border-amber-300/45 text-[10px] sm:text-xs font-extrabold text-white tabular-nums">
-                                <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
-                                <span>ONLY {heroPriceText}</span>
+                              <span className="truncate">
+                                {activeHero.kicker || 'EXCLUSIVE VIP TOOLKIT · NEW'}
                               </span>
-                            )}
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/15 text-[10px] sm:text-xs font-semibold text-slate-100 tabular-nums">
-                              <Star className="w-3 h-3 text-amber-300 fill-amber-300" />
-                              <span>{heroRating} Verified</span>
-                            </span>
-                          </div>
+                            </div>
 
-                          <div className="pt-1.5">
+                            <h2 className="font-luxury font-extrabold text-lg sm:text-3xl leading-[1.08] tracking-wide uppercase fk-gold-text drop-shadow-[0_2px_10px_rgba(226,181,82,0.28)] text-balance">
+                              <span className="line-clamp-2">{activeHero.title}</span>
+                            </h2>
+
+                            <p className="text-[11px] sm:text-sm text-slate-600 dark:text-[#E5DCF5]/85 leading-snug line-clamp-1 sm:line-clamp-2">
+                              {activeHero.subtitle}
+                            </p>
+
+                            {/* Embossed Stat Pills (ONLY Rs ... | 4.9 Verified) */}
+                            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                              {heroPriceText && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-gold-badge text-[10px] sm:text-xs font-extrabold tabular-nums">
+                                  <Flame className="w-3 h-3 fill-[#1C1204] text-[#1C1204]" />
+                                  <span>ONLY {heroPriceText}</span>
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-dark-3d text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-[#F5EFE0] tabular-nums">
+                                <Star className="w-3 h-3 text-[#F5D078] fill-[#F5D078]" />
+                                <span>{heroRating} Verified</span>
+                              </span>
+                            </div>
+
+                            <div className="pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleBannerAction(activeHero)}
+                                className="fk-btn-gold-chamfer cursor-pointer"
+                              >
+                                <span className="fk-btn-gold-chamfer-inner px-5 sm:px-6 py-2 sm:py-2.5 text-[11px] sm:text-sm font-extrabold tracking-wider uppercase">
+                                  <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
+                                  />
+                                  <span className="relative z-10">
+                                    {activeHero.cta_target === 'product'
+                                      ? 'GET ACCESS NOW'
+                                      : activeHero.cta_label || 'GET ACCESS NOW'}
+                                  </span>
+                                  <Zap className="w-3.5 h-3.5 fill-[#160E03] relative z-10" />
+                                </span>
+                              </button>
+                            </div>
+                          </motion.div>
+                        </AnimatePresence>
+
+                        {/* Manual Swipe Controls on Desktop */}
+                        {heroBanners.length > 1 && (
+                          <>
                             <button
                               type="button"
-                              onClick={() => handleBannerAction(activeHero)}
-                              className="relative overflow-hidden inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 text-[11px] sm:text-sm font-extrabold tracking-wide uppercase transition-all active:scale-95 shadow-[0_8px_22px_rgba(245,196,94,0.36)]"
+                              aria-label="Previous slide"
+                              onClick={() =>
+                                setHeroIndex((i) => (i - 1 + heroBanners.length) % heroBanners.length)
+                              }
+                              className="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full fk-pill-dark-3d text-amber-700 dark:text-[#F8E2A3] items-center justify-center transition-all active:scale-90"
                             >
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
-                              />
-                              <span className="relative z-10">
-                                {activeHero.cta_target === 'product'
-                                  ? 'GET ACCESS NOW'
-                                  : activeHero.cta_label || 'GET ACCESS NOW'}
-                              </span>
-                              <Zap className="w-3.5 h-3.5 fill-slate-950 relative z-10" />
+                              <ChevronLeft className="w-4 h-4" />
                             </button>
-                          </div>
-                        </motion.div>
-                      </AnimatePresence>
+                            <button
+                              type="button"
+                              aria-label="Next slide"
+                              onClick={() => setHeroIndex((i) => (i + 1) % heroBanners.length)}
+                              className="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full fk-pill-dark-3d text-amber-700 dark:text-[#F8E2A3] items-center justify-center transition-all active:scale-90"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                      </section>
+                    </div>
 
-                      {/* Manual Swipe Controls on Desktop */}
-                      {heroBanners.length > 1 && (
-                        <>
-                          <button
-                            type="button"
-                            aria-label="Previous slide"
-                            onClick={() =>
-                              setHeroIndex((i) => (i - 1 + heroBanners.length) % heroBanners.length)
-                            }
-                            className="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-amber-300/30 text-amber-100 items-center justify-center backdrop-blur-xs transition-all active:scale-90"
-                          >
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Next slide"
-                            onClick={() => setHeroIndex((i) => (i + 1) % heroBanners.length)}
-                            className="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-amber-300/30 text-amber-100 items-center justify-center backdrop-blur-xs transition-all active:scale-90"
-                          >
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </>
-                      )}
-                    </section>
-
-                    {/* Clean Pagination Dashes Directly Below Hero Card */}
+                    {/* Gold Pagination Pills Directly Below Hero Card */}
                     {heroBanners.length > 1 && (
-                      <div className="flex items-center justify-center gap-1.5 pt-0.5">
+                      <div className="flex items-center justify-center gap-2 pt-0.5">
                         {heroBanners.map((b, idx) => (
                           <button
                             key={b.id}
@@ -1960,8 +1883,8 @@ export default function App() {
                             onClick={() => setHeroIndex(idx)}
                             className={`h-1.5 rounded-full transition-all duration-300 ${
                               idx === heroIndex % heroBanners.length
-                                ? 'w-6 bg-gradient-to-r from-[#FFE08A] to-[#C89B42]'
-                                : 'w-1.5 bg-slate-300 dark:bg-white/25 hover:bg-amber-300/60'
+                                ? 'w-7 bg-gradient-to-r from-[#FFF1C2] via-[#E2B552] to-[#B58020] shadow-[0_0_10px_rgba(235,193,102,0.72)]'
+                                : 'w-2 bg-slate-300 dark:bg-amber-200/25 hover:bg-amber-300/60'
                             }`}
                           />
                         ))}
@@ -1971,21 +1894,117 @@ export default function App() {
                 );
               })()}
 
-              {/* Horizontal Compact Category Filter Chips (Matching Photo Strip) */}
+              {/* 2. Four True 3D Hexagonal Quick-Action Medallions */}
+              <section className="grid grid-cols-4 gap-2 sm:gap-4 pt-1">
+                <motion.button
+                  type="button"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: 0.03 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.93 }}
+                  onClick={() => setActiveTab('catalog')}
+                  className="group flex flex-col items-center gap-2 cursor-pointer"
+                >
+                  <HexMedallion variant="gold" className="group-hover:scale-105">
+                    <KeyRound className="w-6 h-6 sm:w-7 sm:h-7 text-[#F8E2A3] drop-shadow-[0_0_8px_rgba(248,226,163,0.65)]" />
+                  </HexMedallion>
+                  <span className="text-[9px] sm:text-[11px] font-extrabold tracking-[0.06em] uppercase text-slate-800 dark:text-[#F5EFE0] text-center leading-tight line-clamp-1">
+                    VIP UNLOCK
+                  </span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: 0.08 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.93 }}
+                  onClick={() => setLiveScreenOpen(true)}
+                  className="group flex flex-col items-center gap-2 cursor-pointer"
+                >
+                  <HexMedallion variant="violet" className="group-hover:scale-105">
+                    <Video className="w-6 h-6 sm:w-7 sm:h-7 text-[#E9D5FF] drop-shadow-[0_0_10px_rgba(192,132,252,0.85)]" />
+                  </HexMedallion>
+                  <span className="text-[9px] sm:text-[11px] font-extrabold tracking-[0.06em] uppercase text-slate-800 dark:text-[#F5EFE0] text-center leading-tight line-clamp-1">
+                    LIVE STREAM
+                  </span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: 0.13 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.93 }}
+                  onClick={() => setActiveTab('wallet')}
+                  className="group flex flex-col items-center gap-2 cursor-pointer"
+                >
+                  <HexMedallion variant="gold" className="group-hover:scale-105">
+                    <Wallet className="w-6 h-6 sm:w-7 sm:h-7 text-[#F8E2A3] drop-shadow-[0_0_8px_rgba(248,226,163,0.65)]" />
+                  </HexMedallion>
+                  <span className="text-[9px] sm:text-[11px] font-extrabold tracking-[0.06em] uppercase text-slate-800 dark:text-[#F5EFE0] text-center leading-tight line-clamp-1">
+                    FAST WALLET
+                  </span>
+                </motion.button>
+
+                {ownerContactReady ? (
+                  <motion.a
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: 0.18 }}
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.93 }}
+                    href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex flex-col items-center gap-2 cursor-pointer"
+                  >
+                    <HexMedallion variant="dual" className="group-hover:scale-105">
+                      <Headphones className="w-6 h-6 sm:w-7 sm:h-7 text-[#F8E2A3] drop-shadow-[0_0_10px_rgba(192,132,252,0.75)]" />
+                    </HexMedallion>
+                    <span className="text-[9px] sm:text-[11px] font-extrabold tracking-[0.06em] uppercase text-slate-800 dark:text-[#F5EFE0] text-center leading-tight line-clamp-1">
+                      SUPPORT 24/7
+                    </span>
+                  </motion.a>
+                ) : (
+                  <motion.button
+                    type="button"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: 0.18 }}
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.93 }}
+                    onClick={() => setActiveTab('chat')}
+                    className="group flex flex-col items-center gap-2 cursor-pointer"
+                  >
+                    <HexMedallion variant="dual" className="group-hover:scale-105">
+                      <Headphones className="w-6 h-6 sm:w-7 sm:h-7 text-[#F8E2A3] drop-shadow-[0_0_10px_rgba(192,132,252,0.75)]" />
+                    </HexMedallion>
+                    <span className="text-[9px] sm:text-[11px] font-extrabold tracking-[0.06em] uppercase text-slate-800 dark:text-[#F5EFE0] text-center leading-tight line-clamp-1">
+                      SUPPORT 24/7
+                    </span>
+                  </motion.button>
+                )}
+              </section>
+
+              {/* 3. Gold-Rimmed Category Filter Pills */}
               <section>
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
                   <motion.button
                     type="button"
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.94 }}
                     onClick={() => setSelectedCategory('all')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 border transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                       selectedCategory === 'all'
-                        ? 'bg-gradient-to-r from-purple-600/85 to-indigo-600/85 text-white border-amber-300/75 shadow-[0_0_16px_rgba(168,85,247,0.42)]'
-                        : 'bg-white dark:bg-[#141326] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-amber-300/50'
+                        ? 'fk-pill-violet-active'
+                        : 'fk-pill-dark-3d text-slate-700 dark:text-[#E9DFC8] hover:border-amber-300/60'
                     }`}
                   >
-                    <Zap className="w-3.5 h-3.5 text-amber-300 fill-amber-300 shrink-0" />
+                    <Flame className="w-3.5 h-3.5 text-[#F8E2A3] fill-amber-400 shrink-0" />
                     <span>All Tools</span>
                   </motion.button>
 
@@ -2002,10 +2021,10 @@ export default function App() {
                         whileHover={{ y: -2 }}
                         whileTap={{ scale: 0.94 }}
                         onClick={() => setSelectedCategory(cat.slug)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 border transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                           active
-                            ? 'bg-gradient-to-r from-purple-600/85 to-indigo-600/85 text-white border-amber-300/75 shadow-[0_0_16px_rgba(168,85,247,0.42)]'
-                            : 'bg-white dark:bg-[#141326] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-amber-300/50'
+                            ? 'fk-pill-violet-active'
+                            : 'fk-pill-dark-3d text-slate-700 dark:text-[#E9DFC8] hover:border-amber-300/60'
                         }`}
                       >
                         {cat.custom_icon_url ? (
@@ -2015,7 +2034,7 @@ export default function App() {
                             className="w-3.5 h-3.5 rounded-full object-cover shrink-0"
                           />
                         ) : (
-                          <Icon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
+                          <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#F8E2A3]' : 'text-amber-600 dark:text-[#DFAF4F]'}`} />
                         )}
                         <span>{cat.name}</span>
                       </motion.button>
@@ -2024,18 +2043,19 @@ export default function App() {
                 </div>
               </section>
 
-              {/* 2-Column Product Showcase Grid */}
-              <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight">
+              {/* 4. Featured VIP Tools Heading with Gold Diamond Ornament Divider */}
+              <section className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h2 className="font-luxury font-bold text-base sm:text-xl fk-gold-text tracking-wide whitespace-nowrap">
                     {selectedCategory === 'all'
                       ? 'Featured VIP Tools'
                       : categories.find((c) => c.slug === selectedCategory)?.name || 'Tools'}
                   </h2>
+                  <GoldOrnamentDivider />
                   <button
                     type="button"
                     onClick={() => setActiveTab('catalog')}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-purple-600 dark:text-[#F4CE74] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-purple-700 dark:text-[#F4CE74] hover:brightness-110 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     View All
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -2047,12 +2067,12 @@ export default function App() {
                     {[1, 2, 3, 4].map((n) => (
                       <div
                         key={n}
-                        className="h-60 rounded-2xl bg-slate-200 dark:bg-[#141326] animate-pulse"
+                        className="h-60 rounded-2xl fk-card-3d animate-pulse"
                       />
                     ))}
                   </div>
                 ) : filteredProducts.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141326] p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  <div className="rounded-2xl fk-card-3d p-8 text-center text-sm text-slate-500 dark:text-[#D9CFF0]/75">
                     No matching tools found in this category.
                   </div>
                 ) : (
@@ -2071,25 +2091,33 @@ export default function App() {
                 )}
               </section>
 
-              {/* Gold-Rimmed Upgrade + Live Tutorial Mini-Player Card (Matching Screenshot Bottom) */}
+              {/* 5. Double-Gold-Framed Upgrade + Live Tutorial Mini-Player Card */}
               <motion.section
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-r from-[#1A162B] via-[#131224] to-[#0E0E1D] text-white p-4 sm:p-6 border border-amber-300/45 shadow-[0_0_26px_rgba(245,196,94,0.12)]"
+                className="relative rounded-3xl overflow-hidden fk-card-gold-3d p-5 sm:p-6"
               >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full bg-purple-600/25 blur-3xl"
+                />
                 <div className="relative z-10 grid grid-cols-1 sm:grid-cols-[1.35fr_0.95fr] gap-4 items-center">
-                  {/* Left: UPGRADE YOUR DIGITAL ARSENAL + Action Buttons */}
-                  <div className="space-y-2">
-                    <h3 className="font-display font-extrabold text-sm sm:text-xl tracking-tight text-white uppercase">
+                  {/* Left: UPGRADE YOUR DIGITAL ARSENAL + 3D Action Buttons */}
+                  <div className="space-y-2.5">
+                    <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-purple-600 dark:text-[#F4CE74]">
+                      <Crown className="w-3.5 h-3.5" />
+                      <span>Instant Wallet Delivery</span>
+                    </div>
+                    <h3 className="font-luxury font-bold text-base sm:text-xl tracking-wide uppercase fk-gold-text">
                       {secondaryBanner?.title || 'UPGRADE YOUR DIGITAL ARSENAL'}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+                    <p className="text-[11px] sm:text-xs text-slate-600 dark:text-[#DFD5F2]/80 leading-relaxed">
                       {secondaryBanner?.subtitle ||
                         'Quick Top-Up: EasyPaisa, JazzCash, USDT'}
                     </p>
-                    <div className="flex items-center gap-2 flex-wrap pt-1">
+                    <div className="flex items-center gap-2.5 flex-wrap pt-1">
                       <button
                         type="button"
                         onClick={() =>
@@ -2097,7 +2125,7 @@ export default function App() {
                             ? handleBannerAction(secondaryBanner)
                             : setActiveTab('wallet')
                         }
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 hover:brightness-110 text-white text-[11px] font-extrabold tracking-wide uppercase active:scale-95 transition-all shadow-md shadow-blue-600/30 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl fk-btn-violet-3d text-[11px] font-extrabold tracking-wide uppercase whitespace-nowrap cursor-pointer"
                       >
                         <Wallet className="w-3.5 h-3.5" />
                         <span>{secondaryBanner?.cta_label || 'ADD FUNDS'}</span>
@@ -2106,64 +2134,65 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setLiveScreenOpen(true)}
-                        className="relative overflow-hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 text-[11px] font-extrabold tracking-wide uppercase active:scale-95 transition-all shadow-md shadow-amber-400/20 whitespace-nowrap"
+                        className="relative overflow-hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl fk-btn-gold-3d text-[11px] font-extrabold tracking-wide uppercase whitespace-nowrap cursor-pointer"
                       >
                         <span>WATCH TUTORIAL</span>
-                        <Play className="w-3 h-3 fill-slate-950" />
+                        <Play className="w-3 h-3 fill-[#181004]" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Right: Live Tutorial Mini Video Player Preview Card */}
+                  {/* Right: Recessed 3D Mini Video Player Frame */}
                   <button
                     type="button"
                     onClick={() => setLiveScreenOpen(true)}
-                    className="group relative rounded-xl overflow-hidden bg-[#0A0B16] border border-white/15 hover:border-amber-300/60 p-3 flex flex-col justify-between min-h-[104px] text-left transition-all active:scale-[0.98]"
+                    className="group relative rounded-2xl overflow-hidden fk-well-3d hover:border-amber-300/65 p-3.5 flex flex-col justify-between min-h-[112px] text-left transition-all active:scale-[0.98] cursor-pointer"
                   >
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.18),_transparent_70%)] opacity-80 group-hover:opacity-100 transition-opacity"
+                      className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.22),_transparent_72%)] opacity-85 group-hover:opacity-100 transition-opacity"
                     />
                     <div className="relative z-10 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-white/95">
+                      <span className="text-[11px] font-bold text-slate-800 dark:text-[#F5EFE0]">
                         Live Tutorial (2:40m)
                       </span>
-                      <span className="text-[10px] font-bold text-amber-300 uppercase">
+                      <span className="px-2 py-0.5 rounded-full fk-pill-gold-badge text-[9px] font-extrabold uppercase">
                         HD
                       </span>
                     </div>
 
                     <div className="relative z-10 flex items-center justify-center my-2">
-                      <span className="w-10 h-10 rounded-full bg-white/15 border border-white/30 group-hover:bg-amber-300 group-hover:text-slate-950 text-white flex items-center justify-center transition-all group-hover:scale-110 shadow-lg">
-                        <Play className="w-4 h-4 fill-current ml-0.5" />
+                      <span className="w-11 h-11 rounded-full fk-vip-orb text-white flex items-center justify-center transition-transform group-hover:scale-110">
+                        <Play className="w-4 h-4 fill-[#F8E2A3] text-[#F8E2A3] ml-0.5" />
                       </span>
                     </div>
 
-                    {/* Sleek Golden Progress Scrubber Bar */}
+                    {/* Golden Progress Scrubber Bar */}
                     <div className="relative z-10 flex items-center gap-2">
-                      <div className="flex-1 h-1 rounded-full bg-white/15 overflow-hidden">
-                        <div className="w-2/5 h-full rounded-full bg-gradient-to-r from-[#FFE08A] to-[#C89B42]" />
+                      <div className="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                        <div className="w-2/5 h-full rounded-full bg-gradient-to-r from-[#FFF1C2] via-[#E2B552] to-[#B58020]" />
                       </div>
-                      <span className="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(245,196,94,0.8)]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#F8E2A3] shadow-[0_0_10px_rgba(248,226,163,0.9)]" />
                     </div>
                   </button>
                 </div>
               </motion.section>
 
-              {/* Official Channel Preview */}
+              {/* 6. Official Channel Preview */}
               {channelPosts.length > 0 && (
-                <section className="bg-white dark:bg-gradient-to-b dark:from-[#16152B] dark:to-[#0E0D1D] rounded-3xl border border-slate-200/80 dark:border-amber-300/20 p-4 sm:p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Radio className="w-4 h-4 text-purple-600 dark:text-amber-300" />
-                      <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+                <section className="fk-card-3d rounded-3xl p-4 sm:p-5 space-y-3.5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Radio className="w-4 h-4 text-purple-600 dark:text-[#F4CE74]" />
+                      <h3 className="font-luxury font-bold text-sm sm:text-base fk-gold-text whitespace-nowrap">
                         Official Channel Updates
                       </h3>
                     </div>
+                    <GoldOrnamentDivider />
                     <button
                       type="button"
                       onClick={() => setActiveTab('channel')}
-                      className="text-xs font-bold text-purple-600 dark:text-[#F4CE74] hover:underline"
+                      className="text-xs font-bold text-purple-700 dark:text-[#F4CE74] hover:brightness-110 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Open Channel
                     </button>
@@ -2174,16 +2203,18 @@ export default function App() {
                       <div
                         key={post.id}
                         onClick={() => setActiveTab('channel')}
-                        className="bg-slate-50 dark:bg-[#0D0C1D] rounded-2xl border border-slate-200/80 dark:border-white/10 p-4 cursor-pointer hover:border-amber-300/50 transition-colors"
+                        className="fk-well-3d rounded-2xl p-4 cursor-pointer hover:border-amber-300/60 transition-colors"
                       >
-                        <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="font-bold text-purple-600 dark:text-amber-300 uppercase">{post.tag}</span>
+                        <div className="flex items-center justify-between text-[11px] mb-1.5">
+                          <span className="px-2 py-0.5 rounded-full fk-pill-gold-badge text-[9px] font-extrabold uppercase">
+                            {post.tag}
+                          </span>
                           <span className="text-slate-400">{formatTimeAgo(post.created_at)}</span>
                         </div>
-                        <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white line-clamp-1">
+                        <h4 className="font-display font-bold text-sm text-slate-900 dark:text-[#F5EFE0] line-clamp-1">
                           {post.title}
                         </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{post.content}</p>
+                        <p className="text-xs text-slate-500 dark:text-[#CFC6E6]/75 mt-1 line-clamp-2">{post.content}</p>
                       </div>
                     ))}
                   </div>
@@ -2195,16 +2226,17 @@ export default function App() {
           {/* FULL VIP SHOP / CATALOG SCREEN */}
           {activeTab === 'catalog' && (
             <section className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
+              <div className="flex items-center gap-3">
+                <div className="shrink-0">
                   <span className="text-[10px] font-extrabold tracking-[0.14em] uppercase text-purple-600 dark:text-[#F5CF76] block">
                     COMPLETE TOOLKIT VAULT
                   </span>
-                  <h2 className="font-display font-extrabold text-xl text-slate-900 dark:text-white uppercase tracking-tight">
+                  <h2 className="font-luxury font-bold text-xl sm:text-2xl fk-gold-text uppercase tracking-wide">
                     VIP Digital Shop
                   </h2>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-purple-50 dark:bg-[#191630] border border-purple-200 dark:border-amber-300/35 text-xs font-mono font-bold text-purple-700 dark:text-[#F5D078] tabular-nums">
+                <GoldOrnamentDivider className="hidden sm:flex" />
+                <span className="ml-auto px-3 py-1 rounded-full fk-price-pill-3d text-xs font-mono font-bold tabular-nums shrink-0">
                   {filteredProducts.length} tools
                 </span>
               </div>
@@ -2213,13 +2245,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setSelectedCategory('all')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border active:scale-95 transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer ${
                     selectedCategory === 'all'
-                      ? 'bg-gradient-to-r from-purple-600/85 to-indigo-600/85 text-white border-amber-300/75 shadow-[0_0_16px_rgba(168,85,247,0.42)]'
-                      : 'bg-white dark:bg-[#141326] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-amber-300/50'
+                      ? 'fk-pill-violet-active'
+                      : 'fk-pill-dark-3d text-slate-700 dark:text-[#E9DFC8] hover:border-amber-300/60'
                   }`}
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-300 fill-amber-300 shrink-0" />
+                  <Flame className="w-3.5 h-3.5 text-[#F8E2A3] fill-amber-400 shrink-0" />
                   <span>All Tools</span>
                 </button>
                 {categories.map((cat) => {
@@ -2230,10 +2262,10 @@ export default function App() {
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.slug)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border active:scale-95 transition-all ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer ${
                         active
-                          ? 'bg-gradient-to-r from-purple-600/85 to-indigo-600/85 text-white border-amber-300/75 shadow-[0_0_16px_rgba(168,85,247,0.42)]'
-                          : 'bg-white dark:bg-[#141326] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-amber-300/50'
+                          ? 'fk-pill-violet-active'
+                          : 'fk-pill-dark-3d text-slate-700 dark:text-[#E9DFC8] hover:border-amber-300/60'
                       }`}
                     >
                       {cat.custom_icon_url ? (
@@ -2243,7 +2275,7 @@ export default function App() {
                           className="w-3.5 h-3.5 rounded-full object-cover shrink-0"
                         />
                       ) : (
-                        <Icon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
+                        <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#F8E2A3]' : 'text-amber-600 dark:text-[#DFAF4F]'}`} />
                       )}
                       <span>{cat.name}</span>
                     </button>
@@ -2252,7 +2284,7 @@ export default function App() {
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div className="bg-white dark:bg-[#141326] rounded-2xl border border-slate-200 dark:border-white/12 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                <div className="fk-card-3d rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-[#D9CFF0]/75">
                   No products match your search or filters.
                 </div>
               ) : (
@@ -2320,38 +2352,48 @@ export default function App() {
             />
           )}
 
-          {/* ACCOUNT HUB (No visible Admin button — Admin opens only via Brand Name) */}
+          {/* ACCOUNT HUB (3D Double-Gold VIP Profile & Obsidian Controls) */}
           {activeTab === 'account' && (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="space-y-3.5 sm:space-y-4"
+              className="space-y-4"
             >
-              {/* Top Cosmic Profile Header Card */}
-              <div className="bg-[#111022] dark:bg-gradient-to-br dark:from-[#1B162D] dark:via-[#141225] dark:to-[#0E0D1C] text-white rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-amber-300/40 shadow-[0_0_28px_rgba(245,196,94,0.12)]">
+              {/* Top Double-Gold VIP Profile Header Card */}
+              <div className="fk-card-gold-3d rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full bg-purple-600/20 blur-3xl"
+                />
                 {user && walletDisplay ? (
                   <>
-                    <div className="flex items-center gap-4 min-w-0">
+                    <div className="relative z-10 flex items-center gap-4 min-w-0">
                       <div className="relative shrink-0">
                         <div
-                          className={`w-16 h-16 overflow-hidden border-2 border-amber-300/70 bg-[#1B1833] flex items-center justify-center shadow-[0_0_18px_rgba(245,196,94,0.25)] ${
+                          className={`p-[2.5px] bg-gradient-to-br from-[#FFF1C2] via-[#E2B552] to-[#7A5214] shadow-[0_0_22px_rgba(235,193,102,0.42)] ${
                             avatarPreviewShape === 'square' ? 'rounded-2xl' : 'rounded-full'
                           }`}
                         >
-                          {user.avatar_url ? (
-                            <img
-                              src={user.avatar_url}
-                              alt={user.username}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <span className="font-display font-extrabold text-xl text-amber-200">
-                              {user.username.slice(0, 2).toUpperCase()}
-                            </span>
-                          )}
+                          <div
+                            className={`w-16 h-16 overflow-hidden bg-[#140E26] border-2 border-[#0E091A] flex items-center justify-center ${
+                              avatarPreviewShape === 'square' ? 'rounded-[14px]' : 'rounded-full'
+                            }`}
+                          >
+                            {user.avatar_url ? (
+                              <img
+                                src={user.avatar_url}
+                                alt={user.username}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span className="font-luxury font-bold text-xl fk-gold-text">
+                                {user.username.slice(0, 2).toUpperCase()}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <label
-                          className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-blue-600 hover:brightness-110 text-white flex items-center justify-center cursor-pointer shadow-md border-2 border-[#141225]"
+                          className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full fk-btn-violet-3d flex items-center justify-center cursor-pointer"
                           title="Upload profile picture"
                         >
                           <Camera className="w-3.5 h-3.5" />
@@ -2370,38 +2412,38 @@ export default function App() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-bold text-purple-300 uppercase tracking-wider">
-                            Member Account
+                          <span className="text-[11px] font-bold text-purple-600 dark:text-[#C084FC] uppercase tracking-wider">
+                            VIP Member Account
                           </span>
                           {user.is_owner ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-300/60 text-[#F7DC94] text-[10px] font-extrabold uppercase">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full fk-pill-gold-badge text-[10px] font-extrabold uppercase">
                               <Crown className="w-3 h-3" />
                               Owner
                             </span>
                           ) : isAdmin ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-300/60 text-purple-200 text-[10px] font-extrabold uppercase">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full fk-pill-violet-active text-[10px] font-extrabold uppercase">
                               <Shield className="w-3 h-3" />
                               Admin
                             </span>
                           ) : null}
                         </div>
-                        <h2 className="font-display font-extrabold text-xl sm:text-2xl mt-0.5 truncate uppercase">
+                        <h2 className="font-luxury font-bold text-xl sm:text-2xl mt-0.5 truncate uppercase fk-gold-text">
                           @{user.username}
                         </h2>
-                        <p className="text-xs font-mono text-slate-300/85 truncate">{user.email}</p>
+                        <p className="text-xs font-mono text-slate-500 dark:text-[#DFD5F2]/80 truncate">{user.email}</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5 flex-wrap justify-between sm:justify-end">
-                      <div className="bg-[#1B1729] border border-amber-300/40 rounded-xl px-4 py-2 shadow-inner">
-                        <span className="text-[10px] font-semibold text-slate-300 block">
-                          Wallet:
+                    <div className="relative z-10 flex items-center gap-2.5 flex-wrap justify-between sm:justify-end">
+                      <div className="fk-well-3d rounded-2xl px-4 py-2.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#F4CE74]/80 block">
+                          Wallet Balance
                         </span>
-                        <span className="font-mono font-extrabold text-base sm:text-lg text-[#F5D078] tabular-nums">
+                        <span className="font-mono font-extrabold text-base sm:text-lg text-slate-900 dark:text-[#F8E2A3] tabular-nums">
                           {walletDisplay.primary}
                         </span>
                         {walletDisplay.secondary && (
-                          <span className="block text-[10px] font-mono text-slate-300">
+                          <span className="block text-[10px] font-mono text-slate-500 dark:text-purple-200/70">
                             {walletDisplay.secondary}
                           </span>
                         )}
@@ -2410,15 +2452,15 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setDrawerOpen(true)}
-                          className="px-3.5 py-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-xs font-semibold flex items-center gap-1.5"
+                          className="px-3.5 py-2.5 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-[#F5EFE0] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Menu className="w-4 h-4 text-amber-300" />
+                          <Menu className="w-4 h-4 text-amber-600 dark:text-[#F4CE74]" />
                           Menu
                         </button>
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="px-3.5 py-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-xs font-semibold flex items-center gap-1.5"
+                          className="px-3.5 py-2.5 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-[#F5EFE0] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                         >
                           <LogOut className="w-4 h-4" />
                           Sign Out
@@ -2427,10 +2469,10 @@ export default function App() {
                     </div>
                   </>
                 ) : (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
+                  <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
                     <div>
-                      <h2 className="font-display font-bold text-xl">One-Tap Device Email Sign In</h2>
-                      <p className="text-xs text-slate-300 mt-1">
+                      <h2 className="font-luxury font-bold text-xl fk-gold-text">One-Tap Device Email Sign In</h2>
+                      <p className="text-xs text-slate-600 dark:text-[#DFD5F2]/80 mt-1">
                         Sign in with your Google email to manage wallet deposits and downloads.
                       </p>
                     </div>
@@ -2438,7 +2480,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAuthModalOpen(true)}
-                        className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#FFE08A] to-[#C89B42] hover:brightness-105 text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95"
+                        className="px-5 py-3 rounded-xl fk-btn-gold-3d text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <LogIn className="w-4 h-4" />
                         Continue with Google Email
@@ -2446,9 +2488,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setDrawerOpen(true)}
-                        className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold flex items-center gap-1.5"
+                        className="px-4 py-3 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-[#F5EFE0] text-sm font-bold flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Menu className="w-4 h-4" />
+                        <Menu className="w-4 h-4 text-[#F4CE74]" />
                         Menu
                       </button>
                     </div>
@@ -2456,26 +2498,26 @@ export default function App() {
                 )}
               </div>
 
-              {/* User Profile Settings (Cosmic Obsidian-Violet) */}
+              {/* User Profile Settings */}
               {user && (
-                <div className="bg-white/95 dark:bg-[#131224]/95 rounded-2xl border border-slate-200/80 dark:border-white/12 p-4 sm:p-5 space-y-4">
+                <div className="fk-card-3d rounded-3xl p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                        <Edit3 className="w-4 h-4 text-purple-600 dark:text-amber-300" />
+                      <h3 className="font-display font-bold text-sm text-slate-900 dark:text-[#F5EFE0] flex items-center gap-2">
+                        <Edit3 className="w-4 h-4 text-purple-600 dark:text-[#F4CE74]" />
                         Profile Settings
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-[#CFC6E6]/75 mt-0.5">
                         Update your profile picture anytime. Username change is strictly limited to one time only.
                       </p>
                     </div>
-                    <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-[#0D0C1B] p-1 rounded-xl border border-slate-200 dark:border-white/12">
+                    <div className="inline-flex items-center gap-1 fk-well-3d p-1 rounded-xl">
                       <button
                         type="button"
                         onClick={() => setAvatarPreviewShape('circle')}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                           avatarPreviewShape === 'circle'
-                            ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white border border-amber-300/40'
+                            ? 'fk-pill-violet-active'
                             : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -2484,9 +2526,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAvatarPreviewShape('square')}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                           avatarPreviewShape === 'square'
-                            ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white border border-amber-300/40'
+                            ? 'fk-pill-violet-active'
                             : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -2508,10 +2550,10 @@ export default function App() {
                   )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E0D1C] border border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-2xl fk-well-3d flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-11 h-11 shrink-0 overflow-hidden bg-slate-200 dark:bg-[#1B1833] border border-slate-300 dark:border-amber-300/35 flex items-center justify-center ${
+                          className={`w-11 h-11 shrink-0 overflow-hidden bg-slate-200 dark:bg-[#1B1433] border border-slate-300 dark:border-amber-300/45 flex items-center justify-center ${
                             avatarPreviewShape === 'square' ? 'rounded-xl' : 'rounded-full'
                           }`}
                         >
@@ -2522,21 +2564,21 @@ export default function App() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <span className="font-display font-bold text-sm text-slate-600 dark:text-amber-200">
+                            <span className="font-luxury font-bold text-sm text-slate-600 dark:text-[#F8E2A3]">
                               {user.username.slice(0, 2).toUpperCase()}
                             </span>
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          <div className="text-xs font-bold text-slate-900 dark:text-[#F5EFE0]">
                             Profile Picture
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/75">
                             Visible in Chat &amp; Account Hub
                           </div>
                         </div>
                       </div>
-                      <label className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95 shadow-sm shadow-amber-400/20">
+                      <label className="px-3.5 py-2 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0">
                         <Upload className="w-3.5 h-3.5" />
                         {avatarUploading ? 'Uploading...' : 'Upload'}
                         <input
@@ -2555,21 +2597,21 @@ export default function App() {
 
                     <form
                       onSubmit={handleSaveOneTimeUsername}
-                      className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E0D1C] border border-slate-200/80 dark:border-white/10 space-y-2"
+                      className="p-3.5 rounded-2xl fk-well-3d space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        <span className="text-xs font-bold text-slate-900 dark:text-[#F5EFE0]">
                           Username
                         </span>
                         <span
-                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded inline-flex items-center gap-1 ${
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
                             user.username_changed
                               ? 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'
-                              : 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-amber-300'
+                              : 'fk-pill-gold-badge'
                           }`}
                         >
                           {user.username_changed && <Lock className="w-3 h-3" />}
-                          {user.username_changed ? '1/1 Used · Locked' : '1-Time Change Available'}
+                          {user.username_changed ? '1/1 Used · Locked' : '1-Time Change'}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -2580,12 +2622,16 @@ export default function App() {
                           disabled={Boolean(user.username_changed) || usernameSaving}
                           maxLength={40}
                           placeholder="Enter new username"
-                          className="flex-1 h-9 px-3 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141326] text-xs font-semibold text-slate-900 dark:text-slate-100 disabled:opacity-60"
+                          className="flex-1 h-9 px-3 rounded-xl border border-slate-200 dark:border-amber-300/25 bg-white dark:bg-[#130D24] text-xs font-semibold text-slate-900 dark:text-[#F5EFE0] disabled:opacity-60 outline-none focus:border-amber-300"
                         />
                         <button
                           type="submit"
                           disabled={Boolean(user.username_changed) || usernameSaving}
-                          className="h-9 px-3.5 rounded-xl bg-gradient-to-r from-[#FFE08A] to-[#C89B42] disabled:from-slate-300 disabled:to-slate-300 dark:disabled:from-white/10 dark:disabled:to-white/10 disabled:text-slate-500 text-slate-950 text-xs font-extrabold shrink-0"
+                          className={`h-9 px-3.5 rounded-xl text-xs font-extrabold shrink-0 ${
+                            user.username_changed
+                              ? 'bg-slate-200 dark:bg-white/10 text-slate-500 cursor-not-allowed'
+                              : 'fk-btn-gold-3d cursor-pointer'
+                          }`}
                         >
                           {user.username_changed
                             ? 'Locked'
@@ -2600,31 +2646,31 @@ export default function App() {
               )}
 
               {/* Display Currency Switcher & Glowing Gold Owner Support Card */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="bg-white/95 dark:bg-gradient-to-r dark:from-[#17152B] dark:to-[#111022] rounded-2xl border border-slate-200/80 dark:border-purple-400/25 p-4 flex items-center justify-between gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="fk-card-3d rounded-2xl p-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/20 border border-purple-200 dark:border-purple-400/35 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
-                      <Coins className="w-5 h-5" />
-                    </div>
+                    <HexMedallion variant="violet" size="sm">
+                      <Coins className="w-5 h-5 text-[#E9D5FF]" />
+                    </HexMedallion>
                     <div className="min-w-0">
-                      <div className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                      <div className="font-display font-bold text-sm text-slate-900 dark:text-[#F5EFE0]">
                         Display Currency
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        Switch pricing &amp; balances between USD / PKR
+                      <div className="text-xs text-slate-500 dark:text-[#CFC6E6]/75">
+                        Switch pricing &amp; balances (USD / PKR)
                       </div>
                     </div>
                   </div>
-                  <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-[#0D0C1B] p-1 rounded-xl border border-slate-200 dark:border-white/15 shrink-0">
+                  <div className="inline-flex items-center gap-1 fk-well-3d p-1 rounded-xl shrink-0">
                     {(['USD', 'PKR', 'BOTH'] as const).map((mode) => (
                       <button
                         key={mode}
                         type="button"
                         onClick={() => handleSelectCurrencyMode(mode)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                           effectiveSettings.currency_mode === mode
-                            ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white border border-amber-300/50 shadow-xs'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10'
+                            ? 'fk-pill-violet-active'
+                            : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {mode}
@@ -2633,28 +2679,22 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="bg-amber-50/90 dark:bg-gradient-to-r dark:from-[#302516] dark:via-[#241C14] dark:to-[#18141A] rounded-2xl border border-amber-300 dark:border-amber-400/55 p-4 flex items-center justify-between gap-3 shadow-[0_6px_22px_rgba(245,196,94,0.14)]">
+                <div className="fk-card-gold-3d rounded-2xl p-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-                        ownerContactReady
-                          ? 'bg-amber-500/20 border-amber-300/60 text-amber-700 dark:text-[#F7DC94]'
-                          : 'bg-slate-100 dark:bg-white/10 border-white/10 text-slate-400'
-                      }`}
-                    >
+                    <HexMedallion variant={ownerContactReady ? 'gold' : 'dual'} size="sm">
                       {ownerContactReady ? (
-                        <Headphones className="w-5 h-5" />
+                        <Headphones className="w-5 h-5 text-[#F8E2A3]" />
                       ) : (
-                        <Lock className="w-5 h-5" />
+                        <Lock className="w-5 h-5 text-slate-400" />
                       )}
-                    </div>
+                    </HexMedallion>
                     <div className="min-w-0">
-                      <div className="font-display font-bold text-sm text-amber-950 dark:text-white truncate">
+                      <div className="font-display font-bold text-sm text-amber-950 dark:text-[#F8E2A3] truncate">
                         {ownerContactReady
                           ? settings.owner_contact_label || 'Owner Direct Support'
                           : 'Owner Direct Support'}
                       </div>
-                      <div className="text-xs font-mono text-amber-700 dark:text-amber-200/85 truncate">
+                      <div className="text-xs font-mono text-amber-700 dark:text-amber-200/80 truncate">
                         {ownerContactReady
                           ? settings.owner_contact_number
                           : 'Unavailable until Owner configures number'}
@@ -2662,17 +2702,15 @@ export default function App() {
                     </div>
                   </div>
                   {ownerContactReady ? (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <a
-                        href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 text-xs font-extrabold active:scale-95 inline-flex items-center gap-1 shadow-sm shadow-amber-400/20"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        Owner Support
-                      </a>
-                    </div>
+                    <a
+                      href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-xl fk-btn-gold-3d text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      Support
+                    </a>
                   ) : (
                     <button
                       type="button"
@@ -2685,29 +2723,32 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Cosmic Navigation Rows */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* 3D Hex Medallion Navigation Rows */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 {[
                   {
                     tab: 'wallet' as ActiveTab,
                     title: 'Wallet & Top-Up Requests',
                     desc: 'EasyPaisa, JazzCash & USDT deposits',
                     icon: Wallet,
-                    iconStyle: 'bg-purple-50 dark:bg-purple-500/20 border-purple-200 dark:border-purple-400/40 text-purple-600 dark:text-purple-300',
+                    variant: 'gold' as const,
+                    iconColor: 'text-[#F8E2A3]',
                   },
                   {
                     tab: 'purchases' as ActiveTab,
                     title: 'My Purchases Vault',
                     desc: `${purchases.length} unlocked digital tools & links`,
                     icon: PackageCheck,
-                    iconStyle: 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-200 dark:border-indigo-400/40 text-indigo-600 dark:text-indigo-300',
+                    variant: 'violet' as const,
+                    iconColor: 'text-[#E9D5FF]',
                   },
                   {
                     tab: 'chat' as ActiveTab,
                     title: 'Live Community Chat',
                     desc: 'Text, voice notes, photos & video chat',
                     icon: MessageSquare,
-                    iconStyle: 'bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-300/40 text-amber-600 dark:text-amber-300',
+                    variant: 'dual' as const,
+                    iconColor: 'text-[#F8E2A3]',
                   },
                 ].map((card) => {
                   const Icon = card.icon;
@@ -2716,41 +2757,41 @@ export default function App() {
                       key={card.tab}
                       type="button"
                       onClick={() => setActiveTab(card.tab)}
-                      className="bg-white/95 dark:bg-gradient-to-r dark:from-[#16152B] dark:to-[#111022] rounded-2xl border border-slate-200/80 dark:border-white/12 hover:border-amber-300/45 p-4 text-left transition-all active:scale-[0.98] flex items-center justify-between gap-3"
+                      className="fk-card-3d fk-card-3d-hover rounded-2xl p-4 text-left transition-all active:scale-[0.98] flex items-center justify-between gap-3 cursor-pointer"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className={`w-11 h-11 rounded-xl border ${card.iconStyle} flex items-center justify-center shrink-0`}>
-                          <Icon className="w-5 h-5" />
-                        </div>
+                        <HexMedallion variant={card.variant} size="sm">
+                          <Icon className={`w-5 h-5 ${card.iconColor}`} />
+                        </HexMedallion>
                         <div className="min-w-0">
-                          <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                          <div className="font-display font-bold text-sm text-slate-900 dark:text-[#F5EFE0] truncate">
                             {card.title}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                          <div className="text-xs text-slate-500 dark:text-[#CFC6E6]/75 mt-0.5 truncate">
                             {card.desc}
                           </div>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-[#DFAF4F] shrink-0" />
                     </button>
                   );
                 })}
               </div>
 
               {/* Mobile App Install & Real-Time Push Alerts Card */}
-              <div className="bg-white/95 dark:bg-[#131224]/95 rounded-2xl border border-slate-200/80 dark:border-white/12 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="fk-card-3d rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 font-display font-bold text-sm text-slate-900 dark:text-white">
-                    <BellRing className="w-4 h-4 text-purple-600 dark:text-amber-300" />
+                  <div className="flex items-center gap-2 font-display font-bold text-sm text-slate-900 dark:text-[#F5EFE0]">
+                    <BellRing className="w-4 h-4 text-purple-600 dark:text-[#F4CE74]" />
                     Real-Time Push Alerts &amp; Mobile App
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-[#CFC6E6]/75">
                     {pushPermission === 'granted'
                       ? 'Push alerts are active on this device for new VIP tool drops, broadcasts, and wallet credits.'
                       : 'Enable instant notifications for new tool releases, deposit approvals, and store updates.'}
                   </p>
                   {pushStatusNote && (
-                    <p className="text-xs font-semibold text-purple-600 dark:text-amber-300">
+                    <p className="text-xs font-semibold text-purple-600 dark:text-[#F4CE74]">
                       {pushStatusNote}
                     </p>
                   )}
@@ -2760,10 +2801,10 @@ export default function App() {
                     type="button"
                     disabled={pushRegistering || pushPermission === 'unsupported'}
                     onClick={handleEnablePushAlerts}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 ${
+                    className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
                       pushPermission === 'granted'
                         ? 'bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white border border-purple-400/40 shadow-sm shadow-purple-600/25'
+                        : 'fk-btn-violet-3d'
                     }`}
                   >
                     <Bell className="w-3.5 h-3.5" />

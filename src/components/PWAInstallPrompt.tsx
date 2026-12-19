@@ -15,8 +15,8 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       download
       className={
         compact
-          ? 'h-9 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold flex items-center gap-1 shadow-xs active:scale-95 shrink-0 transition-all'
-          : 'w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all'
+          ? 'h-9 px-2.5 rounded-xl fk-btn-gold-3d text-[11px] font-extrabold flex items-center gap-1 shrink-0'
+          : 'w-full py-2.5 px-4 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center justify-center gap-2'
       }
     >
       {compact ? <Download className="w-3.5 h-3.5" /> : <Smartphone className="w-3.5 h-3.5" />}
@@ -69,21 +69,21 @@ export const BottomAppDownloadToast: React.FC<{ visible: boolean }> = ({ visible
           aria-label="Download FADI KING STORE App"
           className="fixed top-3 md:top-5 left-3 right-3 md:left-auto md:right-5 md:w-[395px] z-[70]"
         >
-          <div className="relative overflow-hidden rounded-2xl bg-[#0B1324]/95 text-white border border-blue-500/40 shadow-2xl shadow-slate-950/70 backdrop-blur-xl p-3.5 flex items-center gap-3">
+          <div className="relative overflow-hidden rounded-2xl fk-modal-3d text-slate-900 dark:text-[#F5EFE0] p-3.5 flex items-center gap-3">
             <img
               src="/icon.svg"
               alt="FADI KING STORE App"
-              className="w-11 h-11 rounded-2xl border border-blue-400/40 shadow-md shadow-blue-600/20 shrink-0 bg-[#060B16]"
+              className="w-11 h-11 rounded-2xl border border-amber-300/50 shadow-md shrink-0 bg-[#0B0618]"
             />
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <h4 className="font-display font-extrabold text-xs sm:text-sm tracking-wide text-white truncate">
+                <h4 className="font-luxury font-bold text-xs sm:text-sm tracking-wide fk-gold-text truncate">
                   FADI KING STORE
                 </h4>
-                <BadgeCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+                <BadgeCheck className="w-4 h-4 text-[#F4CE74] shrink-0" />
               </div>
-              <p className="text-[11px] text-slate-300 leading-snug mt-0.5 line-clamp-2">
+              <p className="text-[11px] text-slate-600 dark:text-[#DFD5F2]/80 leading-snug mt-0.5 line-clamp-2">
                 Download our official Android app for faster access &amp; instant notifications.
               </p>
             </div>
@@ -95,7 +95,7 @@ export const BottomAppDownloadToast: React.FC<{ visible: boolean }> = ({ visible
                 rel="noopener noreferrer"
                 download
                 onClick={handleDismiss}
-                className="h-9 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
+                className="h-9 px-3 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download</span>
@@ -105,19 +105,19 @@ export const BottomAppDownloadToast: React.FC<{ visible: boolean }> = ({ visible
                 type="button"
                 onClick={handleDismiss}
                 aria-label="Close app notification"
-                className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-xl fk-pill-dark-3d text-slate-500 dark:text-slate-300 hover:text-amber-300 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Smooth 10-second auto-dismiss indicator line */}
+            {/* Smooth 10-second golden auto-dismiss indicator line */}
             <motion.div
               aria-hidden="true"
               initial={{ scaleX: 1 }}
               animate={{ scaleX: 0 }}
               transition={{ duration: 10, ease: 'linear' }}
-              className="origin-left absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-500"
+              className="origin-left absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#FFF1C2] via-[#E2B552] to-[#A855F7]"
             />
           </div>
         </motion.div>

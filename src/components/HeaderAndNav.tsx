@@ -174,7 +174,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
 
       {/* Top Scrolling Announcement Bar */}
       {announcements.length > 0 && (
-        <div className="bg-[#06050F] text-amber-100/90 h-7 overflow-hidden flex items-center border-b border-amber-300/15 text-[11px]">
+        <div className="bg-[#06030D] text-amber-100/90 h-7 overflow-hidden flex items-center border-b border-amber-300/20 text-[11px]">
           <div className="animate-marquee flex items-center gap-12 whitespace-nowrap px-4">
             {[...announcements, ...announcements].map((ann, idx) => (
               <span key={`${ann.id}-${idx}`} className="inline-flex items-center gap-2 font-medium">
@@ -197,47 +197,40 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         </div>
       )}
 
-      {/* Sticky Cosmic Violet & Gold Top Header (3-Line Menu + Full Brand Name + Top Search) */}
-      <header className="sticky top-0 z-30 w-full bg-white/95 dark:bg-[#090816]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-amber-300/20 shadow-[0_1px_18px_rgba(245,196,94,0.08)] transition-colors overflow-x-clip">
-        <div className="max-w-6xl mx-auto px-2 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-2 min-w-0">
-          {/* Left: 3-Line Menu Trigger + Full Brand Wordmark */}
-          <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
+      {/* Sticky 3D Luxury Obsidian-Violet & Metallic Gold Header */}
+      <header className="sticky top-0 z-30 w-full bg-white/95 dark:bg-transparent fk-header-3d transition-colors overflow-x-clip">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+          {/* Left: Hamburger + Royal Crest Logo + Metallic Gold Wordmark */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => onSetDrawerOpen(true)}
               aria-label="Open menu"
-              className="flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-slate-700 dark:text-amber-200/90 hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all shrink-0"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-slate-700 dark:text-[#EAD6A4] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all shrink-0"
             >
-              <Menu className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+              <Menu className="w-5 h-5" />
             </button>
 
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
-              className="flex items-center gap-1.5 sm:gap-2.5 text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
+              className="flex items-center text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
             >
-              {storeLogoUrl && (
-                <img
-                  src={storeLogoUrl}
-                  alt={brandName}
-                  className="w-6.5 h-6.5 sm:w-9 sm:h-9 rounded-lg object-cover border border-amber-300/75 shadow-[0_0_12px_rgba(245,196,94,0.34)] shrink-0"
-                />
-              )}
               <div className="flex flex-col items-start">
-                <span className="font-display font-extrabold text-[11px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
-                  <span className="text-slate-900 dark:bg-gradient-to-r dark:from-[#FCE5A2] dark:to-[#E2B250] dark:bg-clip-text dark:text-transparent">
+                <span className="font-luxury font-bold text-[12px] sm:text-lg tracking-[0.04em] leading-tight whitespace-nowrap drop-shadow-[0_2px_8px_rgba(235,193,102,0.22)]">
+                  <span className="fk-gold-text">
                     {brandLeading}
                   </span>
                   {brandLastWord && (
                     <>
                       {' '}
-                      <span className="bg-gradient-to-r from-purple-600 to-fuchsia-500 dark:from-[#D8B4FE] dark:to-[#A855F7] bg-clip-text text-transparent">
+                      <span className="bg-gradient-to-r from-purple-700 to-fuchsia-600 dark:from-[#F8E4A8] dark:via-[#E8C168] dark:to-[#C69132] bg-clip-text text-transparent">
                         {brandLastWord}
                       </span>
                     </>
                   )}
                 </span>
-                <span className="text-[5.5px] sm:text-[10px] font-semibold tracking-[0.01em] sm:tracking-[0.08em] text-slate-500 dark:text-slate-300/80 uppercase whitespace-nowrap">
+                <span className="text-[5.8px] sm:text-[9px] font-semibold tracking-[0.06em] sm:tracking-[0.14em] text-slate-500 dark:text-[#D8C597]/85 uppercase whitespace-nowrap mt-0.5">
                   {brandTagline}
                 </span>
               </div>
@@ -245,7 +238,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
           </div>
 
           {/* Desktop Inline Nav */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-[#D4C8E8]">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -253,8 +246,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 onClick={() => onSelectTab(item.id)}
                 className={`relative whitespace-nowrap shrink-0 py-1.5 transition-colors active:scale-95 ${
                   activeTab === item.id
-                    ? 'text-purple-700 dark:text-amber-300 font-semibold'
-                    : 'hover:text-slate-900 dark:hover:text-white'
+                    ? 'text-purple-700 dark:text-[#F7DC94] font-semibold'
+                    : 'hover:text-slate-900 dark:hover:text-amber-100'
                 }`}
               >
                 {item.label}
@@ -262,39 +255,31 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   <motion.span
                     layoutId="desktopNavUnderline"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute left-0 right-0 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-amber-300 via-purple-400 to-amber-300"
+                    className="absolute left-0 right-0 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-[#FCE8AD] via-[#A855F7] to-[#FCE8AD] shadow-[0_0_10px_rgba(245,204,110,0.7)]"
                   />
                 )}
               </button>
             ))}
           </nav>
 
-          {/* Right Action Cluster (Currency Pill, Search, Bell, Cart, VIP Profile Emblem) */}
-          <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 relative">
-            {/* Compact Currency Pill */}
+          {/* Right Action Cluster (3D Currency Medallion Pill, Bell, Search, Cart, Gold-Ringed Avatar) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
+            {/* Currency Pill with Gold Medallion Icon */}
             <button
               type="button"
               onClick={() =>
                 onSelectCurrencyMode(settings.currency_mode === 'PKR' ? 'USD' : 'PKR')
               }
               title="Switch Display Currency (USD / PKR)"
-              className="h-6.5 sm:h-8 px-1.5 sm:px-2.5 rounded-full border border-slate-200 dark:border-white/20 bg-slate-50 dark:bg-[#17162B] text-[9px] sm:text-[11px] font-mono font-bold text-slate-700 dark:text-slate-100 hover:border-amber-400 flex items-center gap-1 active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="h-7 sm:h-8 px-2 sm:px-3 rounded-full fk-pill-dark-3d text-[9.5px] sm:text-[11px] font-bold text-slate-800 dark:text-[#F5EFE0] hover:border-amber-300/80 flex items-center gap-1.5 active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <span>{settings.currency_mode === 'PKR' ? 'PKR Rs' : 'USD $'}</span>
-            </button>
-
-            {/* Top Search Button (Always visible on mobile & desktop) */}
-            <button
-              type="button"
-              onClick={onToggleSearch}
-              aria-label="Search tools"
-              className={`flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
-                searchOpen
-                  ? 'bg-purple-600/20 text-purple-600 dark:text-amber-300 border border-amber-300/40'
-                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5'
-              }`}
-            >
-              <Search className="w-4 h-4" />
+              <span
+                aria-hidden="true"
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-br from-[#FFF1C2] via-[#E2B552] to-[#9B6C1B] text-[#1A1104] flex items-center justify-center shadow-[0_0_6px_rgba(235,193,102,0.55)] shrink-0"
+              >
+                <Crown className="w-2.5 h-2.5" />
+              </span>
             </button>
 
             {/* Desktop Audio / Sound / Dark Mode Controls */}
@@ -303,12 +288,12 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               onClick={onToggleSoundMute}
               title={soundMuted ? 'Unmute Sound & Message Tones' : 'Mute Sound & Message Tones'}
               aria-label={soundMuted ? 'Unmute sound' : 'Mute sound'}
-              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 active:scale-90 transition-all"
+              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-[#E5D3A3] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-90 transition-all"
             >
               {soundMuted ? (
                 <VolumeX className="w-4 h-4 text-slate-400" />
               ) : (
-                <Volume2 className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+                <Volume2 className="w-4 h-4 text-amber-600 dark:text-[#F4CE74]" />
               )}
             </button>
 
@@ -317,7 +302,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               onClick={onToggleDarkMode}
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label="Toggle dark mode"
-              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-white/5 active:scale-90 transition-all"
+              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-90 transition-all"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -328,10 +313,10 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 onClick={toggleAudio}
                 title={settings.audio_title || 'Background Audio'}
                 aria-label="Toggle store audio"
-                className={`hidden sm:flex h-9 w-9 rounded-xl border text-xs font-semibold items-center justify-center transition-all active:scale-95 ${
+                className={`hidden sm:flex h-9 w-9 rounded-xl text-xs font-semibold items-center justify-center transition-all active:scale-95 ${
                   audioPlaying
-                    ? 'bg-amber-400 text-slate-950 border-amber-300'
-                    : 'bg-slate-50 dark:bg-[#17162B] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15'
+                    ? 'fk-btn-gold-3d'
+                    : 'fk-pill-dark-3d text-slate-700 dark:text-[#F4CE74]'
                 }`}
               >
                 {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -342,19 +327,33 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               <PWAInstallButton compact />
             </div>
 
-            {/* Notification Bell */}
+            {/* Notification Bell with 3D Metallic Gold Count Badge */}
             <button
               type="button"
               onClick={handleToggleNotif}
               aria-label="Notifications"
-              className="h-7 w-7 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
+              className="h-7.5 w-7.5 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F2C96B] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0 drop-shadow-[0_0_8px_rgba(242,201,107,0.3)]"
             >
-              <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 fill-current/20" />
+              <Bell className="w-4.5 h-4.5 fill-current/25" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 right-0 min-w-[14px] h-[14px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full fk-pill-gold-badge text-[9px] font-extrabold flex items-center justify-center tabular-nums">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
+            </button>
+
+            {/* Top Search Button */}
+            <button
+              type="button"
+              onClick={onToggleSearch}
+              aria-label="Search tools"
+              className={`flex h-7.5 w-7.5 sm:h-9 sm:w-9 items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
+                searchOpen
+                  ? 'fk-pill-violet-active'
+                  : 'text-slate-700 dark:text-[#E9C97B] hover:bg-slate-100 dark:hover:bg-white/5'
+              }`}
+            >
+              <Search className="w-4 h-4" />
             </button>
 
             {/* Golden Shopping Cart / Vault Bag */}
@@ -362,55 +361,25 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               type="button"
               onClick={() => onSelectTab('purchases')}
               aria-label="My Purchases"
-              className="h-7 w-7 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
+              className="hidden xs:flex h-7.5 w-7.5 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-amber-600 dark:text-[#F2C96B] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
             >
               <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               {purchasesCount > 0 && (
-                <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full bg-gradient-to-r from-[#F4D388] to-[#C89B42] text-slate-950 text-[8.5px] font-extrabold flex items-center justify-center tabular-nums shadow-xs">
+                <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full fk-pill-gold-badge text-[8.5px] font-extrabold flex items-center justify-center tabular-nums">
                   {purchasesCount}
                 </span>
-              )}
-            </button>
-
-            {/* Rightmost VIP Gold Circular Emblem */}
-            <button
-              type="button"
-              onClick={() => (user ? onSelectTab('account') : onOpenAuth())}
-              aria-label={user ? 'VIP Account' : 'VIP Sign In'}
-              title={user ? `@${user.username} — VIP Account` : 'Sign In / Join VIP'}
-              className="h-7 w-7 sm:h-9 sm:w-9 rounded-full border-2 border-amber-400/75 bg-gradient-to-b from-[#2A223B] to-[#131122] overflow-hidden flex flex-col items-center justify-center shrink-0 active:scale-95 transition-transform shadow-[0_0_12px_rgba(245,196,94,0.3)]"
-            >
-              {user?.avatar_url ? (
-                <img
-                  src={user.avatar_url}
-                  alt={user.username}
-                  className="w-full h-full object-cover"
-                />
-              ) : storeLogoUrl ? (
-                <img
-                  src={storeLogoUrl}
-                  alt={brandName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <>
-                  <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 leading-none" />
-                  <span className="text-[6.5px] sm:text-[7px] font-extrabold tracking-wider text-amber-200 leading-none mt-0.5">
-                    VIP
-                  </span>
-                </>
               )}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Compact Viewport-Anchored Alert Center Popup (Rendered outside header so it is never clipped) */}
+      {/* Compact Viewport-Anchored 3D Gold-Framed Alert Center Popup */}
       <AnimatePresence>
         {notifOpen && (
           <div className="fixed inset-0 z-50">
             <div
-              className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
+              className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
               onClick={() => setNotifOpen(false)}
             />
             <motion.div
@@ -418,12 +387,12 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.96 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed left-3 right-3 top-15 sm:left-auto sm:right-6 sm:top-17 sm:w-88 z-50 bg-white dark:bg-[#131226] rounded-2xl shadow-2xl border border-slate-200 dark:border-amber-300/30 overflow-hidden flex flex-col max-h-[68vh]"
+              className="fixed left-3 right-3 top-15 sm:left-auto sm:right-6 sm:top-17 sm:w-88 z-50 fk-modal-3d rounded-2xl overflow-hidden flex flex-col max-h-[68vh]"
             >
-              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-white/10 gap-2 shrink-0 bg-slate-50/80 dark:bg-[#191731]">
+              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-amber-300/25 gap-2 shrink-0 bg-slate-50/80 dark:bg-gradient-to-r dark:from-[#261942] dark:to-[#140E26]">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Bell className="w-4 h-4 text-amber-500 dark:text-amber-300 shrink-0" />
-                  <span className="font-display font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                  <Bell className="w-4 h-4 text-amber-500 dark:text-[#F5D078] shrink-0" />
+                  <span className="font-luxury font-bold text-xs sm:text-sm fk-gold-text truncate">
                     Alerts ({notifications.length})
                   </span>
                 </div>
@@ -431,12 +400,12 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   type="button"
                   onClick={() => setNotifOpen(false)}
                   aria-label="Close alerts"
-                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-white/10"
+                  className="text-slate-400 hover:text-slate-700 dark:text-amber-200/80 dark:hover:text-white p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-white/10"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/10">
+              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-amber-300/12">
                 {notifications.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                     No notifications yet.
@@ -447,15 +416,15 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                       key={n.id}
                       className={`px-3.5 py-2.5 text-left space-y-1 ${
                         n.is_read
-                          ? 'bg-white dark:bg-[#131226]'
-                          : 'bg-amber-50/50 dark:bg-purple-500/15'
+                          ? 'bg-white dark:bg-transparent'
+                          : 'bg-amber-50/50 dark:bg-purple-500/18'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-xs text-slate-900 dark:text-white leading-snug">
+                        <span className="font-bold text-xs text-slate-900 dark:text-[#F7E9C4] leading-snug">
                           {n.title}
                         </span>
-                        <span className="text-[10px] text-slate-400 shrink-0 pt-0.5">
+                        <span className="text-[10px] text-slate-400 dark:text-amber-200/60 shrink-0 pt-0.5">
                           {formatTimeAgo(n.created_at)}
                         </span>
                       </div>
@@ -478,7 +447,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Animated Slide-Out Navigation Drawer */}
+      {/* Animated Slide-Out 3D Luxury Navigation Drawer */}
       <AnimatePresence>
         {drawerOpen && (
           <div className="fixed inset-0 z-50 flex">
@@ -487,7 +456,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/75 backdrop-blur-xs"
               onClick={() => onSetDrawerOpen(false)}
             />
             <motion.aside
@@ -495,9 +464,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative w-72 max-w-[85vw] bg-white dark:bg-[#0B0A19] h-full shadow-2xl flex flex-col z-10 border-r border-slate-100 dark:border-amber-300/20"
+              className="relative w-76 max-w-[85vw] bg-white dark:bg-gradient-to-b dark:from-[#1B1231] dark:via-[#100B1E] dark:to-[#080511] h-full shadow-[20px_0_50px_rgba(0,0,0,0.85)] flex flex-col z-10 border-r border-slate-100 dark:border-amber-300/35"
             >
-              <div className="p-5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
+              <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-amber-300/20 flex items-center justify-between bg-slate-50/70 dark:bg-gradient-to-r dark:from-[#261844] dark:to-[#130C24]">
                 <button
                   type="button"
                   onClick={() => {
@@ -507,29 +476,31 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   className="flex items-center gap-2.5 text-left active:scale-95 transition-transform min-w-0"
                 >
                   {storeLogoUrl && (
-                    <img
-                      src={storeLogoUrl}
-                      alt={brandName}
-                      className="w-8 h-8 rounded-xl object-cover border border-amber-300/60 shrink-0"
-                    />
+                    <div className="w-9 h-9 rounded-xl p-[1.5px] bg-gradient-to-br from-[#FFF1C2] via-[#C69132] to-[#724D12] shadow-[0_0_12px_rgba(235,193,102,0.38)] shrink-0">
+                      <img
+                        src={storeLogoUrl}
+                        alt={brandName}
+                        className="w-full h-full rounded-[10px] object-cover"
+                      />
+                    </div>
                   )}
-                  <span className="font-display font-extrabold text-sm text-slate-900 dark:text-amber-200 truncate">
+                  <span className="font-luxury font-bold text-sm fk-gold-text truncate">
                     {brandName}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetDrawerOpen(false)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5"
+                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-500 dark:text-amber-200 hover:bg-slate-100 dark:hover:bg-white/10"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {settings.audio_url && (
-                <div className="px-4 py-3 bg-purple-50/70 dark:bg-purple-500/12 border-b border-purple-200/60 dark:border-amber-300/20 flex items-center justify-between gap-2">
+                <div className="px-4 py-3 bg-purple-50/70 dark:bg-purple-500/15 border-b border-purple-200/60 dark:border-amber-300/20 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-amber-300 block">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-[#F4CE74] block">
                       Store Audio
                     </span>
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate block">
@@ -539,7 +510,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   <button
                     type="button"
                     onClick={toggleAudio}
-                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#F3D184] to-[#C89B42] text-slate-950 text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95"
+                    className="px-3 py-1.5 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center gap-1 shrink-0"
                   >
                     {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     {audioPlaying ? 'Pause' : 'Play'}
@@ -547,27 +518,29 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 </div>
               )}
 
-              <div className="p-4 bg-slate-50 dark:bg-[#121024] border-b border-slate-100 dark:border-white/10">
+              <div className="p-4 border-b border-slate-100 dark:border-amber-300/15">
                 {user && walletDisplay ? (
-                  <div className="space-y-2.5">
+                  <div className="fk-card-3d rounded-2xl p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        {user.avatar_url ? (
-                          <img
-                            src={user.avatar_url}
-                            alt={user.username}
-                            className="w-8 h-8 rounded-full object-cover border border-amber-300/40 shrink-0"
-                          />
-                        ) : (
-                          <span className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 to-purple-500 text-slate-950 text-xs font-extrabold flex items-center justify-center shrink-0">
-                            {user.username.slice(0, 1).toUpperCase()}
-                          </span>
-                        )}
-                        <span className="text-xs font-semibold text-slate-900 dark:text-white truncate max-w-[130px]">
+                        <div className="w-9 h-9 rounded-full p-[1.5px] bg-gradient-to-br from-[#FFF1C2] via-[#C69132] to-[#724D12] shrink-0">
+                          {user.avatar_url ? (
+                            <img
+                              src={user.avatar_url}
+                              alt={user.username}
+                              className="w-full h-full rounded-full object-cover"
+                            />
+                          ) : (
+                            <span className="w-full h-full rounded-full bg-gradient-to-br from-purple-700 to-indigo-950 text-[#F7DC94] text-xs font-extrabold flex items-center justify-center">
+                              {user.username.slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[120px]">
                           @{user.username}
                         </span>
                       </div>
-                      <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
+                      <span className="px-2 py-0.5 rounded-full fk-price-pill-3d text-[11px] font-mono font-extrabold tabular-nums shrink-0">
                         {walletDisplay.primary}
                       </span>
                     </div>
@@ -578,7 +551,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                           onSelectTab('wallet');
                           onSetDrawerOpen(false);
                         }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold active:scale-95 transition-colors"
+                        className="flex-1 py-2 px-3 rounded-xl fk-btn-violet-3d text-xs font-bold"
                       >
                         Add Funds
                       </button>
@@ -588,7 +561,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                           onLogout();
                           onSetDrawerOpen(false);
                         }}
-                        className="py-2 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1"
+                        className="py-2 px-3 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-[#F5EFE0] text-xs font-semibold flex items-center gap-1"
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         Out
@@ -602,7 +575,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                       onOpenAuth();
                       onSetDrawerOpen(false);
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#F3D184] to-[#C89B42] text-slate-950 text-sm font-bold flex items-center justify-center gap-2 active:scale-95"
+                    className="w-full py-2.5 px-4 rounded-xl fk-btn-gold-3d text-sm font-extrabold flex items-center justify-center gap-2"
                   >
                     <LogIn className="w-4 h-4" />
                     Continue with Email
@@ -610,7 +583,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 )}
               </div>
 
-              <div className="flex-1 overflow-y-auto p-3 space-y-1">
+              <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
                 {[
                   { id: 'home' as ActiveTab, label: 'Storefront Home', icon: Home },
                   { id: 'catalog' as ActiveTab, label: 'VIP Shop & Apps', icon: ShoppingBag },
@@ -630,17 +603,17 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         onSelectTab(item.id);
                         onSetDrawerOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all active:scale-[0.98] ${
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
                         active
-                          ? 'bg-purple-50 dark:bg-purple-500/18 text-purple-800 dark:text-amber-300 font-semibold border border-amber-300/35'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
+                          ? 'fk-pill-violet-active'
+                          : 'text-slate-700 dark:text-[#E7DCF7] hover:bg-slate-50 dark:hover:bg-white/6 border border-transparent hover:border-amber-300/20'
                       }`}
                     >
                       <span className="flex items-center gap-3">
-                        <Icon className="w-4 h-4" />
+                        <Icon className={`w-4 h-4 ${active ? 'text-[#F8DF9D]' : 'text-amber-600/80 dark:text-amber-300/75'}`} />
                         {item.label}
                       </span>
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                      <ChevronRight className={`w-4 h-4 ${active ? 'text-amber-200' : 'text-slate-400'}`} />
                     </button>
                   );
                 })}
@@ -651,13 +624,13 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     onSetDrawerOpen(false);
                     onOpenLiveScreen();
                   }}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left font-semibold text-purple-700 dark:text-purple-200 bg-purple-50/70 dark:bg-purple-500/15 border border-purple-400/30 hover:bg-purple-100 dark:hover:bg-purple-500/25 transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left font-semibold fk-card-violet-3d text-purple-800 dark:text-purple-100 transition-transform active:scale-[0.98]"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Monitor className="w-4 h-4 shrink-0" />
+                    <Monitor className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-200" />
                     <span className="min-w-0">
                       <span className="block text-sm leading-tight">Live Stream Tutorial</span>
-                      <span className="block text-[10px] font-medium text-purple-600 dark:text-purple-300/85 truncate">
+                      <span className="block text-[10px] font-medium text-purple-600 dark:text-purple-200/85 truncate">
                         Deposit aur App Buy Karne Ka Tarika
                       </span>
                     </span>
@@ -676,25 +649,25 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         onOpenHiddenAdmin();
                       }
                     }}
-                    className="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-blue-700 dark:text-amber-300 bg-blue-50/70 dark:bg-amber-400/10 border border-blue-200/70 dark:border-amber-300/30 hover:bg-blue-100 dark:hover:bg-amber-400/20 transition-colors"
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-800 dark:text-[#F7DC94] fk-card-gold-3d transition-transform active:scale-[0.98]"
                   >
                     <span className="flex items-center gap-3">
                       <BarChart3 className="w-4 h-4" />
                       Analytics
                     </span>
-                    <ChevronRight className="w-4 h-4 text-blue-400 dark:text-amber-300" />
+                    <ChevronRight className="w-4 h-4 text-amber-300" />
                   </button>
                 )}
               </div>
 
               {/* Quick Controls Footer in Drawer */}
-              <div className="p-3 border-t border-slate-100 dark:border-white/10 space-y-2">
+              <div className="p-3 border-t border-slate-100 dark:border-amber-300/20 space-y-2 bg-slate-50/70 dark:bg-[#0B0716]/95">
                 {isValidOwnerContactNumber(settings.owner_contact_number) ? (
                   <a
                     href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-3 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center justify-center gap-1.5"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     Support 24/7 ({settings.owner_contact_number})
@@ -703,22 +676,22 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   <button
                     type="button"
                     disabled
-                    className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
+                    className="w-full py-2 px-3 rounded-xl fk-well-3d text-slate-400 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     Support 24/7 (Not Set)
                   </button>
                 )}
 
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#121024]">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl fk-well-3d">
                   {(['USD', 'PKR', 'BOTH'] as CurrencyMode[]).map((mode) => (
                     <button
                       key={mode}
                       type="button"
                       onClick={() => onSelectCurrencyMode(mode)}
-                      className={`py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                      className={`py-1.5 rounded-lg text-[11px] font-bold transition-all ${
                         settings.currency_mode === mode
-                          ? 'bg-gradient-to-r from-[#F3D184] to-[#C89B42] text-slate-950'
+                          ? 'fk-btn-gold-3d'
                           : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
@@ -732,17 +705,17 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   <button
                     type="button"
                     onClick={onToggleDarkMode}
-                    className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-3 rounded-xl fk-pill-dark-3d text-xs font-semibold text-slate-700 dark:text-[#F5EFE0] flex items-center justify-center gap-1.5"
                   >
-                    {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
+                    {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Moon className="w-3.5 h-3.5" />}
                     {darkMode ? 'Light' : 'Night'}
                   </button>
                   <button
                     type="button"
                     onClick={onToggleSoundMute}
-                    className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-3 rounded-xl fk-pill-dark-3d text-xs font-semibold text-slate-700 dark:text-[#F5EFE0] flex items-center justify-center gap-1.5"
                   >
-                    {soundMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-amber-400" />}
+                    {soundMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-400" /> : <Volume2 className="w-3.5 h-3.5 text-amber-300" />}
                     {soundMuted ? 'Muted' : 'Click FX'}
                   </button>
                 </div>
@@ -752,98 +725,109 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Cosmic Violet-Gold Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D0C1B]/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-white/12 pb-[env(safe-area-inset-bottom)] transition-colors">
-        <div className="grid grid-cols-5 items-center h-16 px-1">
-          {[
-            { id: 'home' as ActiveTab, label: 'Home', icon: Home },
-            { id: 'channel' as ActiveTab, label: 'Live Channel', icon: Radio },
-          ].map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center min-h-[44px] active:scale-90 transition-transform ${
-                  active ? 'text-purple-700 dark:text-[#F4CE74]' : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="mobileBottomTabBar"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute top-0 w-10 h-0.5 rounded-full bg-gradient-to-r from-amber-300 via-purple-400 to-amber-300 shadow-[0_0_10px_rgba(245,196,94,0.6)]"
+      {/* 3D Curved Gold-Rimmed Mobile Bottom Navigation Bar with Elevated VIP Shop Orb */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)]">
+        {/* Background Dock Bar with Metallic Gold Top Rim */}
+        <div className="relative bg-white/95 dark:bg-gradient-to-b dark:from-[#1B1330]/96 dark:to-[#090613]/99 backdrop-blur-2xl border-t border-amber-300/45 shadow-[0_-10px_30px_rgba(0,0,0,0.72),0_-2px_18px_rgba(124,58,237,0.22)]">
+          {/* Sculpted Gold Arch Line flanking center orb */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden dark:block absolute inset-x-0 -top-px h-px bg-gradient-to-r from-amber-300/10 via-[#FCE8AD] to-amber-300/10"
+          />
+
+          <div className="grid grid-cols-5 items-center h-[64px] px-1">
+            {[
+              { id: 'home' as ActiveTab, label: 'Home', icon: Home },
+              { id: 'channel' as ActiveTab, label: 'Live Channel', icon: Radio },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  className={`relative flex flex-col items-center justify-center min-h-[48px] active:scale-90 transition-all ${
+                    active
+                      ? 'text-purple-700 dark:text-[#F6D98B]'
+                      : 'text-slate-500 dark:text-[#A9A0C2]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mobileBottomTabBar"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute top-0 w-10 h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-[#FCE8AD] to-transparent shadow-[0_0_12px_rgba(245,204,110,0.85)]"
+                    />
+                  )}
+                  <Icon
+                    className={`w-5 h-5 ${
+                      active ? 'drop-shadow-[0_0_8px_rgba(245,204,110,0.65)]' : ''
+                    }`}
                   />
-                )}
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5 truncate max-w-full px-0.5">
-                  {item.label}
+                  <span className="text-[9.5px] font-semibold mt-0.5 truncate max-w-full px-0.5">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* Elevated 3D Double-Gold-Ringed Glowing Violet VIP SHOP Orb */}
+            <div className="flex flex-col items-center justify-center -mt-6 relative z-10">
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.07 }}
+                whileTap={{ scale: 0.92 }}
+                onClick={() => onSelectTab('catalog')}
+                aria-label="Browse VIP Shop"
+                className="w-[62px] h-[62px] rounded-full fk-vip-orb flex flex-col items-center justify-center text-[#FCE8AD]"
+              >
+                <ShoppingBag className="w-5 h-5 drop-shadow-[0_2px_8px_rgba(248,223,157,0.75)]" />
+                <span className="text-[7.5px] font-extrabold tracking-[0.06em] uppercase text-[#FCE8AD] leading-none mt-1">
+                  VIP SHOP
                 </span>
-              </button>
-            );
-          })}
+              </motion.button>
+            </div>
 
-          {/* Elevated Central Glowing Violet-Gold VIP Shop Orb */}
-          <div className="flex flex-col items-center justify-center -mt-4">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.06 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => onSelectTab('catalog')}
-              aria-label="Browse VIP Shop"
-              className={`w-13 h-13 rounded-full flex items-center justify-center border-2 transition-all ${
-                activeTab === 'catalog'
-                  ? 'bg-gradient-to-br from-purple-500 via-fuchsia-600 to-amber-400 text-white border-amber-200 shadow-[0_0_26px_rgba(217,70,239,0.55)]'
-                  : 'bg-gradient-to-br from-purple-600 via-indigo-600 to-amber-400/90 text-amber-100 border-amber-300/80 shadow-[0_0_22px_rgba(168,85,247,0.48)]'
-              }`}
-            >
-              <ShoppingBag className="w-5 h-5 drop-shadow" />
-            </motion.button>
-            <span
-              className={`text-[10px] font-bold mt-0.5 ${
-                activeTab === 'catalog'
-                  ? 'text-purple-700 dark:text-[#F4CE74]'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              VIP Shop
-            </span>
-          </div>
-
-          {[
-            { id: 'chat' as ActiveTab, label: 'Chats', icon: MessageSquare },
-            {
-              id: 'account' as ActiveTab,
-              label: 'Account',
-              icon: User,
-              matchExtra: activeTab === 'wallet' || activeTab === 'purchases',
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id || Boolean(item.matchExtra);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center min-h-[44px] active:scale-90 transition-transform ${
-                  active ? 'text-purple-700 dark:text-[#F4CE74]' : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="mobileBottomTabBar"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute top-0 w-10 h-0.5 rounded-full bg-gradient-to-r from-amber-300 via-purple-400 to-amber-300 shadow-[0_0_10px_rgba(245,196,94,0.6)]"
+            {[
+              { id: 'chat' as ActiveTab, label: 'Chats', icon: MessageSquare },
+              {
+                id: 'account' as ActiveTab,
+                label: 'Account',
+                icon: User,
+                matchExtra: activeTab === 'wallet' || activeTab === 'purchases',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id || Boolean(item.matchExtra);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  className={`relative flex flex-col items-center justify-center min-h-[48px] active:scale-90 transition-all ${
+                    active
+                      ? 'text-purple-700 dark:text-[#F6D98B]'
+                      : 'text-slate-500 dark:text-[#A9A0C2]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mobileBottomTabBar"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute top-0 w-10 h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-[#FCE8AD] to-transparent shadow-[0_0_12px_rgba(245,204,110,0.85)]"
+                    />
+                  )}
+                  <Icon
+                    className={`w-5 h-5 ${
+                      active ? 'drop-shadow-[0_0_8px_rgba(245,204,110,0.65)]' : ''
+                    }`}
                   />
-                )}
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">{item.label}</span>
-              </button>
-            );
-          })}
+                  <span className="text-[9.5px] font-semibold mt-0.5">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </>

@@ -252,27 +252,27 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="relative bg-white/95 dark:bg-gradient-to-b dark:from-[#16142A] dark:via-[#110F22] dark:to-[#0C0B18] backdrop-blur-xs rounded-3xl border border-slate-200/80 dark:border-amber-300/35 shadow-[0_0_32px_rgba(245,196,94,0.1)] overflow-hidden flex flex-col h-[calc(100vh-14.5rem)] min-h-[480px] max-h-[740px]"
+        className="relative fk-card-gold-3d rounded-3xl overflow-hidden flex flex-col h-[calc(100vh-14.5rem)] min-h-[480px] max-h-[740px]"
       >
-        {/* Cosmic Header */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 dark:border-amber-300/25 flex items-center justify-between gap-3 bg-slate-50/80 dark:bg-gradient-to-r dark:from-[#1A1630] dark:via-[#141226] dark:to-[#19152E]">
+        {/* 3D Luxury Dark-Violet Header */}
+        <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-amber-300/28 flex items-center justify-between gap-3 bg-slate-50/90 dark:bg-gradient-to-r dark:from-[#261642] dark:via-[#160F2A] dark:to-[#22153B]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 border border-white/25 text-white flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(139,92,246,0.45)]">
-              <MessageSquare className="w-4.5 h-4.5" />
+            <div className="w-10 h-10 rounded-full fk-vip-orb flex items-center justify-center shrink-0">
+              <MessageSquare className="w-4.5 h-4.5 text-[#F8E2A3]" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+              <h2 className="font-luxury font-bold text-sm sm:text-base fk-gold-text truncate">
                 Live Community Chat
               </h2>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-300/80 truncate">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#DFD5F2]/75 truncate">
                 Real-time Firestore sync · Text, photos, videos &amp; voice
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/50 px-3 py-1 rounded-full tabular-nums shadow-[0_0_12px_rgba(16,185,129,0.2)]">
-              <Users className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-300" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 fk-pill-dark-3d px-3 py-1 rounded-full tabular-nums">
+              <Users className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
               {Math.max(1, onlineCount)} Live
             </span>
           </div>
@@ -280,19 +280,19 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
         {/* Pinned Banner */}
         {pinnedMessages.length > 0 && (
-          <div className="px-4 py-2.5 bg-purple-50/80 dark:bg-purple-950/40 border-b border-purple-100 dark:border-amber-300/20 flex items-start gap-2 text-xs text-purple-900 dark:text-amber-200">
-            <Pin className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300 shrink-0 mt-0.5" />
+          <div className="px-4 py-2.5 bg-purple-50/90 dark:bg-[#1E1438] border-b border-purple-200 dark:border-amber-300/22 flex items-start gap-2 text-xs text-purple-900 dark:text-[#F8E2A3]">
+            <Pin className="w-3.5 h-3.5 text-amber-500 dark:text-[#F4CE74] shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
-              <span className="font-semibold">Pinned: </span>
-              <span className="text-purple-800 dark:text-slate-200">
+              <span className="font-extrabold">Pinned: </span>
+              <span className="text-purple-800 dark:text-[#F5EFE0]">
                 {pinnedMessages[pinnedMessages.length - 1].message}
               </span>
             </div>
           </div>
         )}
 
-        {/* Messages Feed with Subtle Cosmic Circuit Watermark */}
-        <div className="relative flex-1 overflow-y-auto p-4 space-y-3 bg-white dark:bg-[#0D0C1B]">
+        {/* Recessed 3D Messages Well */}
+        <div className="relative flex-1 overflow-y-auto p-4 space-y-3 fk-well-3d border-x-0 border-y-0">
           <svg
             aria-hidden="true"
             viewBox="0 0 240 160"
@@ -357,17 +357,17 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                     {msg.username}
                   </span>
                   {resolvedRole === 'owner' ? (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#FFE08A] to-[#C89B42] text-slate-950 text-[10px] font-extrabold tracking-wide shadow-2xs">
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full fk-pill-gold-badge text-[9px] font-extrabold tracking-wide">
                       <Crown className="w-2.5 h-2.5" />
                       OWNER
                     </span>
                   ) : resolvedRole === 'admin' ? (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-purple-600 text-white text-[10px] font-bold">
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full fk-pill-violet-active text-[9px] font-extrabold">
                       <ShieldCheck className="w-2.5 h-2.5" />
                       ADMIN
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-[#1B1932] text-slate-700 dark:text-slate-300 text-[10px] font-semibold">
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full fk-pill-dark-3d text-slate-700 dark:text-slate-200 text-[9px] font-bold">
                       <UserIcon className="w-2.5 h-2.5" />
                       USER
                     </span>
@@ -381,12 +381,12 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                   <div
                     className={`px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed break-words space-y-2 ${
                       resolvedRole === 'owner'
-                        ? 'bg-[#1D162B] text-white border border-amber-300/50 shadow-[0_4px_16px_rgba(245,196,94,0.12)]'
+                        ? 'fk-card-gold-3d text-slate-900 dark:text-[#FFF8E2]'
                         : resolvedRole === 'admin'
-                        ? 'bg-[#19152E] text-white border border-purple-400/45'
+                        ? 'fk-card-violet-3d text-slate-900 dark:text-white'
                         : isMine
-                        ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white border border-amber-300/25'
-                        : 'bg-slate-100 dark:bg-[#18162C] text-slate-900 dark:text-slate-100 border border-transparent dark:border-white/10'
+                        ? 'bg-gradient-to-br from-purple-600 via-violet-700 to-indigo-800 text-white border border-amber-300/40 shadow-[0_8px_20px_-6px_rgba(109,40,217,0.55)]'
+                        : 'fk-card-3d text-slate-900 dark:text-[#F5EFE0]'
                     }`}
                   >
                     {msg.msg_type === 'image' && msg.media_url && (
@@ -525,23 +525,23 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           <div ref={bottomRef} />
         </div>
 
-        {/* Cosmic Composer Dock */}
-        <div className="p-3 sm:p-4 border-t border-slate-100 dark:border-amber-300/25 bg-slate-50/80 dark:bg-[#141227] relative">
+        {/* Sculpted 3D Composer Dock */}
+        <div className="p-3 sm:p-4 border-t border-slate-200 dark:border-amber-300/28 bg-slate-50/90 dark:bg-gradient-to-r dark:from-[#1B1230] dark:via-[#120C22] dark:to-[#1B1230] relative">
           {uploadProgress && (
-            <p className="text-xs font-medium text-amber-600 dark:text-amber-300 mb-2">
+            <p className="text-xs font-medium text-amber-600 dark:text-[#F4CE74] mb-2">
               {uploadProgress}
             </p>
           )}
           {error && <p className="text-xs text-rose-600 dark:text-rose-400 mb-2">{error}</p>}
 
           {emojiOpen && (
-            <div className="mb-2 p-2 rounded-2xl bg-white dark:bg-[#18162E] border border-slate-200 dark:border-amber-300/25 shadow-lg flex flex-wrap gap-1.5">
+            <div className="mb-2 p-2 rounded-2xl fk-card-3d flex flex-wrap gap-1.5">
               {QUICK_EMOJIS.map((em) => (
                 <button
                   key={em}
                   type="button"
                   onClick={() => setInput((prev) => `${prev}${em}`)}
-                  className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-lg flex items-center justify-center"
+                  className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-lg flex items-center justify-center cursor-pointer"
                 >
                   {em}
                 </button>
@@ -557,7 +557,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="w-full min-h-[44px] rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-[0.98]"
+              className="w-full min-h-[44px] rounded-xl fk-btn-gold-3d text-sm font-extrabold uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               Sign In with Email to Join Chat
@@ -568,10 +568,10 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 type="button"
                 onClick={() => setEmojiOpen((v) => !v)}
                 aria-label="Emoji picker"
-                className={`min-h-[42px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors shrink-0 ${
+                className={`min-h-[42px] min-w-[40px] rounded-xl flex items-center justify-center transition-all shrink-0 cursor-pointer ${
                   emojiOpen
-                    ? 'bg-amber-50 dark:bg-amber-400/15 border-amber-300 dark:border-amber-300/50 text-amber-600 dark:text-amber-300'
-                    : 'bg-white dark:bg-[#1C1A33] border-slate-200 dark:border-white/15 text-amber-600 dark:text-[#F4CE74] hover:border-amber-300/45'
+                    ? 'fk-btn-gold-3d'
+                    : 'fk-pill-dark-3d text-amber-600 dark:text-[#F4CE74]'
                 }`}
               >
                 <Smile className="w-5 h-5" />
@@ -579,7 +579,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
               <label
                 title="Send Photo from Gallery"
-                className="min-h-[42px] min-w-[38px] sm:min-w-[40px] rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1A33] hover:border-amber-300/45 text-amber-600 dark:text-[#F4CE74] flex items-center justify-center cursor-pointer shrink-0"
+                className="min-h-[42px] min-w-[38px] sm:min-w-[40px] rounded-xl fk-pill-dark-3d text-amber-600 dark:text-[#F4CE74] flex items-center justify-center cursor-pointer shrink-0"
               >
                 <ImagePlus className="w-5 h-5" />
                 <input
@@ -592,7 +592,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
               <label
                 title="Send Video from Gallery"
-                className="min-h-[42px] min-w-[38px] sm:min-w-[40px] rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1A33] hover:border-sky-400/50 text-sky-600 dark:text-sky-400 flex items-center justify-center cursor-pointer shrink-0"
+                className="min-h-[42px] min-w-[38px] sm:min-w-[40px] rounded-xl fk-pill-dark-3d text-purple-600 dark:text-[#C084FC] flex items-center justify-center cursor-pointer shrink-0"
               >
                 <Video className="w-5 h-5" />
                 <input
@@ -607,10 +607,10 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 type="button"
                 onClick={toggleVoiceRecording}
                 title={recording ? 'Stop & Send Voice Note' : 'Record Voice Note'}
-                className={`min-h-[42px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors shrink-0 ${
+                className={`min-h-[42px] min-w-[40px] rounded-xl flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                   recording
-                    ? 'bg-rose-600 border-rose-500 text-white animate-pulse'
-                    : 'bg-white dark:bg-[#1C1A33] border-slate-200 dark:border-white/15 text-sky-600 dark:text-sky-400 hover:border-sky-400/50'
+                    ? 'bg-rose-600 border border-rose-400 text-white animate-pulse'
+                    : 'fk-pill-dark-3d text-purple-600 dark:text-[#C084FC]'
                 }`}
               >
                 {recording ? <Square className="w-4 h-4 fill-white" /> : <Mic className="w-5 h-5" />}
@@ -627,13 +627,13 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                     ? 'Recording voice note...'
                     : 'Type a message...'
                 }
-                className="flex-1 min-w-0 h-10.5 px-3.5 rounded-xl bg-white dark:bg-[#1C1A33] border border-slate-200 dark:border-white/15 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm"
+                className="flex-1 min-w-0 h-10.5 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] placeholder:text-slate-400 dark:placeholder:text-purple-200/40 focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm"
               />
 
               <button
                 type="submit"
                 disabled={sending || uploading || !input.trim()}
-                className="min-h-[42px] min-w-[42px] px-3 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 hover:brightness-110 disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-1.5 shrink-0 active:scale-95 shadow-[0_0_16px_rgba(139,92,246,0.45)] border border-white/20"
+                className="min-h-[42px] min-w-[44px] px-3 rounded-xl fk-btn-violet-3d disabled:opacity-50 font-semibold text-sm flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
               </button>

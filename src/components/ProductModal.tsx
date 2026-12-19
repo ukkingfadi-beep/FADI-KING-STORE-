@@ -122,20 +122,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.97 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative z-10 w-full bg-white dark:bg-gradient-to-b dark:from-[#17142B] dark:via-[#110F22] dark:to-[#0A0916] overflow-y-auto ${
+          className={`relative z-10 w-full overflow-y-auto ${
             isFullScreenModal
-              ? 'h-[100dvh] max-w-none max-h-none rounded-none border-0'
-              : 'sm:max-w-xl rounded-t-3xl sm:rounded-3xl shadow-[0_24px_60px_-12px_rgba(168,85,247,0.45)] border border-slate-200 dark:border-amber-300/30 max-h-[94dvh]'
+              ? 'h-[100dvh] max-w-none max-h-none rounded-none border-0 fk-canvas'
+              : 'sm:max-w-xl rounded-t-3xl sm:rounded-3xl fk-modal-3d max-h-[94dvh]'
           }`}
         >
-          {/* Sticky Cosmic Top Header */}
-          <div className="sticky top-0 bg-white/95 dark:bg-[#131024]/95 backdrop-blur-md px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-amber-300/20 flex items-center justify-between gap-2 z-20">
+          {/* Sticky 3D Luxury Top Header */}
+          <div className="sticky top-0 bg-white/95 dark:bg-[#140D26]/95 backdrop-blur-md px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-amber-300/28 flex items-center justify-between gap-2 z-20">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-[#221A2B] border border-amber-400/50 text-[10px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-[#F7DC94] shrink-0">
-                <Crown className="w-3 h-3 text-amber-500 dark:text-amber-300" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-gold-badge text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                <Crown className="w-3 h-3" />
                 {upperBadge}
               </span>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 truncate">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-[#DFD5F2]/80 truncate">
                 {product.purchase_mode === 'password' ? 'VIP Key Access' : 'Instant Unlock'}
               </span>
             </div>
@@ -143,10 +143,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFullScreenModal((prev) => !prev)}
-                className={`h-8 px-2.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition-colors active:scale-95 ${
+                className={`h-8 px-2.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
                   isFullScreenModal
-                    ? 'bg-gradient-to-r from-[#FFE08A] to-[#C89B42] text-slate-950 border-amber-300'
-                    : 'bg-slate-100 dark:bg-[#1B1833] text-slate-700 dark:text-amber-200 border-slate-200 dark:border-amber-300/30 hover:border-amber-400'
+                    ? 'fk-btn-gold-3d'
+                    : 'fk-pill-dark-3d text-slate-700 dark:text-[#F4CE74]'
                 }`}
               >
                 {isFullScreenModal ? (
@@ -164,7 +164,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl fk-pill-dark-3d text-slate-500 dark:text-slate-200 hover:text-amber-300 active:scale-95 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -191,7 +191,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     ? { height: `${Math.max(200, product.media_height)}px` }
                     : undefined
                 }
-                className={`relative w-full rounded-2xl overflow-hidden border border-slate-200/80 dark:border-amber-300/30 bg-slate-50 dark:bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.28),_#0E0D1D_74%)] transition-all duration-200 ${
+                className={`relative w-full rounded-2xl overflow-hidden fk-well-3d transition-all duration-200 ${
                   isFullScreenModal || mediaBoostPx > 0 || (product.media_height && product.media_height > 0)
                     ? ''
                     : product.media_type === 'video'
@@ -210,21 +210,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     }`}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center p-3">
-                    <div className="relative w-full h-full rounded-xl overflow-hidden shadow-[0_12px_30px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
-                      <ResolvedImage
-                        src={product.image_url}
-                        alt={product.title}
-                        referrerPolicy="no-referrer"
-                        onClick={() => setMediaLightboxOpen(true)}
-                        className={`w-full h-full cursor-zoom-in dark:brightness-[0.95] ${
-                          showUncropped ? 'object-contain bg-white/95 p-2' : 'object-cover'
-                        }`}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,_transparent_50%,_rgba(14,13,29,0.55)_100%)]"
-                      />
+                  <div className="relative w-full h-full flex items-center justify-center p-4 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.32)_0%,_rgba(68,24,116,0.22)_42%,_rgba(10,6,22,0.92)_82%)]">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.32)_0%,_rgba(168,85,247,0.32)_48%,_transparent_76%)] blur-xl"
+                    />
+                    <div className="relative z-10 h-[88%] max-w-[82%] aspect-square rounded-full p-[3px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_16px_38px_rgba(0,0,0,0.82),0_0_32px_rgba(168,85,247,0.48),0_0_16px_rgba(245,204,110,0.3)]">
+                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#130C24]">
+                        <ResolvedImage
+                          src={product.image_url}
+                          alt={product.title}
+                          referrerPolicy="no-referrer"
+                          onClick={() => setMediaLightboxOpen(true)}
+                          className="w-full h-full cursor-zoom-in object-cover scale-[1.08] hover:scale-[1.13] transition-transform duration-300"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25"
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
@@ -239,7 +243,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setMediaBoostPx((prev) => (prev >= 240 ? 0 : prev + 120))}
-                    className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-[#191630] hover:bg-slate-200 dark:hover:bg-[#231E42] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15 text-[11px] font-semibold flex items-center gap-1 active:scale-95"
+                    className="h-8 px-2.5 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 active:scale-95 cursor-pointer"
                   >
                     {mediaBoostPx >= 240 ? (
                       <>
@@ -256,7 +260,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setMediaLightboxOpen(true)}
-                    className="h-8 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95 border border-amber-300/35"
+                    className="h-8 px-3 rounded-xl fk-btn-violet-3d text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Maximize2 className="w-3 h-3" />
                     Full View
@@ -265,35 +269,35 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
             </div>
 
-            {/* Title, Verified Chips & Brushed Gold Price */}
+            {/* Title, Verified Chips & Metallic Gold Price */}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white uppercase tracking-tight">
+                <h2 className="font-luxury font-bold text-xl sm:text-2xl fk-gold-text uppercase tracking-wide">
                   {product.title}
                 </h2>
                 {product.tags && (
-                  <div className="text-xs font-semibold text-purple-600 dark:text-purple-300 mt-0.5">
+                  <div className="text-xs font-semibold text-purple-600 dark:text-[#C084FC] mt-0.5">
                     {product.tags}
                   </div>
                 )}
                 <div className="flex items-center gap-2 flex-wrap mt-2">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-[#241B25] border border-amber-300/45 text-[11px] font-extrabold text-amber-800 dark:text-[#F7DC94] tabular-nums">
-                    <Flame className="w-3 h-3 text-amber-500 fill-amber-500" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-gold-badge text-[11px] font-extrabold tabular-nums">
+                    <Flame className="w-3 h-3 fill-[#1C1204] text-[#1C1204]" />
                     ONLY {priceDisplay.primary}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                    <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-dark-3d text-[11px] font-semibold text-slate-700 dark:text-[#F5EFE0] tabular-nums">
+                    <Star className="w-3 h-3 text-[#F5D078] fill-[#F5D078]" />
                     {Number(product.rating || 4.9).toFixed(1)} Verified · {product.sales_count} unlocked
                   </span>
                 </div>
               </div>
 
               <div className="text-right shrink-0">
-                <div className="font-mono font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-[#F5D078] tabular-nums">
+                <div className="font-mono font-extrabold text-lg sm:text-xl fk-price-pill-3d px-3 py-1 rounded-full tabular-nums">
                   {priceDisplay.primary}
                 </div>
                 {priceDisplay.secondary && (
-                  <div className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                  <div className="font-mono text-xs font-semibold text-slate-500 dark:text-[#CFC6E6]/70 tabular-nums mt-1">
                     {priceDisplay.secondary}
                   </div>
                 )}
@@ -315,27 +319,27 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* Unlocked Resource Vault OR Checkout CTA */}
             {activePurchase ? (
-              <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-400/40 p-4 space-y-3">
+              <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-400/45 p-4 space-y-3">
                 <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-sm">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>Unlocked &amp; Ready in My Purchases</span>
                 </div>
 
-                <div className="bg-white dark:bg-[#0D0C1D] rounded-xl border border-emerald-200/80 dark:border-emerald-400/30 p-3 flex items-center justify-between gap-2">
+                <div className="fk-well-3d rounded-xl p-3 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                    <span className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/75 block">
                       License / Access Key
                     </span>
-                    <code className="font-mono text-xs font-bold text-slate-900 dark:text-[#F5D078] break-all">
+                    <code className="font-mono text-xs font-bold text-slate-900 dark:text-[#F8E2A3] break-all">
                       {activePurchase.license_key}
                     </code>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleCopy(activePurchase.license_key)}
-                    className="min-h-[36px] px-3 rounded-lg bg-slate-100 dark:bg-[#191630] hover:bg-slate-200 dark:hover:bg-[#231E42] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 shrink-0 active:scale-95"
+                    className="min-h-[36px] px-3 rounded-lg fk-pill-dark-3d text-slate-700 dark:text-[#F4CE74] text-xs font-semibold flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                   >
-                    {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedKey ? 'Copied' : 'Copy'}
                   </button>
                 </div>
@@ -345,7 +349,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     href={activePurchase.delivery_url || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-md shadow-amber-400/20"
+                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl fk-btn-gold-3d text-sm font-extrabold flex items-center justify-center gap-2"
                   >
                     <ExternalLink className="w-4 h-4" />
                     Open Download / Resource
@@ -356,7 +360,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       onClose();
                       onGoToPurchases();
                     }}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#191630] border border-slate-200 dark:border-white/15 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/10"
+                    className="min-h-[44px] px-4 py-2.5 rounded-xl fk-pill-dark-3d text-slate-800 dark:text-[#F5EFE0] text-sm font-bold cursor-pointer"
                   >
                     My Purchases
                   </button>
@@ -364,20 +368,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
             ) : (
               <form onSubmit={handleBuy} className="space-y-3 pt-1">
-                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#121024] border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
-                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
+                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl fk-well-3d text-xs text-slate-600 dark:text-[#DFD5F2]/85">
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-[#F4CE74] shrink-0" />
                   <span>Download URL &amp; license key unlock immediately after wallet purchase.</span>
                 </div>
 
                 {user && walletDisplay && (
-                  <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#121024] border border-slate-200/80 dark:border-white/10 text-xs">
-                    <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
-                      <Wallet className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+                  <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl fk-well-3d text-xs">
+                    <span className="flex items-center gap-1.5 text-slate-600 dark:text-[#DFD5F2]/85 font-medium">
+                      <Wallet className="w-4 h-4 text-amber-600 dark:text-[#F4CE74]" />
                       Your Wallet Balance
                     </span>
                     <span
                       className={`font-mono font-bold tabular-nums ${
-                        hasEnoughBalance ? 'text-slate-900 dark:text-[#F5D078]' : 'text-rose-600 dark:text-rose-400'
+                        hasEnoughBalance ? 'text-slate-900 dark:text-[#F8E2A3]' : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
                       {walletDisplay.primary}
@@ -388,8 +392,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                 {product.purchase_mode === 'password' && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-amber-200 flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
+                    <label className="text-xs font-semibold text-slate-700 dark:text-[#F4CE74] flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-[#F4CE74]" />
                       Secret Access Key / Password Required
                     </label>
                     <input
@@ -398,7 +402,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       value={accessKey}
                       onChange={(e) => setAccessKey(e.target.value)}
                       placeholder="Enter secret key provided by Admin..."
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-amber-300/30 bg-white dark:bg-[#121024] text-slate-900 dark:text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm"
+                      className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm"
                     />
                   </div>
                 )}
@@ -414,14 +418,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <button
                     type="button"
                     onClick={onOpenAuth}
-                    className="relative overflow-hidden w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 font-extrabold text-sm uppercase tracking-wide flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(245,196,94,0.34)] active:scale-[0.98] transition-all"
+                    className="fk-btn-gold-chamfer w-full cursor-pointer"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
-                    />
-                    <ShieldCheck className="w-4 h-4 relative z-10" />
-                    <span className="relative z-10">Sign In to Unlock ({priceDisplay.primary})</span>
+                    <span className="fk-btn-gold-chamfer-inner min-h-[48px] text-sm font-extrabold uppercase tracking-wider">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
+                      />
+                      <ShieldCheck className="w-4 h-4 relative z-10" />
+                      <span className="relative z-10">Sign In to Unlock ({priceDisplay.primary})</span>
+                    </span>
                   </button>
                 ) : !hasEnoughBalance ? (
                   <button
@@ -430,7 +436,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       onClose();
                       onGoToWallet();
                     }}
-                    className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:brightness-110 text-white font-extrabold text-sm uppercase tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 active:scale-[0.98] transition-all"
+                    className="w-full min-h-[48px] rounded-xl fk-btn-violet-3d font-extrabold text-sm uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Wallet className="w-4 h-4" />
                     Top Up Fast Wallet
@@ -439,16 +445,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="relative overflow-hidden w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 disabled:opacity-60 text-slate-950 font-extrabold text-sm uppercase tracking-wide flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(245,196,94,0.38)] active:scale-[0.98] transition-all"
+                    className="fk-btn-gold-chamfer w-full disabled:opacity-60 cursor-pointer"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
-                    />
-                    <span className="relative z-10">
-                      {loading ? 'Unlocking...' : `GET ACCESS NOW · ${priceDisplay.primary}`}
+                    <span className="fk-btn-gold-chamfer-inner min-h-[48px] text-sm font-extrabold uppercase tracking-wider">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
+                      />
+                      <span className="relative z-10">
+                        {loading ? 'Unlocking...' : `GET ACCESS NOW · ${priceDisplay.primary}`}
+                      </span>
+                      <Zap className="w-4 h-4 fill-[#160E03] relative z-10" />
                     </span>
-                    <Zap className="w-4 h-4 fill-slate-950 relative z-10" />
                   </button>
                 )}
               </form>

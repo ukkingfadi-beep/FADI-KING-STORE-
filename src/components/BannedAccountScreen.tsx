@@ -96,12 +96,12 @@ export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#080713] bg-[radial-gradient(ellipse_at_top,_rgba(244,63,94,0.16),_transparent_58%)] text-slate-100 flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen w-full fk-canvas text-[#F5EFE0] flex items-center justify-center px-4 py-10">
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.28 }}
-        className="w-full max-w-xl bg-[#111022]/95 border border-rose-500/35 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6"
+        className="w-full max-w-xl fk-modal-3d rounded-3xl p-6 sm:p-8 space-y-6"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
@@ -130,7 +130,7 @@ export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
           <button
             type="button"
             onClick={onLogout}
-            className="px-3 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
+            className="px-3 py-2 rounded-xl fk-pill-dark-3d text-xs font-bold text-[#F5EFE0] flex items-center gap-1.5 shrink-0 active:scale-95 transition-all cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign Out
@@ -184,7 +184,7 @@ export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
                 ? 'Your previous appeal is currently awaiting admin review...'
                 : 'Explain clearly why your account should be unbanned and restored...'
             }
-            className="w-full p-3.5 rounded-2xl border border-white/15 bg-[#0A0917] text-sm text-white placeholder:text-slate-500 outline-none focus:border-amber-400/70 disabled:opacity-60 resize-none"
+            className="w-full p-3.5 rounded-2xl fk-well-3d text-sm text-[#F5EFE0] placeholder:text-slate-500 outline-none focus:border-amber-400/70 disabled:opacity-60 resize-none"
           />
 
           {errorMsg && (
@@ -204,7 +204,7 @@ export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
           <button
             type="submit"
             disabled={submitting || hasPendingAppeal}
-            className="w-full h-11 rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 disabled:opacity-50 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+            className="w-full h-11 rounded-xl fk-btn-gold-3d disabled:opacity-50 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <Send className="w-4 h-4" />
             {submitting
@@ -216,8 +216,8 @@ export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
         </form>
 
         {/* Appeal History / Status */}
-        <div className="border-t border-white/10 pt-4 space-y-2.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+        <div className="border-t border-amber-300/18 pt-4 space-y-2.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#F4CE74]/80">
             Your Appeal Status
           </div>
           {loadingAppeals ? (
@@ -231,7 +231,7 @@ export const BannedAccountScreen: React.FC<BannedAccountScreenProps> = ({
               {appeals.map((a) => (
                 <div
                   key={a.id}
-                  className="rounded-2xl bg-[#0A0917] border border-white/10 p-3.5 space-y-1.5"
+                  className="rounded-2xl fk-well-3d p-3.5 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span

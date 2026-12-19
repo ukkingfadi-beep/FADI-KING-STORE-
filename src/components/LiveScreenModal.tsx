@@ -239,20 +239,20 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
             exit={{ opacity: 0, scale: 0.94, y: 12 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[350px] sm:max-w-[375px] rounded-3xl bg-[#0A0F20] border border-indigo-500/45 shadow-2xl shadow-slate-950/90 overflow-hidden text-white"
+            className="w-full max-w-[350px] sm:max-w-[380px] rounded-3xl fk-modal-3d overflow-hidden text-white"
           >
             {/* Header Bar with Label & Controls */}
-            <div className="px-3.5 py-3 border-b border-indigo-500/25 bg-[#0F172F]/95 flex items-center justify-between gap-2">
+            <div className="px-3.5 py-3 border-b border-amber-300/25 bg-gradient-to-r from-[#24163D] via-[#170F2B] to-[#1D1234] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-400/45 text-indigo-300 flex items-center justify-center shrink-0 relative">
-                  <MonitorPlay className="w-4 h-4" />
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0F172F]" />
+                <div className="w-8 h-8 rounded-full fk-vip-orb flex items-center justify-center shrink-0 relative">
+                  <MonitorPlay className="w-4 h-4 text-[#F8E2A3]" />
+                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#170F2B]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-display font-bold text-xs text-white truncate">
+                  <div className="font-luxury font-bold text-xs fk-gold-text truncate">
                     {brandName} Live Screen
                   </div>
-                  <div className="text-[11px] font-semibold text-cyan-300 truncate">
+                  <div className="text-[11px] font-semibold text-purple-200/85 truncate">
                     Deposit aur App Buy Karne Ka Tarika
                   </div>
                 </div>
@@ -336,14 +336,14 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
 
                 {driveBlocked ? (
                   <div className="p-4 text-center space-y-3 flex flex-col items-center justify-center">
-                    <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center">
+                    <div className="w-11 h-11 rounded-2xl fk-pill-gold-badge flex items-center justify-center">
                       <Lock className="w-5 h-5" />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="font-display font-bold text-xs text-white">
+                      <h4 className="font-luxury font-bold text-xs fk-gold-text">
                         Google Drive Video Restricted Hai
                       </h4>
-                      <p className="text-[11px] text-slate-300 leading-relaxed">
+                      <p className="text-[11px] text-[#DFD5F2]/85 leading-relaxed">
                         Is Google Drive link ki sharing abhi <strong>Private / Restricted</strong> par hai.
                         Drive mein <strong>&ldquo;Anyone with the link&rdquo;</strong> karein, ya Admin Panel se gallery se direct MP4 video upload karein.
                       </p>
@@ -353,7 +353,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                         <button
                           type="button"
                           onClick={handleSwitchToEmbed}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold active:scale-95 transition-all"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl fk-btn-gold-3d text-xs font-extrabold cursor-pointer"
                         >
                           <MonitorPlay className="w-3.5 h-3.5" />
                           <span>Try Embed</span>
@@ -362,7 +362,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                       <button
                         type="button"
                         onClick={handleManualRetry}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold active:scale-95 transition-all"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl fk-pill-dark-3d text-[#F5EFE0] text-xs font-bold cursor-pointer"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Retry</span>
@@ -371,7 +371,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                         href={externalVideoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl fk-btn-violet-3d text-xs font-bold"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open in Google Drive</span>
@@ -385,7 +385,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                       <button
                         type="button"
                         onClick={handleManualRetry}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold active:scale-95 transition-all"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl fk-btn-gold-3d text-xs font-extrabold cursor-pointer"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Retry</span>
@@ -394,7 +394,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                         <button
                           type="button"
                           onClick={handleSwitchToEmbed}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold active:scale-95 transition-all"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl fk-pill-dark-3d text-[#F5EFE0] text-xs font-bold cursor-pointer"
                         >
                           <MonitorPlay className="w-3.5 h-3.5" />
                           <span>Try Embed</span>
@@ -404,7 +404,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                         href={externalVideoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition-all"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl fk-btn-violet-3d text-xs font-bold"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open Video Link</span>

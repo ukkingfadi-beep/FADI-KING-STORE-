@@ -17,6 +17,7 @@ import {
   formatTimeAgo,
   isValidOwnerContactNumber,
 } from '../lib/api';
+import { GoldOrnamentDivider, HexMedallion } from './LuxuryPrimitives';
 
 interface OfficialChannelProps {
   posts: ChannelPost[];
@@ -61,42 +62,39 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
       transition={{ duration: 0.25 }}
       className="space-y-4 sm:space-y-5"
     >
-      {/* Cosmic Gold-Framed Channel Header Hero */}
-      <div className="rounded-3xl bg-white dark:bg-gradient-to-br dark:from-[#1A162C] dark:via-[#141224] dark:to-[#0F0E1D] text-slate-900 dark:text-white p-5 sm:p-6 relative overflow-hidden border border-slate-200 dark:border-amber-300/45 shadow-[0_0_28px_rgba(245,196,94,0.12)]">
-        <svg
+      {/* 3D Dark-Violet & Gold Broadcast Header Hero */}
+      <div className="fk-card-violet-3d rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+        <div
           aria-hidden="true"
-          viewBox="0 0 220 140"
-          className="pointer-events-none hidden dark:block absolute right-0 top-0 w-48 h-32 opacity-[0.09] text-amber-200"
-        >
-          <path
-            d="M220 25 H140 L115 50 H55 M220 65 H160 L135 90 H75 M220 105 H175 L155 125 H110"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-          <circle cx="55" cy="50" r="3" fill="currentColor" />
-          <circle cx="75" cy="90" r="3" fill="currentColor" />
-          <circle cx="110" cy="125" r="3" fill="currentColor" />
-        </svg>
-
-        <div className="relative z-10 max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.1em] uppercase text-purple-600 dark:text-purple-300 mb-2">
-            <Radio className="w-4 h-4 text-purple-500 dark:text-purple-300" />
-            Official Channel &amp; VIP Feed
+          className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full bg-purple-600/30 blur-3xl"
+        />
+        <div className="relative z-10 max-w-2xl space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full fk-pill-gold-badge text-[10px] font-extrabold tracking-[0.1em] uppercase">
+            <Radio className="w-3.5 h-3.5" />
+            <span>Official Broadcast Channel · LIVE</span>
           </div>
-          <h2 className="font-display font-extrabold text-xl sm:text-3xl tracking-tight">
+          <h2 className="font-luxury font-bold text-xl sm:text-3xl tracking-wide fk-gold-text">
             Verified Updates &amp; Releases
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#E5DCF5]/85 leading-relaxed">
             Follow official announcements, tool changelogs, and limited access keys published directly by the {brandName} team.
           </p>
         </div>
       </div>
 
-      {/* Stacked Channel Join Cards + Glowing Gold Owner Direct Support */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* Section Ornament */}
+      <div className="flex items-center gap-3">
+        <span className="font-luxury font-bold text-sm sm:text-base fk-gold-text whitespace-nowrap">
+          Official Channels
+        </span>
+        <GoldOrnamentDivider />
+      </div>
+
+      {/* 3D Channel Join Cards + Double-Gold Owner Direct Support */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {socialChannels.map((ch, idx) => {
           const Icon = ch.icon;
+          const variant = idx % 2 === 0 ? 'violet' : 'dual';
           return (
             <motion.a
               key={ch.name}
@@ -106,19 +104,17 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
               href={ch.url}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-gradient-to-r dark:from-[#16152B] dark:to-[#111022] border border-slate-200/80 ${ch.cardBorder} hover:shadow-[0_8px_24px_rgba(168,85,247,0.18)] transition-all active:scale-[0.98]`}
+              className="flex items-center justify-between gap-3 p-4 rounded-2xl fk-card-3d fk-card-3d-hover transition-all active:scale-[0.98]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div
-                  className={`w-11 h-11 rounded-xl border ${ch.iconBox} flex items-center justify-center shrink-0 shadow-inner`}
-                >
-                  <Icon className="w-5 h-5" />
-                </div>
+                <HexMedallion variant={variant} size="sm">
+                  <Icon className="w-5 h-5 text-[#F8E2A3]" />
+                </HexMedallion>
                 <div className="min-w-0">
-                  <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                  <div className="font-display font-bold text-sm text-slate-900 dark:text-[#F5EFE0] truncate">
                     {ch.name}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-300/80 truncate">
+                  <div className="text-xs text-slate-500 dark:text-[#CFC6E6]/75 truncate">
                     {ch.subtitle}
                   </div>
                 </div>
@@ -136,34 +132,34 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
             href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-amber-50/90 dark:bg-gradient-to-r dark:from-[#302516] dark:via-[#241C14] dark:to-[#18141A] border border-amber-300 dark:border-amber-400/55 hover:border-amber-300 shadow-[0_6px_22px_rgba(245,196,94,0.16)] transition-all active:scale-[0.98]"
+            className="flex items-center justify-between gap-3 p-4 rounded-2xl fk-card-gold-3d transition-all active:scale-[0.98]"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-300/60 text-amber-700 dark:text-[#F7DC94] flex items-center justify-center shrink-0">
-                <Headphones className="w-5 h-5" />
-              </div>
+              <HexMedallion variant="gold" size="sm">
+                <Headphones className="w-5 h-5 text-[#F8E2A3]" />
+              </HexMedallion>
               <div className="min-w-0">
-                <div className="font-display font-bold text-sm text-amber-900 dark:text-[#F7DC94] truncate">
+                <div className="font-display font-bold text-sm text-amber-900 dark:text-[#F8E2A3] truncate">
                   {settings.owner_contact_label || 'Owner Direct Support'}
                 </div>
-                <div className="text-xs font-mono text-amber-700 dark:text-amber-200/85 truncate flex items-center gap-1 mt-0.5">
+                <div className="text-xs font-mono text-amber-700 dark:text-amber-200/80 truncate flex items-center gap-1 mt-0.5">
                   <Phone className="w-3 h-3 shrink-0" />
                   {settings.owner_contact_number}
                 </div>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-amber-600 dark:text-[#F7DC94] shrink-0" />
+            <ExternalLink className="w-4 h-4 text-amber-600 dark:text-[#F8E2A3] shrink-0" />
           </motion.a>
         ) : (
           <button
             type="button"
             disabled
-            className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#141326] border border-slate-200 dark:border-white/10 text-left opacity-60 cursor-not-allowed"
+            className="flex items-center justify-between gap-3 p-4 rounded-2xl fk-well-3d text-left opacity-60 cursor-not-allowed"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-slate-200 dark:bg-white/10 text-slate-500 flex items-center justify-center shrink-0">
-                <Lock className="w-5 h-5" />
-              </div>
+              <HexMedallion variant="dual" size="sm">
+                <Lock className="w-5 h-5 text-slate-400" />
+              </HexMedallion>
               <div className="min-w-0">
                 <div className="font-display font-bold text-sm text-slate-600 dark:text-slate-300 truncate">
                   Owner Direct Support
@@ -177,10 +173,18 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
         )}
       </div>
 
+      {/* Feed Heading Ornament */}
+      <div className="flex items-center gap-3 pt-1">
+        <span className="font-luxury font-bold text-sm sm:text-base fk-gold-text whitespace-nowrap">
+          Latest Broadcasts
+        </span>
+        <GoldOrnamentDivider />
+      </div>
+
       {/* Channel Feed Posts */}
       <div className="space-y-3">
         {posts.length === 0 ? (
-          <div className="bg-white dark:bg-[#151428] rounded-2xl border border-slate-200 dark:border-white/12 p-8 text-center text-sm text-slate-500 dark:text-slate-300/80">
+          <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-[#CFC6E6]/75">
             No channel posts published yet.
           </div>
         ) : (
@@ -190,28 +194,28 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="bg-white dark:bg-gradient-to-b dark:from-[#16152B] dark:to-[#100F20] rounded-2xl border border-slate-200/80 dark:border-amber-300/20 p-5 shadow-xs space-y-2.5"
+              className="fk-card-3d fk-card-3d-hover rounded-2xl p-5 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs">
                   {post.is_pinned && (
-                    <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-300">
-                      <Pin className="w-3.5 h-3.5" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full fk-pill-violet-active text-[10px] font-bold">
+                      <Pin className="w-3 h-3" />
                       Pinned
                     </span>
                   )}
-                  <span className="font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-300">
+                  <span className="px-2.5 py-0.5 rounded-full fk-pill-gold-badge text-[10px] font-extrabold uppercase tracking-wider">
                     {post.tag}
                   </span>
                 </div>
                 <span className="text-xs text-slate-400">{formatTimeAgo(post.created_at)}</span>
               </div>
 
-              <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+              <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-[#F5EFE0]">
                 {post.title}
               </h3>
 
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+              <p className="text-sm text-slate-600 dark:text-[#DFD5F2]/85 leading-relaxed whitespace-pre-line">
                 {post.content}
               </p>
 
@@ -221,7 +225,7 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
                     href={post.link_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFE08A] via-[#E5B84B] to-[#C28E2B] hover:brightness-105 text-slate-950 text-xs font-extrabold transition-all active:scale-95"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl fk-btn-gold-3d text-xs font-extrabold uppercase tracking-wide"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     {post.link_label || 'Open Resource'}

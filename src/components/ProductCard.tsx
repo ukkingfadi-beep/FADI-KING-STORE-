@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Lock, Star, Shield, PlayCircle, Check, Crown } from 'lucide-react';
+import { Lock, Star, Shield, PlayCircle, Check } from 'lucide-react';
 import type { Product, SiteSettings } from '../types';
 import { formatPriceDisplay } from '../lib/api';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
@@ -23,14 +23,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [imgError, setImgError] = useState(false);
 
   const upperBadge = (product.badge || 'NEW').toUpperCase();
-  const showVipRibbon =
+  const isVipRibbon =
     upperBadge.includes('VIP') ||
     upperBadge === 'BESTSELLER' ||
     upperBadge === 'PRO' ||
     upperBadge === 'TRENDING';
 
+  const ribbonLabel = isVipRibbon ? 'VIP' : `★ ${upperBadge.slice(0, 6)}`;
   const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
-  const ratingText = Number(product.rating || 4.9).toFixed(1);
 
   return (
     <motion.article
@@ -40,32 +40,66 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       viewport={{ once: true, amount: 0.08 }}
       transition={{
         duration: 0.32,
-        delay: Math.min(index * 0.045, 0.28),
+        delay: Math.min(index * 0.04, 0.24),
         ease: [0.16, 1, 0.3, 1],
       }}
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.97 }}
       onClick={() => onSelect(product)}
-      className="min-w-0 group relative bg-white dark:bg-gradient-to-b dark:from-[#16152B] dark:to-[#0D0D1C] rounded-2xl border border-slate-200/80 dark:border-white/12 hover:border-amber-500/60 dark:hover:border-amber-300/50 p-2 sm:p-2.5 shadow-xs hover:shadow-[0_14px_32px_-12px_rgba(168,85,247,0.34)] transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
+      className="min-w-0 group relative fk-card-3d fk-card-3d-hover rounded-[22px] p-2.5 sm:p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
     >
-      {/* Subtle Top Gold/Violet Specular Glow */}
+      {/* Top metallic specular rim line */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#FCE8AD]/65 to-transparent opacity-60 group-hover:opacity-100 transition-opacity duration-300"
       />
 
+      {/* 3D Diagonal Folded Gold Corner Ribbon (VIP / ★ NEW) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[13px] -left-[30px] w-[108px] py-[3px] -rotate-45 fk-ribbon-gold text-[9px] font-extrabold tracking-[0.09em] text-center uppercase z-20"
+      >
+        {ribbonLabel}
+      </div>
+
+      {/* Subtle corner media / key indicators */}
+      {(product.media_type === 'video' || product.purchase_mode === 'password') && (
+        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1">
+          {product.media_type === 'video' && (
+            <span className="p-1 rounded-full bg-black/75 border border-purple-300/45 text-purple-200 flex items-center shadow-md">
+              <PlayCircle className="w-3 h-3" />
+            </span>
+          )}
+          {product.purchase_mode === 'password' && (
+            <span
+              title="Access Key Required"
+              className="px-1.5 py-0.5 rounded-full bg-black/80 border border-amber-300/55 text-[#F8DF9D] text-[8.5px] font-extrabold flex items-center gap-0.5 shadow-md"
+            >
+              <Lock className="w-2.5 h-2.5" />
+              KEY
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="min-w-0">
-        {/* Framed Cosmic Studio Showcase Box (Soft Vignette Blends Bright App Icons Smoothly) */}
+        {/* Radial-lit Floating 3D Circular Medallion Showcase Stage */}
         <div
           style={
             product.media_height && product.media_height > 0
-              ? { height: `${Math.min(260, Math.max(105, product.media_height))}px` }
+              ? { height: `${Math.min(240, Math.max(124, product.media_height))}px` }
               : undefined
           }
-          className={`relative w-full rounded-xl overflow-hidden mb-2 border border-slate-100 dark:border-amber-300/15 bg-slate-50 dark:bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.24),_#0E0D1D_76%)] ${
-            product.media_height && product.media_height > 0 ? '' : 'aspect-[16/10]'
+          className={`relative w-full rounded-2xl overflow-hidden mb-2.5 flex items-center justify-center bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.28)_0%,_rgba(88,28,135,0.16)_42%,_transparent_76%)] ${
+            product.media_height && product.media_height > 0 ? '' : 'aspect-[4/3]'
           }`}
         >
+          {/* Ambient violet-gold halo behind floating emblem */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute w-[74%] h-[74%] rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.34)_0%,_rgba(168,85,247,0.32)_46%,_transparent_74%)] blur-lg opacity-85 group-hover:opacity-100 transition-opacity duration-300"
+          />
+
           {!imgError && product.image_url ? (
             product.media_type === 'video' ? (
               <ResolvedVideo
@@ -76,125 +110,83 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 playsInline
                 preload="metadata"
                 onError={() => setImgError(true)}
-                className={`w-full h-full ${
-                  product.media_size === 'contain' ? 'object-contain p-1.5' : 'object-cover'
-                } group-hover:scale-[1.05] transition-transform duration-300`}
+                className={`relative z-10 w-full h-full rounded-2xl ${
+                  product.media_size === 'contain' ? 'object-contain p-2' : 'object-cover'
+                } group-hover:scale-[1.06] transition-transform duration-300`}
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center p-2">
-                <div className="relative w-full h-full rounded-lg overflow-hidden shadow-[0_6px_18px_rgba(0,0,0,0.45)] ring-1 ring-white/10">
-                  <ResolvedImage
-                    src={product.image_url}
-                    alt={product.title}
-                    referrerPolicy="no-referrer"
-                    onError={() => setImgError(true)}
-                    className={`w-full h-full dark:brightness-[0.94] dark:contrast-[1.04] ${
-                      product.media_size === 'contain' ? 'object-contain p-1.5 bg-white/95' : 'object-cover'
-                    } group-hover:scale-[1.05] transition-transform duration-300`}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,_transparent_48%,_rgba(14,13,29,0.55)_100%)]"
-                  />
+              <div className="relative z-10 h-[84%] aspect-square max-w-[82%] flex items-center justify-center">
+                <div className="w-full h-full rounded-full p-[2.5px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_12px_28px_rgba(0,0,0,0.78),0_0_24px_rgba(168,85,247,0.42),0_0_12px_rgba(245,204,110,0.28)] group-hover:scale-[1.05] transition-transform duration-300">
+                  <div className="relative w-full h-full rounded-full overflow-hidden bg-[#130C24]">
+                    <ResolvedImage
+                      src={product.image_url}
+                      alt={product.title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgError(true)}
+                      className="w-full h-full object-cover scale-[1.08] group-hover:scale-[1.14] transition-transform duration-300"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25"
+                    />
+                  </div>
                 </div>
               </div>
             )
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-slate-100 to-amber-50 dark:from-[#121127] dark:to-[#1B1633] flex flex-col items-center justify-center p-2 text-center">
-              <Shield className="w-7 h-7 text-amber-600/70 dark:text-amber-300/75 mb-1" />
-              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 line-clamp-1">
-                {product.title}
-              </span>
+            <div className="relative z-10 h-[78%] aspect-square rounded-full p-[2px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_10px_24px_rgba(0,0,0,0.68)]">
+              <div className="w-full h-full rounded-full bg-gradient-to-br from-[#2B1B4A] to-[#100B1E] flex flex-col items-center justify-center p-2 text-center">
+                <Shield className="w-7 h-7 text-[#F4CE74] mb-0.5" />
+                <span className="text-[9px] font-bold text-amber-100 line-clamp-1">
+                  {product.title}
+                </span>
+              </div>
             </div>
           )}
-
-          {/* Diagonal Gold VIP Corner Ribbon */}
-          {showVipRibbon && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-2 -left-6 w-20 py-0.5 -rotate-45 bg-gradient-to-r from-[#F4D388] via-[#E5B84B] to-[#C28E2B] text-slate-950 text-[8.5px] font-extrabold tracking-wider text-center uppercase shadow-md"
-            >
-              VIP
-            </div>
-          )}
-
-          {/* Top-Right Compact Gold/Dark Badge */}
-          <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-            {product.media_type === 'video' && (
-              <span className="px-1.5 py-0.5 rounded-full bg-black/75 border border-white/15 text-white text-[9px] font-semibold flex items-center">
-                <PlayCircle className="w-2.5 h-2.5 text-purple-300" />
-              </span>
-            )}
-            {product.purchase_mode === 'password' && (
-              <span
-                title="Access Key Required"
-                className="px-1.5 py-0.5 rounded-full bg-black/80 border border-amber-300/40 text-amber-200 text-[8.5px] font-bold flex items-center gap-0.5"
-              >
-                <Lock className="w-2.5 h-2.5" />
-                KEY
-              </span>
-            )}
-            <span className="px-1.5 py-0.5 rounded-full bg-[#1C1726]/92 border border-amber-300/50 text-[#F7DC94] text-[8.5px] font-extrabold tracking-wide uppercase flex items-center gap-1 shadow-sm backdrop-blur-xs">
-              {upperBadge.includes('VIP') ? (
-                <Crown className="w-2.5 h-2.5 text-amber-300" />
-              ) : (
-                <Star className="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
-              )}
-              <span>{upperBadge}</span>
-            </span>
-          </div>
         </div>
 
         {/* Bold Uppercase Title */}
-        <h3 className="font-display font-extrabold text-[12px] sm:text-[13.5px] text-slate-900 dark:text-white leading-snug line-clamp-1 uppercase tracking-tight">
+        <h3 className="font-display font-extrabold text-[12px] sm:text-[13.5px] text-slate-900 dark:text-[#F8F3E6] leading-snug line-clamp-1 uppercase tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
           {product.title}
         </h3>
 
         {/* Clean 1-Line Subtitle */}
-        <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
+        <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-[#B9AED0] mt-0.5 line-clamp-1">
           {product.notice_text || product.description}
         </p>
       </div>
 
-      {/* Bottom Price + Rating + BUY NOW / OWNED Footer */}
-      <div className="flex items-center justify-between gap-1 mt-2 pt-2 border-t border-slate-100 dark:border-white/10">
-        <div className="min-w-0 flex items-center gap-1">
-          <span className="font-mono font-extrabold text-[13px] sm:text-[15px] text-slate-900 dark:text-[#F5D078] tabular-nums leading-tight truncate">
-            {priceDisplay.primary}
-          </span>
-        </div>
+      {/* Bottom Row: Embossed Gold Price Pill + Chamfered Gold-Framed 3D BUY NOW Plate */}
+      <div className="flex items-center justify-between gap-1.5 mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-amber-300/18">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-full fk-price-pill-3d font-mono font-extrabold text-[11px] sm:text-[12.5px] tabular-nums leading-none whitespace-nowrap shrink-0">
+          {priceDisplay.primary}
+        </span>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {!isOwned && (
-            <span className="hidden xs:inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-300 tabular-nums">
-              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-              {ratingText}
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(product);
-            }}
-            className={`min-h-[28px] px-2.5 sm:px-3 py-1 rounded-lg text-[10px] font-extrabold tracking-wide uppercase flex items-center gap-1 transition-all active:scale-95 shrink-0 whitespace-nowrap ${
-              isOwned
-                ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/50'
-                : 'bg-gradient-to-r from-blue-600 to-blue-500 hover:brightness-110 text-white shadow-[0_4px_12px_rgba(37,99,235,0.35)]'
-            }`}
-          >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect(product);
+          }}
+          className={`fk-btn-buy-3d shrink-0 ${isOwned ? 'fk-btn-buy-3d-owned' : ''}`}
+        >
+          <span className="fk-btn-buy-3d-inner px-2.5 sm:px-3.5 py-1.5 text-[9.5px] sm:text-[10.5px] font-extrabold tracking-[0.06em] uppercase whitespace-nowrap">
             {isOwned ? (
               <>
-                <span>OWNED</span>
                 <Check className="w-3 h-3" />
+                <span>OWNED</span>
               </>
             ) : (
               <span>BUY NOW</span>
             )}
-          </button>
-        </div>
+          </span>
+        </button>
       </div>
+
+      {/* Hidden accessible rating hint for SR */}
+      <span className="sr-only">
+        <Star /> Rated {Number(product.rating || 4.9).toFixed(1)}
+      </span>
     </motion.article>
   );
 };

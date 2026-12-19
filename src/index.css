@@ -4,8 +4,19 @@
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-luxury: 'Cinzel', Georgia, serif;
     --font-body: 'DM Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --fk-obsidian: #07040f;
+    --fk-indigo: #120c24;
+    --fk-plum: #1f143b;
+    --fk-violet: #6d28d9;
+    --fk-violet-glow: rgba(139, 92, 246, 0.42);
+    --fk-gold-hi: #f8e2a3;
+    --fk-gold: #dfaf4f;
+    --fk-gold-deep: #8b601b;
+    --fk-gold-rim: rgba(235, 193, 102, 0.46);
   }
 
   html, body {
@@ -23,18 +34,408 @@
     font-family: var(--font-display);
   }
 
+  .font-luxury {
+    font-family: var(--font-luxury);
+  }
+
   .font-mono {
     font-family: var(--font-mono);
   }
 }
 
+/* =====================================================================
+   FADI KING STORE — 3D LUXURY DARK GLASSMORPHISM DESIGN SYSTEM
+   Obsidian / Royal Violet / Brushed Metallic Gold
+   ===================================================================== */
+
+.dark .fk-canvas {
+  background-color: #07040f;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -6%, rgba(124, 58, 237, 0.34) 0%, rgba(76, 29, 149, 0.14) 42%, transparent 74%),
+    radial-gradient(ellipse 55% 40% at 88% 22%, rgba(139, 92, 246, 0.24) 0%, transparent 65%),
+    radial-gradient(ellipse 48% 36% at 8% 42%, rgba(109, 40, 217, 0.22) 0%, transparent 66%),
+    radial-gradient(ellipse 65% 32% at 50% 98%, rgba(223, 175, 79, 0.10) 0%, rgba(88, 28, 135, 0.18) 46%, transparent 78%),
+    linear-gradient(180deg, #0b0618 0%, #090514 48%, #07040e 100%);
+  background-attachment: fixed;
+}
+
+.fk-canvas {
+  background-color: #f4f1fa;
+  background-image:
+    radial-gradient(ellipse 75% 35% at 50% 0%, rgba(139, 92, 246, 0.1), transparent 70%);
+}
+
+/* Metallic gold embossed text (readable bronze-gold in light mode, luminous gold in dark mode) */
+.fk-gold-text {
+  background-image: linear-gradient(180deg, #9a6b14 0%, #b88425 48%, #7a500c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .fk-gold-text {
+  background-image: linear-gradient(180deg, #fff1c2 0%, #efd07e 44%, #c69132 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .fk-header-3d {
+  background: linear-gradient(180deg, rgba(20, 13, 38, 0.94) 0%, rgba(12, 8, 25, 0.96) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid rgba(235, 193, 102, 0.34);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 228, 152, 0.12),
+    0 8px 28px rgba(0, 0, 0, 0.6),
+    0 2px 18px rgba(109, 40, 217, 0.22);
+}
+
+/* Double-framed metallic gold 3D glass card */
+.dark .fk-card-gold-3d {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(150deg, rgba(38, 27, 64, 0.94) 0%, rgba(20, 14, 38, 0.96) 54%, rgba(15, 10, 29, 0.98) 100%) padding-box,
+    linear-gradient(135deg, #f8e2a3 0%, #9b6f23 26%, #fce8ad 52%, #6d4a14 78%, #e5bc62 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 191, 0.22),
+    inset 0 -14px 28px rgba(6, 3, 14, 0.55),
+    0 16px 38px -12px rgba(0, 0, 0, 0.8),
+    0 0 32px -6px rgba(139, 92, 246, 0.34),
+    0 0 16px -6px rgba(235, 193, 102, 0.22);
+}
+
+.fk-card-gold-3d {
+  border: 1.5px solid rgba(198, 145, 50, 0.48);
+  background: linear-gradient(155deg, #ffffff 0%, #faf6eb 100%);
+  box-shadow: 0 12px 30px -12px rgba(88, 28, 135, 0.2);
+}
+
+/* Standard sculpted 3D obsidian-violet glass card */
+.dark .fk-card-3d {
+  border: 1px solid rgba(232, 191, 106, 0.26);
+  background: linear-gradient(160deg, rgba(34, 25, 58, 0.90) 0%, rgba(19, 14, 35, 0.95) 55%, rgba(13, 9, 25, 0.97) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 190, 0.16),
+    inset 0 -10px 22px rgba(5, 2, 12, 0.52),
+    0 14px 30px -12px rgba(0, 0, 0, 0.78),
+    0 0 22px -10px rgba(124, 58, 237, 0.34);
+}
+
+.fk-card-3d {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(160deg, #ffffff 0%, #f8f6fc 100%);
+  box-shadow: 0 8px 22px -10px rgba(15, 23, 42, 0.12);
+}
+
+.dark .fk-card-3d:hover,
+.dark .fk-card-3d-hover:hover {
+  border-color: rgba(246, 214, 130, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 191, 0.28),
+    inset 0 -10px 22px rgba(5, 2, 12, 0.55),
+    0 18px 36px -10px rgba(0, 0, 0, 0.85),
+    0 0 28px -6px rgba(139, 92, 246, 0.44),
+    0 0 16px -6px rgba(235, 193, 102, 0.28);
+}
+
+/* Royal violet framed 3D broadcast / showcase card */
+.dark .fk-card-violet-3d {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(155deg, rgba(46, 24, 78, 0.92) 0%, rgba(22, 14, 42, 0.96) 55%, rgba(14, 9, 28, 0.98) 100%) padding-box,
+    linear-gradient(135deg, #c084fc 0%, #5b21b6 38%, #f4d388 72%, #7c3aed 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(216, 180, 254, 0.24),
+    inset 0 -12px 24px rgba(5, 2, 12, 0.56),
+    0 16px 36px -12px rgba(0, 0, 0, 0.82),
+    0 0 30px -8px rgba(147, 51, 234, 0.42);
+}
+
+.fk-card-violet-3d {
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: linear-gradient(155deg, #faf5ff 0%, #f3e8ff 100%);
+}
+
+/* Recessed 3D inner well for inputs, readouts, balance bars */
+.dark .fk-well-3d {
+  background: linear-gradient(180deg, rgba(8, 5, 17, 0.92) 0%, rgba(17, 12, 31, 0.9) 100%);
+  border: 1px solid rgba(232, 191, 106, 0.22);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 232, 168, 0.08);
+}
+
+.fk-well-3d {
+  background: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+/* Dark glass pill (currency, inactive category pills, Rs price pill) */
+.dark .fk-pill-dark-3d {
+  background: linear-gradient(180deg, rgba(39, 31, 61, 0.92) 0%, rgba(19, 14, 34, 0.96) 100%);
+  border: 1px solid rgba(232, 191, 106, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 188, 0.16),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.52),
+    0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.fk-pill-dark-3d {
+  background: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+}
+
+/* Active royal violet pill framed in metallic gold */
+.fk-pill-violet-active {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, #7c3aed 0%, #581c87 65%, #3b0764 100%) padding-box,
+    linear-gradient(135deg, #fce8ad 0%, #b88425 50%, #f5d882 100%) border-box;
+  box-shadow:
+    inset 0 1.5px 0 rgba(233, 213, 255, 0.42),
+    inset 0 -3px 6px rgba(17, 6, 36, 0.6),
+    0 0 18px rgba(147, 51, 234, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  color: #fff;
+}
+
+/* Brushed metallic gold embossed badge pill */
+.fk-pill-gold-badge {
+  background: linear-gradient(180deg, #f9e4a8 0%, #e1b658 52%, #b98628 100%);
+  border: 1px solid rgba(255, 243, 200, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.72),
+    inset 0 -2px 3px rgba(102, 69, 14, 0.45),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+  color: #1c1204;
+}
+
+/* Embossed gold-rimmed price capsule on product cards */
+.dark .fk-price-pill-3d {
+  background: linear-gradient(180deg, rgba(64, 48, 22, 0.92) 0%, rgba(33, 24, 12, 0.96) 100%);
+  border: 1px solid rgba(238, 198, 108, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 176, 0.34),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.6),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+  color: #f8dfa0;
+}
+
+.fk-price-pill-3d {
+  background: #fef9e7;
+  border: 1px solid rgba(198, 145, 50, 0.55);
+  color: #7c520a;
+}
+
+/* Sculpted 3D Metallic Gold Primary Button */
+.fk-btn-gold-3d {
+  background: linear-gradient(180deg, #fbe7af 0%, #e2b552 46%, #b58020 100%);
+  border: 1px solid rgba(255, 244, 206, 0.78);
+  color: #181004;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 252, 240, 0.8),
+    inset 0 -2px 3px rgba(108, 72, 12, 0.52),
+    0 3px 0 #6e4a10,
+    0 8px 20px rgba(226, 181, 82, 0.32),
+    0 6px 14px rgba(0, 0, 0, 0.52);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.fk-btn-gold-3d:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.fk-btn-gold-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.65),
+    0 1px 0 #6e4a10,
+    0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* Chamfered hexagon-plate metallic gold CTA button (GET ACCESS NOW) */
+.fk-btn-gold-chamfer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
+  background: linear-gradient(180deg, #fff1c2 0%, #c69132 50%, #7a5214 100%);
+  padding: 2px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 12px rgba(235, 193, 102, 0.34));
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), filter 0.15s ease;
+}
+
+.fk-btn-gold-chamfer:hover:not(:disabled) {
+  filter: brightness(1.08) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 18px rgba(245, 206, 112, 0.48));
+}
+
+.fk-btn-gold-chamfer:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.fk-btn-gold-chamfer-inner {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 100%;
+  clip-path: polygon(9px 0%, calc(100% - 9px) 0%, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0% 50%);
+  background: linear-gradient(180deg, #fbe8b2 0%, #e4b651 50%, #bf8b27 100%);
+  color: #160e03;
+  box-shadow: inset 0 1.5px 0 rgba(255, 252, 240, 0.72);
+}
+
+/* Chamfered gold-framed royal-navy/indigo 3D BUY NOW plate */
+.fk-btn-buy-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(7px 0%, calc(100% - 7px) 0%, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0% 50%);
+  background: linear-gradient(135deg, #fce8ad 0%, #b58020 35%, #f5d882 65%, #754e12 100%);
+  padding: 1.5px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.58));
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+}
+
+.fk-btn-buy-3d:hover:not(:disabled) {
+  filter: brightness(1.12) drop-shadow(0 5px 14px rgba(109, 40, 217, 0.45));
+}
+
+.fk-btn-buy-3d:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.fk-btn-buy-3d-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 100%;
+  clip-path: polygon(6px 0%, calc(100% - 6px) 0%, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0% 50%);
+  background: linear-gradient(180deg, #3c4d8a 0%, #243062 52%, #182046 100%);
+  color: #f8f3e6;
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.34),
+    inset 0 -2px 4px rgba(6, 10, 26, 0.65);
+}
+
+.fk-btn-buy-3d-owned .fk-btn-buy-3d-inner {
+  background: linear-gradient(180deg, #065f46 0%, #064e3b 58%, #022c22 100%);
+  color: #a7f3d0;
+}
+
+/* Sculpted 3D royal violet action button */
+.fk-btn-violet-3d {
+  background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 50%, #4c1d95 100%);
+  border: 1px solid rgba(235, 196, 110, 0.56);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 0 rgba(233, 213, 255, 0.45),
+    inset 0 -2px 4px rgba(30, 10, 62, 0.55),
+    0 3px 0 #2e1065,
+    0 8px 20px rgba(109, 40, 217, 0.42);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+}
+
+.fk-btn-violet-3d:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.fk-btn-violet-3d:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+/* Hexagonal 3D embossed medallion icons */
+.fk-hex-wrap {
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+}
+
+.fk-hex-outer-gold {
+  background: linear-gradient(145deg, #fff1c2 0%, #d29c3a 32%, #724d12 65%, #f5d882 100%);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 14px rgba(235, 193, 102, 0.32));
+}
+
+.fk-hex-outer-violet {
+  background: linear-gradient(145deg, #e9d5ff 0%, #a855f7 34%, #4c1d95 68%, #c084fc 100%);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 18px rgba(168, 85, 247, 0.55));
+}
+
+.fk-hex-outer-dual {
+  background: linear-gradient(145deg, #fce8ad 0%, #b58020 35%, #a855f7 70%, #f5d882 100%);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 16px rgba(168, 85, 247, 0.36));
+}
+
+.fk-hex-inner-gold {
+  background: radial-gradient(circle at 50% 34%, #4c3614 0%, #24190c 58%, #0f0a05 100%);
+  box-shadow: inset 0 2px 10px rgba(255, 224, 138, 0.25), inset 0 -6px 14px rgba(0, 0, 0, 0.85);
+}
+
+.fk-hex-inner-violet {
+  background: radial-gradient(circle at 50% 34%, #58219a 0%, #281048 60%, #10061e 100%);
+  box-shadow: inset 0 2px 12px rgba(216, 180, 254, 0.32), inset 0 -6px 14px rgba(0, 0, 0, 0.85);
+}
+
+/* Folded 3D metallic gold corner ribbon on product cards */
+.fk-ribbon-gold {
+  background: linear-gradient(90deg, #a6741e 0%, #fce8ad 38%, #e2b552 68%, #9b6c1b 100%);
+  color: #1a1104;
+  border-top: 1px solid rgba(255, 248, 220, 0.75);
+  border-bottom: 1px solid rgba(90, 58, 10, 0.65);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.62);
+}
+
+/* Elevated 3D central VIP Shop orb */
+.fk-vip-orb {
+  border: 2.5px solid transparent;
+  background:
+    radial-gradient(circle at 38% 28%, #c084fc 0%, #7c3aed 42%, #3b127a 78%, #1e0a3c 100%) padding-box,
+    linear-gradient(145deg, #fff1c2 0%, #b58020 38%, #fae5a5 68%, #6d4a14 100%) border-box;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.42),
+    inset 0 -8px 14px rgba(20, 5, 42, 0.65),
+    0 0 0 3px rgba(13, 9, 26, 0.92),
+    0 0 0 4.5px rgba(235, 193, 102, 0.52),
+    0 8px 26px rgba(0, 0, 0, 0.75),
+    0 0 26px rgba(168, 85, 247, 0.62);
+}
+
+/* Ornamental gold modal / popover shell */
+.dark .fk-modal-3d {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(165deg, rgba(31, 22, 54, 0.97) 0%, rgba(15, 10, 29, 0.98) 56%, rgba(9, 6, 18, 0.99) 100%) padding-box,
+    linear-gradient(145deg, #f8e2a3 0%, #8e631c 30%, #f5d882 60%, #5e3d0e 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 198, 0.24),
+    0 28px 68px -12px rgba(0, 0, 0, 0.92),
+    0 0 44px -10px rgba(139, 92, 246, 0.46);
+}
+
+.fk-modal-3d {
+  border: 1.5px solid rgba(198, 145, 50, 0.45);
+  background: #ffffff;
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.3);
+}
+
+/* Hero angled bevel slab matching the screenshot's layered left panel */
+.fk-hero-slab {
+  background: linear-gradient(135deg, rgba(46, 38, 72, 0.96) 0%, rgba(28, 22, 50, 0.95) 55%, rgba(19, 14, 38, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 191, 0.22),
+    8px 0 24px rgba(0, 0, 0, 0.48);
+}
+
+/* Existing Animations */
 @keyframes marquee {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
 }
 
 .animate-marquee {
@@ -48,15 +449,9 @@
 }
 
 @keyframes brand-color-sweep {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .animate-brand-color-sweep {
@@ -73,14 +468,8 @@
 }
 
 @keyframes splash-ambient-breathe {
-  0%, 100% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.06);
-  }
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.06); }
 }
 
 .animate-splash-ambient {
@@ -88,12 +477,8 @@
 }
 
 @keyframes gold-sheen-sweep {
-  0% {
-    transform: translateX(-140%) skewX(-18deg);
-  }
-  45%, 100% {
-    transform: translateX(260%) skewX(-18deg);
-  }
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  45%, 100% { transform: translateX(260%) skewX(-18deg); }
 }
 
 .animate-gold-sheen {
@@ -101,12 +486,8 @@
 }
 
 @keyframes hero-float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
 }
 
 .animate-hero-float {

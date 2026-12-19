@@ -435,15 +435,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Hidden Admin Gate (Requires verified Admin Google account)
   if (!user || !isAdmin) {
     return (
-      <div className="max-w-md mx-auto bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-5">
+      <div className="max-w-md mx-auto fk-modal-3d rounded-3xl p-6 sm:p-8 space-y-5">
         <div className="flex items-center justify-between">
-          <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl fk-vip-orb text-amber-100 flex items-center justify-center">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <button
             type="button"
             onClick={onBackToStore}
-            className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1"
+            className="text-xs font-semibold text-slate-600 dark:text-amber-200/80 hover:text-slate-900 dark:hover:text-amber-100 flex items-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Store
@@ -451,10 +451,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
 
         <div>
-          <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
+          <h2 className="font-luxury fk-gold-text font-extrabold text-xl tracking-wide uppercase">
             Admin Console Access
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-purple-200/75 mt-1.5 leading-relaxed">
             {user
               ? `Signed in as ${user.email}. Admin privileges are restricted to verified owner accounts (${BOOTSTRAPPED_ADMIN_EMAIL} or authorized admins).`
               : 'Sign in with your authorized Admin Google email to manage products, deposits, media, currencies, and user email blocks.'}
@@ -465,7 +465,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98]"
+            className="w-full min-h-[48px] rounded-xl fk-btn-gold-3d font-bold text-sm flex items-center justify-center gap-2"
           >
             <LogIn className="w-4 h-4" />
             Sign In as Admin
@@ -714,7 +714,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   ];
 
   const inputCls =
-    'w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none focus:border-blue-600';
+    'w-full h-10 px-3 rounded-xl fk-well-3d text-slate-900 dark:text-amber-50 placeholder:text-slate-400 dark:placeholder:text-purple-200/45 text-xs outline-none focus:border-amber-400 dark:focus:border-amber-300/70 transition-colors';
 
   return (
     <motion.div
@@ -724,22 +724,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       className="space-y-5"
     >
       {/* Top Admin Header */}
-      <div className="bg-[#0B1324] dark:bg-[#0D162B] text-white rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
-        <div>
-          <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider">
-            {isOwnerEmail(user.email) ? <Crown className="w-4 h-4 text-amber-400" /> : <ShieldCheck className="w-4 h-4" />}
+      <div className="fk-card-gold-3d rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full bg-purple-600/25 blur-3xl"
+        />
+        <div className="relative z-10">
+          <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 text-xs font-bold uppercase tracking-wider">
+            {isOwnerEmail(user.email) ? <Crown className="w-4 h-4 text-amber-500 dark:text-amber-300" /> : <ShieldCheck className="w-4 h-4 text-purple-500 dark:text-purple-300" />}
             {isOwnerEmail(user.email) ? 'Owner Master Control Console' : 'Hidden Admin Control Console'}
           </div>
-          <h2 className="font-display font-extrabold text-xl sm:text-2xl mt-0.5">
+          <h2 className="font-luxury fk-gold-text font-extrabold text-xl sm:text-2xl mt-0.5 tracking-wide">
             {liveSettings.site_name || 'FADI KING MD'} · Firebase Live Control
           </h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="relative z-10 flex items-center gap-2">
           <button
             type="button"
             disabled={seeding}
             onClick={handleBootstrapCatalog}
-            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold flex items-center gap-1.5 active:scale-95"
+            className="px-3.5 py-2 rounded-xl fk-btn-gold-3d disabled:opacity-60 text-xs font-bold flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" />
             {seeding ? 'Syncing...' : 'Seed Starter Data'}
@@ -747,7 +751,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <button
             type="button"
             onClick={onBackToStore}
-            className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl fk-pill-dark-3d text-slate-800 dark:text-amber-100 text-xs font-semibold flex items-center gap-1.5 hover:border-amber-300/60 transition-colors active:scale-95"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Storefront
@@ -759,9 +763,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-start gap-4 lg:gap-5">
         <aside
           aria-label="Admin dashboard navigation"
-          className="lg:w-56 shrink-0 bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2 flex lg:flex-col items-center lg:items-stretch gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar lg:sticky lg:top-20"
+          className="lg:w-60 shrink-0 fk-card-3d rounded-2xl p-2 flex lg:flex-col items-center lg:items-stretch gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar lg:sticky lg:top-20"
         >
-          <div className="hidden lg:block px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="hidden lg:block px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300/80">
             Admin Menu
           </div>
           {tabs.map((t) => {
@@ -775,18 +779,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   setSection(t.id);
                   setFeedback('');
                 }}
-                className={`whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 border transition-colors active:scale-95 ${
+                className={`whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all active:scale-95 ${
                   active
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                    : 'bg-transparent text-slate-700 dark:text-slate-300 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                    ? 'fk-pill-violet-active'
+                    : 'bg-transparent text-slate-700 dark:text-purple-100/80 border border-transparent hover:bg-purple-500/10 dark:hover:bg-purple-500/15 hover:border-amber-300/25'
                 }`}
               >
                 <span className="flex items-center gap-2">
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-amber-200' : 'text-amber-600/80 dark:text-amber-300/75'}`} />
                   <span>{t.label}</span>
                 </span>
                 {t.count !== undefined && t.count > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full fk-pill-gold-badge text-[10px] font-extrabold tabular-nums">
                     {t.count}
                   </span>
                 )}
@@ -819,7 +823,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             ].map((k) => (
               <div
                 key={k.label}
-                className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4"
+                className="fk-card-3d rounded-2xl p-4"
               >
                 <div className="text-xs text-slate-500 dark:text-slate-400">{k.label}</div>
                 <div className="font-mono font-extrabold text-xl text-slate-900 dark:text-white mt-1 tabular-nums">
@@ -830,7 +834,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
 
           {/* Real-Time FCM Push Alerts & Device Registration Card */}
-          <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="fk-card-3d rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 font-display font-bold text-sm text-slate-900 dark:text-white">
                 <BellRing className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -860,7 +864,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 active:scale-95 ${
                   adminPushPerm === 'granted'
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    : 'fk-btn-gold-3d'
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -878,14 +882,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   });
                   setFeedback('Sent test high-priority deposit push alert to this device.');
                 }}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:border-blue-500 active:scale-95"
+                className="px-3.5 py-2 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-amber-100 text-xs font-semibold hover:border-amber-300/60 active:scale-95"
               >
                 Test Alert
               </button>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div className="fk-card-3d rounded-2xl p-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             <strong>Safe Deployment Protection:</strong> All products, purchases, user wallets, deposits, chat logs, and visual settings live in Cloud Firestore. Pushing code updates from GitHub to Vercel never resets or overwrites your customer data.
           </div>
         </div>
@@ -894,7 +898,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* LIVE ANALYTICS DASHBOARD */}
       {section === 'analytics' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="fk-card-3d rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -910,7 +914,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               type="button"
               disabled={analyticsLoading}
               onClick={() => void loadAnalyticsSummary()}
-              className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto active:scale-95"
+              className="h-9 px-3.5 rounded-xl fk-btn-gold-3d disabled:opacity-60 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto active:scale-95"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
               {analyticsLoading ? 'Refreshing...' : 'Refresh Live Stats'}
@@ -924,7 +928,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           )}
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-1">
+            <div className="fk-card-3d rounded-2xl p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span>Total Visitors</span>
                 <Globe className="w-4 h-4 text-blue-500" />
@@ -937,7 +941,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 p-4 space-y-1">
+            <div className="fk-card-violet-3d rounded-2xl p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
                 <span>Active Users</span>
                 <Activity className="w-4 h-4 text-emerald-500 animate-pulse" />
@@ -945,12 +949,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="font-mono font-extrabold text-2xl text-emerald-600 dark:text-emerald-400 tabular-nums">
                 {analytics?.activeUsers ?? 1}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-[11px] text-slate-500 dark:text-purple-200/65">
                 Live on site right now
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-1">
+            <div className="fk-card-3d rounded-2xl p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span>Total Visits</span>
                 <BarChart3 className="w-4 h-4 text-purple-500" />
@@ -963,7 +967,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-1">
+            <div className="fk-card-3d rounded-2xl p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span>Active Today</span>
                 <Users className="w-4 h-4 text-amber-500" />
@@ -977,7 +981,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
+          <div className="fk-card-3d rounded-3xl p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Link2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -991,7 +995,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {!analytics || analytics.referrals.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="p-6 rounded-2xl fk-well-3d text-center text-xs text-slate-500 dark:text-slate-400">
                 No referral visits recorded yet. Traffic sources (Google, Telegram, WhatsApp, Direct, and custom ?ref= links) will populate automatically as visitors arrive.
               </div>
             ) : (
@@ -1006,7 +1010,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     return (
                       <div
                         key={ref.source_key}
-                        className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 space-y-2"
+                        className="p-3.5 rounded-2xl fk-well-3d space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="min-w-0">
@@ -1051,9 +1055,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             </div>
                           </div>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full fk-well-3d overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-purple-500"
+                            className="h-full rounded-full bg-gradient-to-r from-amber-400 via-purple-500 to-violet-600"
                             style={{ width: `${Math.max(4, pct)}%` }}
                           />
                         </div>
@@ -1077,7 +1081,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         return (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="fk-card-3d rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                   <Scale className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -1094,7 +1098,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void loadAdminData()}
-                  className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5"
+                  className="h-9 px-3 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-amber-100 font-semibold flex items-center gap-1.5 hover:border-amber-300/60"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Refresh
@@ -1103,7 +1107,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {sortedAppeals.length === 0 ? (
-              <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 No ban appeal requests submitted yet.
               </div>
             ) : (
@@ -1113,7 +1117,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   return (
                     <div
                       key={appeal.id}
-                      className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-3"
+                      className="fk-card-3d rounded-2xl p-4 sm:p-5 space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -1144,7 +1148,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </span>
                       </div>
 
-                      <div className="rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap break-words">
+                      <div className="rounded-xl fk-well-3d p-3.5 text-xs sm:text-sm text-slate-800 dark:text-purple-50/90 leading-relaxed whitespace-pre-wrap break-words">
                         {appeal.reason}
                       </div>
 
@@ -1227,7 +1231,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {section === 'deposits' && (
         <div className="space-y-3">
           {deposits.length === 0 ? (
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               No deposit requests found.
             </div>
           ) : (
@@ -1236,7 +1240,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               return (
                 <div
                   key={dep.id}
-                  className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-3"
+                  className="fk-card-3d rounded-2xl p-4 sm:p-5 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -1261,7 +1265,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs bg-slate-50 dark:bg-slate-900 p-3 rounded-xl">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs fk-well-3d p-3 rounded-xl">
                     <div>
                       <span className="text-slate-400 block">Submitted Amount</span>
                       <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
@@ -1319,7 +1323,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   onClick={() => setAdminInputCurrency(curr)}
                                   className={`px-1.5 py-0.5 rounded-md ${
                                     adminInputCurrency === curr
-                                      ? 'bg-blue-600 text-white'
+                                      ? 'fk-pill-violet-active'
                                       : 'text-slate-500 dark:text-slate-400'
                                   }`}
                                 >
@@ -1405,7 +1409,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           <form
             onSubmit={handleSaveProduct}
-            className="lg:col-span-2 bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5 h-fit"
+            className="lg:col-span-2 fk-card-3d rounded-3xl p-5 space-y-3.5 h-fit"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
@@ -1436,7 +1440,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
             </div>
 
-            <div className="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <div className="space-y-2.5 p-3.5 rounded-2xl fk-well-3d">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
                   Product Photo / Video (Gallery or URL)
@@ -1457,7 +1461,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               {/* Direct Separate Gallery Upload Buttons for Photo & Video */}
               <div className="grid grid-cols-2 gap-2">
-                <label className="h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
+                <label className="h-10 px-3 rounded-xl fk-btn-gold-3d text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
                   <ImageIcon className="w-4 h-4" />
                   {uploadingField === 'products_img' ? 'Processing...' : 'Photo (Gallery)'}
                   <input
@@ -1580,7 +1584,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         type="button"
                         disabled={removingBg || uploadingField === 'products_img'}
                         onClick={handleRemoveBgFromCurrentPreview}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 disabled:opacity-60 text-white text-[11px] font-semibold flex items-center gap-1 shrink-0 active:scale-95"
+                        className="px-2.5 py-1.5 rounded-lg fk-btn-violet-3d disabled:opacity-60 text-[11px] font-semibold flex items-center gap-1 shrink-0 active:scale-95"
                       >
                         <Wand2 className="w-3 h-3" />
                         {removingBg ? 'Removing BG...' : 'Remove BG Now'}
@@ -1621,7 +1625,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={() => setProdMediaSize('cover')}
                       className={`rounded-xl text-[11px] font-semibold border transition-colors ${
                         prodMediaSize === 'cover'
-                          ? 'bg-blue-600 text-white border-blue-600'
+                          ? 'fk-pill-violet-active'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                       }`}
                     >
@@ -1632,7 +1636,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={() => setProdMediaSize('contain')}
                       className={`rounded-xl text-[11px] font-semibold border transition-colors ${
                         prodMediaSize === 'contain'
-                          ? 'bg-blue-600 text-white border-blue-600'
+                          ? 'fk-pill-violet-active'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                       }`}
                     >
@@ -1667,7 +1671,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={() =>
                         setProdMediaHeight((h) => Math.min(480, (h || 200) + 30))
                       }
-                      className="h-7 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 active:scale-95"
+                      className="h-7 px-2.5 rounded-lg fk-btn-gold-3d text-xs font-bold flex items-center gap-1 active:scale-95"
                     >
                       <Maximize2 className="w-3 h-3" />
                       + Increase Size
@@ -1689,7 +1693,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={() => setProdMediaHeight(preset.val)}
                       className={`py-1.5 rounded-lg text-[10px] font-bold border transition-colors ${
                         prodMediaHeight === preset.val
-                          ? 'bg-blue-600 text-white border-blue-600'
+                          ? 'fk-pill-violet-active'
                           : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                       }`}
                     >
@@ -1737,7 +1741,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         }}
                         className={`px-2 py-0.5 rounded-md transition-colors ${
                           prodPriceCurrency === curr
-                            ? 'bg-blue-600 text-white'
+                            ? 'fk-pill-violet-active'
                             : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
@@ -1909,7 +1913,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             <button
               type="submit"
-              className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-1.5"
+              className="w-full min-h-[44px] rounded-xl fk-btn-gold-3d text-sm font-bold flex items-center justify-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               {editingId ? 'Update Product' : 'Publish Product'}
@@ -1923,7 +1927,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               return (
                 <div
                   key={p.id}
-                  className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3"
+                  className="fk-card-3d rounded-2xl p-3.5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {p.media_type === 'video' ? (
@@ -2003,7 +2007,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         return (
           <div className="space-y-3.5">
-            <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="fk-card-3d rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -2011,11 +2015,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   placeholder="Search user by email or @username..."
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none focus:border-blue-600"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl fk-well-3d text-slate-900 dark:text-amber-50 placeholder:text-slate-400 dark:placeholder:text-purple-200/45 text-xs outline-none focus:border-amber-400 dark:focus:border-amber-300/70"
                 />
               </div>
               <div className="flex items-center gap-3 text-xs shrink-0">
-                <span className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold text-slate-700 dark:text-slate-300">
+                <span className="px-3 py-2 rounded-xl fk-well-3d font-semibold text-slate-700 dark:text-slate-300">
                   Users: <strong className="font-mono text-slate-900 dark:text-white">{users.length}</strong>
                 </span>
                 <span className="px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-semibold text-blue-700 dark:text-blue-300 font-mono tabular-nums">
@@ -2025,7 +2029,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {filteredUsers.length === 0 ? (
-              <div className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 No matching users found.
               </div>
             ) : (
@@ -2036,7 +2040,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 return (
                   <div
                     key={u.id}
-                    className="bg-white dark:bg-[#0D1424] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                    className="fk-card-3d rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       {u.avatar_url ? (
@@ -2121,7 +2125,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             onClick={() => setAdminInputCurrency(curr)}
                             className={`px-1.5 py-1 rounded-md ${
                               adminInputCurrency === curr
-                                ? 'bg-blue-600 text-white'
+                                ? 'fk-pill-violet-active'
                                 : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
@@ -2155,7 +2159,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           setFeedback(`Adjusted wallet for ${u.email}.`);
                           await loadAdminData();
                         }}
-                        className="h-9 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+                        className="h-9 px-3 rounded-xl fk-btn-gold-3d text-xs font-bold"
                       >
                         Credit / Deduct ({adminInputCurrency})
                       </button>
@@ -2220,13 +2224,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
                   onClick={() => setInspectingUser(null)}
                 />
-                <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
-                  <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div className="relative z-10 w-full max-w-2xl fk-modal-3d rounded-3xl overflow-hidden max-h-[85vh] flex flex-col">
+                  <div className="px-5 py-4 border-b border-slate-200/60 dark:border-amber-300/20 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <h4 className="font-display font-bold text-base text-slate-900 dark:text-white truncate">
+                      <h4 className="font-luxury fk-gold-text font-bold text-base truncate">
                         Purchases by @{inspectingUser.username}
                       </h4>
-                      <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                      <p className="text-xs font-mono text-slate-500 dark:text-purple-200/70 truncate">
                         {inspectingUser.email} · Wallet:{' '}
                         {formatPriceDisplay(inspectingUser.wallet_balance, liveSettings).primary}
                       </p>
@@ -2250,7 +2254,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         return (
                           <div
                             key={pur.id}
-                            className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between gap-3"
+                            className="p-3.5 rounded-2xl fk-well-3d flex items-center justify-between gap-3"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <img
@@ -2296,7 +2300,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* OFFICIAL CHANNEL, ANNOUNCEMENTS & NOTIFICATIONS */}
       {section === 'channel' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5">
+          <div className="fk-card-3d rounded-3xl p-5 space-y-3.5">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
               <Radio className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               Post Official Channel Update
@@ -2372,7 +2376,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 setPostLinkLabel('');
                 setFeedback('Channel post published & push notification dispatched.');
               }}
-              className="w-full h-10 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+              className="w-full h-10 rounded-xl fk-btn-gold-3d text-xs font-bold"
             >
               Publish Channel Update
             </button>
@@ -2381,7 +2385,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {channelPosts.map((cp) => (
                 <div
                   key={cp.id}
-                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs"
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl fk-well-3d text-xs"
                 >
                   <span className="font-semibold truncate text-slate-900 dark:text-white">{cp.title}</span>
                   <button
@@ -2397,7 +2401,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
 
           <div className="space-y-5">
-            <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
+            <div className="fk-card-3d rounded-3xl p-5 space-y-3">
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                 <Megaphone className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 Top Announcement Bar Items
@@ -2418,7 +2422,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     setNewAnnText('');
                     setNewAnnLink('');
                   }}
-                  className="h-10 px-4 rounded-xl bg-blue-600 text-white text-xs font-semibold shrink-0"
+                  className="h-10 px-4 rounded-xl fk-btn-gold-3d text-xs font-bold shrink-0"
                 >
                   Add
                 </button>
@@ -2434,7 +2438,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {announcements.map((a) => (
                   <div
                     key={a.id}
-                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs"
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl fk-well-3d text-xs"
                   >
                     <span className="truncate flex-1 text-slate-800 dark:text-slate-200">{a.text}</span>
                     <button
@@ -2449,7 +2453,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5">
+            <div className="fk-card-3d rounded-3xl p-5 space-y-3.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                   <Bell className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -2510,7 +2514,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
 
               {/* Voice Alert Recorder & Gallery Audio Uploader */}
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
+              <div className="p-3 rounded-2xl fk-well-3d space-y-2">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                     <Mic className="w-3.5 h-3.5 text-purple-600 dark:text-amber-300" />
@@ -2564,7 +2568,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 active:scale-95 ${
                         bcRecording
                           ? 'bg-rose-600 text-white animate-pulse'
-                          : 'bg-purple-600 hover:bg-purple-700 text-white'
+                          : 'fk-btn-violet-3d'
                       }`}
                     >
                       {bcRecording ? (
@@ -2660,7 +2664,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     setSendingBroadcast(false);
                   }
                 }}
-                className="w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                className="w-full h-10 rounded-xl fk-btn-gold-3d disabled:opacity-60 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]"
               >
                 <Send className="w-3.5 h-3.5" />
                 {sendingBroadcast
@@ -2685,7 +2689,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     adminNotifications.map((n) => (
                       <div
                         key={n.id}
-                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1.5 text-xs"
+                        className="p-3 rounded-xl fk-well-3d space-y-1.5 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
@@ -2759,7 +2763,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* SHOWCASE BANNERS & CUSTOM CATEGORY ICONS */}
       {section === 'banners' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
+          <div className="fk-card-3d rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                 {editingBannerId ? 'Edit Showcase Banner' : 'Hero Showcase Slides & Banners'}
@@ -2869,12 +2873,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Direct Gallery Photo & Video Buttons for Banner / Hero Diagram */}
-            <div className="space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <div className="space-y-2 p-3 rounded-2xl fk-well-3d">
               <span className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 Banner Background Media (Direct from Gallery)
               </span>
               <div className="grid grid-cols-2 gap-2">
-                <label className="h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
+                <label className="h-10 px-3 rounded-xl fk-btn-gold-3d text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
                   <ImageIcon className="w-3.5 h-3.5" />
                   {uploadingField === 'banners_img' ? 'Uploading...' : 'Photo (Gallery)'}
                   <input
@@ -2990,7 +2994,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => setBanHeight((h) => Math.min(560, h + 35))}
-                      className="h-7 px-2.5 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center gap-1"
+                      className="h-7 px-2.5 rounded-lg fk-btn-gold-3d text-xs font-bold flex items-center gap-1"
                     >
                       <Maximize2 className="w-3 h-3" />
                       + Increase Size
@@ -3049,7 +3053,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   resetBannerForm();
                 }
               }}
-              className="w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+              className="w-full h-10 rounded-xl fk-btn-gold-3d text-xs font-bold"
             >
               {editingBannerId ? 'Save Banner Changes' : 'Add Showcase Slide / Banner'}
             </button>
@@ -3058,7 +3062,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {banners.map((b) => (
                 <div
                   key={b.id}
-                  className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs space-y-1.5"
+                  className="p-2.5 rounded-xl fk-well-3d text-xs space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-medium text-slate-900 dark:text-white">
@@ -3114,7 +3118,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       onClick={() =>
                         adminUpdateBannerHeight(b, Math.min(560, (b.banner_height || 250) + 35))
                       }
-                      className="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold"
+                      className="px-2 py-0.5 rounded fk-btn-gold-3d text-[11px] font-bold"
                     >
                       +
                     </button>
@@ -3125,7 +3129,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
 
           {/* Custom Category Icons with Dynamic Aspect Ratio & Fit */}
-          <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3 h-fit">
+          <div className="fk-card-3d rounded-3xl p-5 space-y-3 h-fit">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
               Categories &amp; Dynamic Icon Aspect Ratio
             </h3>
@@ -3180,7 +3184,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
             <div className="flex gap-2">
-              <label className="flex-1 h-10 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer">
+              <label className="flex-1 h-10 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 fk-well-3d text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer">
                 <Upload className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 {newCatCustomIcon ? 'Custom Icon Ready' : 'Upload Custom Category Icon'}
                 <input
@@ -3209,7 +3213,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   setNewCatName('');
                   setNewCatCustomIcon('');
                 }}
-                className="h-10 px-4 rounded-xl bg-blue-600 text-white text-xs font-semibold shrink-0"
+                className="h-10 px-4 rounded-xl fk-btn-gold-3d text-xs font-bold shrink-0"
               >
                 Add Category
               </button>
@@ -3228,7 +3232,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 return (
                   <div
                     key={c.id}
-                    className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs space-y-2"
+                    className="p-2.5 rounded-xl fk-well-3d text-xs space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -3465,7 +3469,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         return (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left Column: Photo Picker, Pre-Upload Preview & Save Action */}
-            <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
+            <div className="fk-card-3d rounded-3xl p-5 space-y-4">
               <div>
                 <div className="flex items-center gap-2">
                   <Share2 className="w-4 h-4 text-blue-600 dark:text-amber-300" />
@@ -3486,7 +3490,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               )}
 
               {/* Gallery Upload Picker */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-dashed border-slate-300 dark:border-amber-300/35 space-y-3">
+              <div className="p-4 rounded-2xl fk-well-3d border-dashed border-amber-300/40 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <ImageIcon className="w-3.5 h-3.5 text-blue-600 dark:text-amber-300" />
@@ -3555,7 +3559,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               {/* Sync Toggle + Editable OG Fields */}
-              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-3 rounded-xl fk-well-3d cursor-pointer">
                 <input
                   type="checkbox"
                   checked={brandSyncToLogo}
@@ -3599,7 +3603,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           window.setTimeout(() => setBrandCopied(false), 1800);
                         }}
                         title="Copy public image URL"
-                        className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 shrink-0"
+                        className="h-10 px-3 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-amber-100 text-xs font-semibold flex items-center gap-1 shrink-0 hover:border-amber-300/60"
                       >
                         {brandCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                         {brandCopied ? 'Copied' : 'Copy'}
@@ -3696,7 +3700,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             {/* Right Column: Live WhatsApp / Social Card & Store Header Logo Previews */}
             <div className="space-y-4">
               {/* WhatsApp / Telegram Share Preview Mockup */}
-              <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
+              <div className="fk-card-3d rounded-3xl p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 text-emerald-500" />
@@ -3759,7 +3763,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               {/* Website Header & Store Logo Live Preview */}
-              <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3">
+              <div className="fk-card-3d rounded-3xl p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Crown className="w-3.5 h-3.5 text-amber-400" />
@@ -3809,7 +3813,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* THEME, HERO TIMER, WALLPAPER, AUDIO & CURRENCY SETTINGS */}
       {section === 'settings' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5">
+          <div className="fk-card-3d rounded-3xl p-5 space-y-3.5">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
               Showcase Timer, Currency, Wallpaper & Audio
             </h3>
@@ -3852,7 +3856,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Dynamic Hero Showcase Auto-Slide Timer & Default Theme */}
-            <div className="grid grid-cols-2 gap-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <div className="grid grid-cols-2 gap-2.5 p-3.5 rounded-2xl fk-well-3d">
               <div>
                 <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   <Timer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
@@ -3893,7 +3897,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Storefront Background Wallpaper Upload */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
+            <div className="p-3.5 rounded-2xl fk-well-3d space-y-2">
               <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
                 Storefront Background Wallpaper
               </label>
@@ -3934,7 +3938,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Store Background Audio / Music Upload */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
+            <div className="p-3.5 rounded-2xl fk-well-3d space-y-2">
               <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
                 <Music className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 Background Music / Audio Player
@@ -3984,7 +3988,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Live Screen Video (Deposit & App Buy Guide) */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+            <div className="p-3.5 rounded-2xl fk-well-3d space-y-2.5">
               <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
                 <Video className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 Live Screen Tutorial Video (MP4 / Drive Link)
@@ -4002,7 +4006,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={inputCls}
               />
               <div className="flex gap-2">
-                <label className="flex-1 h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                <label className="flex-1 h-10 px-3 rounded-xl fk-btn-violet-3d text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   {uploadingField === 'live_screen_vid'
                     ? uploadProgress || 'Uploading Video...'
@@ -4051,7 +4055,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#0D1424] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5 h-fit">
+          <div className="fk-card-3d rounded-3xl p-5 space-y-3.5 h-fit">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
               Brand Identity, Channels & Wallet Instructions
             </h3>
@@ -4081,7 +4085,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             ))}
 
             {/* Owner Support Contact Number Integration */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+            <div className="p-3.5 rounded-2xl fk-well-3d space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
                   <Headphones className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
@@ -4150,7 +4154,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 await adminSaveStoreSettings(draftSettings);
                 setFeedback('All FADI KING MD settings saved live to Firestore.');
               }}
-              className="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold active:scale-[0.98]"
+              className="w-full h-11 rounded-xl fk-btn-gold-3d text-xs font-bold active:scale-[0.98]"
             >
               Save All Live Settings
             </button>
