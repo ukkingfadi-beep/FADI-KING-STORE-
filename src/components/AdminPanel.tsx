@@ -3594,10 +3594,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         type="button"
                         onClick={() => {
                           const raw = draftSettings.link_preview_image_url || '';
-                          const copyVal =
-                            raw.startsWith('/') && typeof window !== 'undefined'
-                              ? `${window.location.origin}${raw}`
-                              : raw;
+                          const copyVal = raw.startsWith('/')
+                            ? `${
+                                typeof window !== 'undefined' &&
+                                window.location.origin &&
+                                !/localhost|127\.0\.0\.1|ais-dev-|ais-pre-|\.run\.app/i.test(
+                                  window.location.origin
+                                )
+                                  ? window.location.origin
+                                  : 'https://fadi-king-store11.vercel.app'
+                              }${raw}`
+                            : raw;
                           navigator.clipboard?.writeText(copyVal);
                           setBrandCopied(true);
                           window.setTimeout(() => setBrandCopied(false), 1800);
@@ -3742,7 +3749,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         const baseOrigin =
                           typeof window !== 'undefined' &&
                           window.location.origin &&
-                          !window.location.origin.includes('localhost')
+                          !/localhost|127\.0\.0\.1|ais-dev-|ais-pre-|\.run\.app/i.test(
+                            window.location.origin
+                          )
                             ? window.location.origin
                             : 'https://fadi-king-store11.vercel.app';
                         const freshShareUrl = `${baseOrigin}/?v=${Math.floor(Date.now() / 1000)}`;
