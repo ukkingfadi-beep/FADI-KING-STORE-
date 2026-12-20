@@ -2327,7 +2327,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 setFeedback(`Revoked Tool Manager access for ${u.email}.`);
                               } else {
                                 await adminPromoteToolManager(u, user.email);
-                                setFeedback(`Promoted ${u.email} to Tool Manager (Sub-Admin).`);
+                                setFeedback(
+                                  `Promoted ${u.email} to Tool Manager (restricted: My Tools, My Sales & Sale Alerts only — no full admin access).`
+                                );
                               }
                               await loadAdminData();
                             }}
@@ -2341,16 +2343,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             {toolManagerIds.has(u.id) ? 'Revoke Tool Manager' : 'Make Tool Manager'}
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await adminGrantRole(u.id, u.email);
-                              setFeedback(`Granted Admin role to ${u.email}.`);
-                            }}
-                            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 text-xs font-semibold"
-                          >
-                            Make Admin
-                          </button>
+                          {isOwnerEmail(user.email) && !toolManagerIds.has(u.id) && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await adminGrantRole(u.id, u.email);
+                                setFeedback(`Granted full Admin role to ${u.email}.`);
+                              }}
+                              className="h-9 px-3 rounded-xl border border-amber-300/40 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 text-[11px] font-semibold"
+                              title="Owner-only: grants full Master Admin access"
+                            >
+                              Full Admin
+                            </button>
+                          )}
                         </>
                       )}
                     </div>

@@ -53,8 +53,15 @@ service cloud.firestore {
       );
     }
 
+    function isNotBannedUser() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned;
+    }
+
     function isToolManager() {
-      return isEmailVerified() && exists(/databases/$(database)/documents/tool_managers/$(request.auth.uid));
+      return isEmailVerified()
+        && isNotBannedUser()
+        && exists(/databases/$(database)/documents/tool_managers/$(request.auth.uid));
     }
 
     function isProductOwnedByMe(data) {
@@ -644,9 +651,9 @@ service cloud.firestore {
     match /admins/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
-      allow update: if isAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
-      allow delete: if isAdmin() && isValidId(userId) && existing().email != 'fahdiking4@gmail.com';
+      allow create: if isBootstrappedAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
+      allow update: if isBootstrappedAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
+      allow delete: if isBootstrappedAdmin() && isValidId(userId) && existing().email != 'fahdiking4@gmail.com';
     }
 
     match /categories/{categoryId} {
@@ -661,11 +668,11 @@ service cloud.firestore {
     match /tool_managers/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isAdmin() && isValidId(userId) && isValidToolManager(incoming(), userId)
+      allow create: if isBootstrappedAdmin() && isValidId(userId) && isValidToolManager(incoming(), userId)
         && incoming().createdAt == request.time;
-      allow update: if isAdmin() && isValidId(userId) && isValidToolManager(incoming(), userId)
+      allow update: if isBootstrappedAdmin() && isValidId(userId) && isValidToolManager(incoming(), userId)
         && incoming().createdAt == existing().createdAt;
-      allow delete: if isAdmin() && isValidId(userId);
+      allow delete: if isBootstrappedAdmin() && isValidId(userId);
     }
 
     match /admin_activity_logs/{logId} {
@@ -735,7 +742,7 @@ service cloud.firestore {
             && existsAfter(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + productId))
           )
         );
-      allow delete: if isValidId(productId) && (
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(productId) && (
         isAdmin() ||
         (isToolManager() && isProductOwnedByMe(existing()))
       );
@@ -753,7 +760,7 @@ service cloud.firestore {
           )
         );
       allow list: if isAdmin();
-      allow create: if isValidId(productId) && isValidProductDeliverable(incoming(), productId) && (
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(productId) && isValidProductDeliverable(incoming(), productId) && (
         isAdmin() ||
         (
           isToolManager()
@@ -761,7 +768,7 @@ service cloud.firestore {
           && isProductOwnedByMe(getAfter(/databases/$(database)/documents/products/$(productId)).data)
         )
       );
-      allow update: if isValidId(productId) && isValidProductDeliverable(incoming(), productId)
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(productId) && isValidProductDeliverable(incoming(), productId)
         && incoming().diff(existing()).affectedKeys().hasOnly(['deliveryUrl', 'licenseKeyTemplate', 'updatedAt'])
         && (
           isAdmin() ||
@@ -771,7 +778,7 @@ service cloud.firestore {
             && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
           )
         );
-      allow delete: if isValidId(productId) && (
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(productId) && (
         isAdmin() ||
         (
           isToolManager()
@@ -782,7 +789,7 @@ service cloud.firestore {
     }
 
     match /product_keys/{productId} {
-      allow get: if isValidId(productId) && (
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(productId) && (
         isAdmin() ||
         (
           isToolManager()
@@ -791,7 +798,7 @@ service cloud.firestore {
         )
       );
       allow list: if isAdmin();
-      allow create: if isValidId(productId) && isValidProductKey(incoming(), productId) && (
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(productId) && isValidProductKey(incoming(), productId) && (
         isAdmin() ||
         (
           isToolManager()
@@ -799,7 +806,7 @@ service cloud.firestore {
           && isProductOwnedByMe(getAfter(/databases/$(database)/documents/products/$(productId)).data)
         )
       );
-      allow update: if isValidId(productId) && isValidProductKey(incoming(), productId)
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(productId) && isValidProductKey(incoming(), productId)
         && incoming().diff(existing()).affectedKeys().hasOnly(['keyHash', 'updatedAt'])
         && (
           isAdmin() ||
@@ -809,7 +816,7 @@ service cloud.firestore {
             && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
           )
         );
-      allow delete: if isValidId(productId) && (
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(productId) && (
         isAdmin() ||
         (
           isToolManager()

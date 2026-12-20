@@ -2491,6 +2491,11 @@ export default function App() {
                               <Shield className="w-3 h-3" />
                               Admin
                             </span>
+                          ) : isToolManager ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-600/25 border border-purple-400/50 text-purple-700 dark:text-purple-200 text-[10px] font-extrabold uppercase">
+                              <Shield className="w-3 h-3" />
+                              Tool Manager
+                            </span>
                           ) : null}
                         </div>
                         <h2 className="font-luxury font-bold text-xl sm:text-2xl mt-0.5 truncate uppercase fk-gold-text">

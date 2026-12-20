@@ -2203,14 +2203,21 @@ export async function adminPromoteToolManager(
   targetUser: UserProfile,
   grantedByEmail: string
 ): Promise<void> {
+  if (isBootstrappedAdminEmail(targetUser.email)) {
+    throw new Error('Owner / Super Admin accounts cannot be downgraded to Tool Manager.');
+  }
   try {
-    await setDoc(doc(db, 'tool_managers', targetUser.id), {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'tool_managers', targetUser.id), {
       uid: targetUser.id,
       name: clip(targetUser.username || targetUser.email.split('@')[0] || 'Tool Manager', 60),
       email: clip(targetUser.email, 120),
       grantedBy: clip(grantedByEmail || OWNER_EMAIL, 120),
       createdAt: serverTimestamp(),
     });
+    // Guarantee mutual exclusion: Tool Managers must NEVER hold full Admin rights.
+    batch.delete(doc(db, 'admins', targetUser.id));
+    await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `tool_managers/${targetUser.id}`);
   }
