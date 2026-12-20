@@ -87,6 +87,17 @@
         "rating": { "type": "number" },
         "salesCount": { "type": "number" },
         "isFeatured": { "type": "boolean" },
+        "addedBy": {
+          "type": "object",
+          "properties": {
+            "userId": { "type": "string", "maxLength": 128 },
+            "name": { "type": "string", "maxLength": 60 },
+            "email": { "type": "string", "maxLength": 120 },
+            "role": { "type": "string", "enum": ["owner", "admin", "tool_manager"] }
+          },
+          "required": ["userId", "name", "email", "role"]
+        },
+        "approvalStatus": { "type": "string", "enum": ["approved", "pending", "rejected"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "mediaUrl", "mediaType", "mediaSize", "price", "categorySlug", "badge", "tags", "description", "noticeText", "purchaseMode", "rating", "salesCount", "isFeatured", "createdAt"]
@@ -128,6 +139,11 @@
         "accessKeyHash": { "type": "string", "maxLength": 128 },
         "licenseKey": { "type": "string", "maxLength": 80 },
         "noticeText": { "type": "string", "maxLength": 400 },
+        "vendorId": { "type": "string", "maxLength": 128 },
+        "vendorName": { "type": "string", "maxLength": 60 },
+        "vendorEmail": { "type": "string", "maxLength": 120 },
+        "buyerName": { "type": "string", "maxLength": 60 },
+        "buyerEmail": { "type": "string", "maxLength": 120 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "productId", "productTitle", "productImage", "pricePaid", "purchaseMode", "accessKeyHash", "licenseKey", "noticeText", "createdAt"]
@@ -228,7 +244,8 @@
         "title": { "type": "string", "maxLength": 100 },
         "body": { "type": "string", "maxLength": 300 },
         "audioUrl": { "type": "string", "maxLength": 150000 },
-        "type": { "type": "string", "enum": ["deposit", "purchase", "release", "system"] },
+        "type": { "type": "string", "enum": ["deposit", "purchase", "sale", "release", "system"] },
+        "productId": { "type": "string", "maxLength": 128 },
         "isRead": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -260,6 +277,7 @@
         "linkPreviewTitle": { "type": "string", "maxLength": 120 },
         "linkPreviewDescription": { "type": "string", "maxLength": 300 },
         "depositInstructions": { "type": "string", "maxLength": 600 },
+        "requireToolApproval": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["siteName", "siteTagline", "currencySymbol", "currencyMode", "usdToPkrRate", "wallpaperUrl", "audioUrl", "audioTitle", "heroAutoSlideSeconds", "defaultDarkMode", "telegramUrl", "discordUrl", "whatsappUrl", "depositInstructions", "updatedAt"]
@@ -344,6 +362,35 @@
         "visitedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "visitorId", "dayKey", "sourceKey", "sourceLabel", "sampleUrl", "visitedAt"]
+    },
+    "ToolManager": {
+      "title": "ToolManager",
+      "description": "Sub-Admin vendor granted isolated access to manage their own tools and view their own sales.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "grantedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "grantedBy", "createdAt"]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Immutable audit log recording Tool Manager actions and Owner approval overrides.",
+      "type": "object",
+      "properties": {
+        "managerId": { "type": "string", "maxLength": 128 },
+        "managerName": { "type": "string", "maxLength": 60 },
+        "managerEmail": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "enum": ["added", "edited", "deleted", "approved", "rejected"] },
+        "toolId": { "type": "string", "maxLength": 128 },
+        "toolTitle": { "type": "string", "maxLength": 120 },
+        "details": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["managerId", "managerName", "managerEmail", "action", "toolId", "toolTitle", "details", "createdAt"]
     }
   },
   "firestore": {
@@ -434,6 +481,14 @@
     "/site_visits/{visitId}": {
       "schema": { "$ref": "#/entities/SiteVisit" },
       "description": "Quota-capped daily visitor and referral attribution records."
+    },
+    "/tool_managers/{userId}": {
+      "schema": { "$ref": "#/entities/ToolManager" },
+      "description": "Registered users promoted to Tool Manager (Sub-Admin) role."
+    },
+    "/admin_activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminActivityLog" },
+      "description": "Immutable audit log of Tool Manager actions and Owner tool reviews."
     }
   }
 }

@@ -53,6 +53,77 @@ service cloud.firestore {
       );
     }
 
+    function isToolManager() {
+      return isEmailVerified() && exists(/databases/$(database)/documents/tool_managers/$(request.auth.uid));
+    }
+
+    function isProductOwnedByMe(data) {
+      return data.keys().hasAny(['addedBy'])
+        && data.addedBy is map
+        && data.addedBy.keys().hasAny(['userId'])
+        && data.addedBy.userId == request.auth.uid;
+    }
+
+    function isValidAddedBy(val) {
+      return val is map
+        && val.keys().hasAll(['userId', 'name', 'email', 'role'])
+        && val.keys().hasOnly(['userId', 'name', 'email', 'role'])
+        && isValidId(val.userId)
+        && isStringBetween(val.name, 1, 60)
+        && isStringBetween(val.email, 3, 120)
+        && (val.role == 'tool_manager' || val.role == 'owner' || val.role == 'admin');
+    }
+
+    function requiresToolApproval() {
+      return exists(/databases/$(database)/documents/settings/store)
+        && get(/databases/$(database)/documents/settings/store).data.keys().hasAny(['requireToolApproval'])
+        && get(/databases/$(database)/documents/settings/store).data.requireToolApproval == true;
+    }
+
+    function isValidPurchaseVendor(purData, prodData) {
+      return (
+        prodData.keys().hasAny(['addedBy'])
+        && prodData.addedBy is map
+        && prodData.addedBy.keys().hasAny(['userId'])
+        && prodData.addedBy.role == 'tool_manager'
+        && purData.keys().hasAny(['vendorId'])
+        && purData.vendorId == prodData.addedBy.userId
+      ) || (
+        (!prodData.keys().hasAny(['addedBy']) || !(prodData.addedBy is map) || !prodData.addedBy.keys().hasAny(['role']) || prodData.addedBy.role != 'tool_manager')
+        && (!purData.keys().hasAny(['vendorId']) || purData.vendorId == '' || (prodData.keys().hasAny(['addedBy']) && prodData.addedBy is map && prodData.addedBy.keys().hasAny(['userId']) && purData.vendorId == prodData.addedBy.userId))
+      );
+    }
+
+    function isValidToolManager(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'grantedBy', 'createdAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isStringBetween(data.name, 1, 60)
+        && isStringBetween(data.email, 3, 120)
+        && isStringBetween(data.grantedBy, 3, 120)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminActivityLog(data) {
+      return data.keys().hasAll([
+        'managerId', 'managerName', 'managerEmail',
+        'action', 'toolId', 'toolTitle', 'details', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'managerId', 'managerName', 'managerEmail',
+        'action', 'toolId', 'toolTitle', 'details', 'createdAt'
+      ])
+      && isValidId(data.managerId)
+      && isStringBetween(data.managerName, 1, 60)
+      && isStringBetween(data.managerEmail, 3, 120)
+      && (data.action == 'added' || data.action == 'edited' || data.action == 'deleted' || data.action == 'approved' || data.action == 'rejected')
+      && isValidId(data.toolId)
+      && isStringBetween(data.toolTitle, 1, 120)
+      && isOptionalStringMax(data.details, 300)
+      && data.createdAt is timestamp;
+    }
+
     function isStringBetween(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
@@ -196,7 +267,8 @@ service cloud.firestore {
       && data.keys().hasOnly([
         'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price', 'pricePkr',
         'categorySlug', 'badge', 'tags', 'description', 'noticeText',
-        'purchaseMode', 'rating', 'salesCount', 'isFeatured', 'createdAt'
+        'purchaseMode', 'rating', 'salesCount', 'isFeatured',
+        'addedBy', 'approvalStatus', 'createdAt'
       ])
       && isStringBetween(data.title, 1, 120)
       && isOptionalStringMax(data.mediaUrl, 150000)
@@ -219,6 +291,8 @@ service cloud.firestore {
       && data.salesCount is number
       && data.salesCount >= 0
       && data.isFeatured is bool
+      && (!data.keys().hasAny(['addedBy']) || isValidAddedBy(data.addedBy))
+      && (!data.keys().hasAny(['approvalStatus']) || (data.approvalStatus == 'approved' || data.approvalStatus == 'pending' || data.approvalStatus == 'rejected'))
       && data.createdAt is timestamp;
     }
 
@@ -248,7 +322,8 @@ service cloud.firestore {
       ])
       && data.keys().hasOnly([
         'userId', 'productId', 'productTitle', 'productImage',
-        'pricePaid', 'purchaseMode', 'accessKeyHash', 'licenseKey', 'noticeText', 'createdAt'
+        'pricePaid', 'purchaseMode', 'accessKeyHash', 'licenseKey', 'noticeText',
+        'vendorId', 'vendorName', 'vendorEmail', 'buyerName', 'buyerEmail', 'createdAt'
       ])
       && data.userId == request.auth.uid
       && isValidId(data.userId)
@@ -262,6 +337,11 @@ service cloud.firestore {
       && isOptionalStringMax(data.accessKeyHash, 128)
       && isStringBetween(data.licenseKey, 1, 80)
       && isOptionalStringMax(data.noticeText, 400)
+      && (!data.keys().hasAny(['vendorId']) || isOptionalStringMax(data.vendorId, 128))
+      && (!data.keys().hasAny(['vendorName']) || isOptionalStringMax(data.vendorName, 60))
+      && (!data.keys().hasAny(['vendorEmail']) || isOptionalStringMax(data.vendorEmail, 120))
+      && (!data.keys().hasAny(['buyerName']) || isOptionalStringMax(data.buyerName, 60))
+      && (!data.keys().hasAny(['buyerEmail']) || isOptionalStringMax(data.buyerEmail, 120))
       && data.createdAt == request.time;
     }
 
@@ -367,12 +447,13 @@ service cloud.firestore {
 
     function isValidNotification(data) {
       return data.keys().hasAll(['userId', 'title', 'body', 'type', 'isRead', 'createdAt'])
-        && data.keys().hasOnly(['userId', 'title', 'body', 'audioUrl', 'type', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'audioUrl', 'type', 'productId', 'isRead', 'createdAt'])
         && isValidId(data.userId)
         && isStringBetween(data.title, 1, 100)
         && isStringBetween(data.body, 1, 300)
         && (!data.keys().hasAny(['audioUrl']) || isOptionalStringMax(data.audioUrl, 150000))
-        && (data.type == 'deposit' || data.type == 'purchase' || data.type == 'release' || data.type == 'system')
+        && (!data.keys().hasAny(['productId']) || isValidId(data.productId))
+        && (data.type == 'deposit' || data.type == 'purchase' || data.type == 'sale' || data.type == 'release' || data.type == 'system')
         && data.isRead is bool
         && data.createdAt is timestamp;
     }
@@ -390,7 +471,8 @@ service cloud.firestore {
         'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
         'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
         'liveScreenVideoUrl', 'linkPreviewImageUrl', 'storeLogoUrl',
-        'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions', 'updatedAt'
+        'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions',
+        'requireToolApproval', 'updatedAt'
       ])
       && isStringBetween(data.siteName, 1, 40)
       && isOptionalStringMax(data.siteTagline, 60)
@@ -414,6 +496,7 @@ service cloud.firestore {
       && (!data.keys().hasAny(['storeLogoUrl']) || isOptionalStringMax(data.storeLogoUrl, 2000))
       && (!data.keys().hasAny(['linkPreviewTitle']) || isOptionalStringMax(data.linkPreviewTitle, 120))
       && (!data.keys().hasAny(['linkPreviewDescription']) || isOptionalStringMax(data.linkPreviewDescription, 300))
+      && (!data.keys().hasAny(['requireToolApproval']) || data.requireToolApproval is bool)
       && isOptionalStringMax(data.depositInstructions, 600)
       && data.updatedAt == request.time;
     }
@@ -575,54 +658,180 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(categoryId);
     }
 
-    match /products/{productId} {
-      allow get: if isValidId(productId);
-      allow list: if true;
-      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+    match /tool_managers/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidToolManager(incoming(), userId)
         && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(userId) && isValidToolManager(incoming(), userId)
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admin_activity_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(logId)
+        && isValidAdminActivityLog(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isToolManager()
+            && incoming().managerId == request.auth.uid
+            && (incoming().action == 'added' || incoming().action == 'edited' || incoming().action == 'deleted')
+          )
+        );
+      allow update, delete: if false;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        !existing().keys().hasAny(['approvalStatus']) ||
+        existing().approvalStatus == 'approved' ||
+        isAdmin() ||
+        (isToolManager() && isProductOwnedByMe(existing()))
+      );
+      allow list: if true;
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isToolManager()
+            && incoming().salesCount == 0
+            && incoming().keys().hasAny(['addedBy'])
+            && isValidAddedBy(incoming().addedBy)
+            && incoming().addedBy.userId == request.auth.uid
+            && incoming().addedBy.role == 'tool_manager'
+            && incoming().keys().hasAny(['approvalStatus'])
+            && (
+              (requiresToolApproval() && incoming().approvalStatus == 'pending') ||
+              (!requiresToolApproval() && incoming().approvalStatus == 'approved')
+            )
+          )
+        );
       allow update: if isSignedIn() && isEmailVerified() && isValidId(productId)
         && isValidProduct(incoming())
         && (
           (isAdmin() && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly([
             'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price', 'pricePkr', 'categorySlug',
-            'badge', 'tags', 'description', 'noticeText', 'purchaseMode', 'rating', 'isFeatured'
+            'badge', 'tags', 'description', 'noticeText', 'purchaseMode', 'rating', 'isFeatured', 'approvalStatus'
           ])) ||
+          (
+            isToolManager()
+            && isProductOwnedByMe(existing())
+            && incoming().createdAt == existing().createdAt
+            && incoming().addedBy == existing().addedBy
+            && incoming().salesCount == existing().salesCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'mediaUrl', 'mediaType', 'mediaSize', 'mediaHeight', 'price', 'pricePkr', 'categorySlug',
+              'badge', 'tags', 'description', 'noticeText', 'purchaseMode', 'isFeatured'
+            ])
+          ) ||
           (
             incoming().diff(existing()).affectedKeys().hasOnly(['salesCount'])
             && incoming().salesCount == existing().salesCount + 1
             && existsAfter(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + productId))
           )
         );
-      allow delete: if isAdmin() && isValidId(productId);
+      allow delete: if isValidId(productId) && (
+        isAdmin() ||
+        (isToolManager() && isProductOwnedByMe(existing()))
+      );
     }
 
     match /product_deliverables/{productId} {
       allow get: if isSignedIn() && isEmailVerified() && isValidId(productId)
         && (
           isAdmin() ||
-          exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + productId))
+          exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + productId)) ||
+          (
+            isToolManager()
+            && exists(/databases/$(database)/documents/products/$(productId))
+            && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
+          )
         );
       allow list: if isAdmin();
-      allow create: if isAdmin() && isValidId(productId) && isValidProductDeliverable(incoming(), productId);
-      allow update: if isAdmin() && isValidId(productId) && isValidProductDeliverable(incoming(), productId)
-        && incoming().diff(existing()).affectedKeys().hasOnly(['deliveryUrl', 'licenseKeyTemplate', 'updatedAt']);
-      allow delete: if isAdmin() && isValidId(productId);
+      allow create: if isValidId(productId) && isValidProductDeliverable(incoming(), productId) && (
+        isAdmin() ||
+        (
+          isToolManager()
+          && existsAfter(/databases/$(database)/documents/products/$(productId))
+          && isProductOwnedByMe(getAfter(/databases/$(database)/documents/products/$(productId)).data)
+        )
+      );
+      allow update: if isValidId(productId) && isValidProductDeliverable(incoming(), productId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['deliveryUrl', 'licenseKeyTemplate', 'updatedAt'])
+        && (
+          isAdmin() ||
+          (
+            isToolManager()
+            && exists(/databases/$(database)/documents/products/$(productId))
+            && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
+          )
+        );
+      allow delete: if isValidId(productId) && (
+        isAdmin() ||
+        (
+          isToolManager()
+          && exists(/databases/$(database)/documents/products/$(productId))
+          && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
+        )
+      );
     }
 
     match /product_keys/{productId} {
-      allow get: if isAdmin() && isValidId(productId);
+      allow get: if isValidId(productId) && (
+        isAdmin() ||
+        (
+          isToolManager()
+          && exists(/databases/$(database)/documents/products/$(productId))
+          && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
+        )
+      );
       allow list: if isAdmin();
-      allow create: if isAdmin() && isValidId(productId) && isValidProductKey(incoming(), productId);
-      allow update: if isAdmin() && isValidId(productId) && isValidProductKey(incoming(), productId)
-        && incoming().diff(existing()).affectedKeys().hasOnly(['keyHash', 'updatedAt']);
-      allow delete: if isAdmin() && isValidId(productId);
+      allow create: if isValidId(productId) && isValidProductKey(incoming(), productId) && (
+        isAdmin() ||
+        (
+          isToolManager()
+          && existsAfter(/databases/$(database)/documents/products/$(productId))
+          && isProductOwnedByMe(getAfter(/databases/$(database)/documents/products/$(productId)).data)
+        )
+      );
+      allow update: if isValidId(productId) && isValidProductKey(incoming(), productId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['keyHash', 'updatedAt'])
+        && (
+          isAdmin() ||
+          (
+            isToolManager()
+            && exists(/databases/$(database)/documents/products/$(productId))
+            && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
+          )
+        );
+      allow delete: if isValidId(productId) && (
+        isAdmin() ||
+        (
+          isToolManager()
+          && exists(/databases/$(database)/documents/products/$(productId))
+          && isProductOwnedByMe(get(/databases/$(database)/documents/products/$(productId)).data)
+        )
+      );
     }
 
     match /purchases/{purchaseId} {
       allow get: if isSignedIn() && isValidId(purchaseId)
-        && (isAdmin() || resource.data.userId == request.auth.uid);
+        && (
+          isAdmin() ||
+          resource.data.userId == request.auth.uid ||
+          (isToolManager() && resource.data.vendorId == request.auth.uid)
+        );
       allow list: if isSignedIn()
-        && (isAdmin() || resource.data.userId == request.auth.uid);
+        && (
+          isAdmin() ||
+          resource.data.userId == request.auth.uid ||
+          (isToolManager() && resource.data.vendorId == request.auth.uid)
+        );
       allow create: if isSignedIn() && isEmailVerified() && isValidId(purchaseId)
         && isValidPurchase(incoming(), purchaseId)
         && exists(/databases/$(database)/documents/products/$(incoming().productId))
@@ -630,6 +839,7 @@ service cloud.firestore {
         && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned
         && incoming().pricePaid == get(/databases/$(database)/documents/products/$(incoming().productId)).data.price
         && incoming().purchaseMode == get(/databases/$(database)/documents/products/$(incoming().productId)).data.purchaseMode
+        && isValidPurchaseVendor(incoming(), get(/databases/$(database)/documents/products/$(incoming().productId)).data)
         && (
           incoming().purchaseMode == 'direct' ||
           (
@@ -775,7 +985,17 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && (
           isAdmin() ||
-          (incoming().userId == request.auth.uid && incoming().type == 'purchase' && incoming().isRead == false)
+          (incoming().userId == request.auth.uid && incoming().type == 'purchase' && incoming().isRead == false) ||
+          (
+            incoming().type == 'sale'
+            && incoming().isRead == false
+            && incoming().keys().hasAny(['productId'])
+            && isValidId(incoming().productId)
+            && exists(/databases/$(database)/documents/products/$(incoming().productId))
+            && get(/databases/$(database)/documents/products/$(incoming().productId)).data.keys().hasAny(['addedBy'])
+            && incoming().userId == get(/databases/$(database)/documents/products/$(incoming().productId)).data.addedBy.userId
+            && existsAfter(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + incoming().productId))
+          )
         );
       allow update: if isSignedIn() && isEmailVerified() && isValidId(notifId)
         && isValidNotification(incoming())
@@ -808,7 +1028,8 @@ service cloud.firestore {
           'heroAutoSlideSeconds', 'defaultDarkMode', 'telegramUrl',
           'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
           'liveScreenVideoUrl', 'linkPreviewImageUrl', 'storeLogoUrl',
-          'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions', 'updatedAt'
+          'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions',
+          'requireToolApproval', 'updatedAt'
         ]);
       allow delete: if false;
     }

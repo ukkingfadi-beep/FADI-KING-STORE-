@@ -4,6 +4,35 @@ export type CurrencyMode = 'USD' | 'PKR' | 'BOTH';
 export type ChatRole = 'owner' | 'admin' | 'user';
 export type IconShape = 'circle' | 'square' | 'rect';
 export type IconFit = 'cover' | 'contain';
+export type ToolApprovalStatus = 'approved' | 'pending' | 'rejected';
+export type AdminActivityAction = 'added' | 'edited' | 'deleted' | 'approved' | 'rejected';
+
+export interface ProductAddedBy {
+  userId: string;
+  name: string;
+  email: string;
+  role: 'owner' | 'admin' | 'tool_manager';
+}
+
+export interface ToolManagerRecord {
+  uid: string;
+  name: string;
+  email: string;
+  granted_by: string;
+  created_at: string;
+}
+
+export interface AdminActivityLog {
+  id: string;
+  manager_id: string;
+  manager_name: string;
+  manager_email: string;
+  action: AdminActivityAction;
+  tool_id: string;
+  tool_title: string;
+  details: string;
+  created_at: string;
+}
 
 export interface UserProfile {
   id: string;
@@ -50,6 +79,8 @@ export interface Product {
   sales_count: number;
   is_featured: boolean;
   created_at: string;
+  added_by?: ProductAddedBy;
+  approval_status?: ToolApprovalStatus;
   // Admin-only fields (stored in protected /product_deliverables/{id})
   delivery_url?: string;
   license_key_template?: string;
@@ -66,6 +97,11 @@ export interface PurchaseRecord {
   delivery_url: string;
   license_key: string;
   notice_text: string;
+  vendor_id?: string;
+  vendor_name?: string;
+  vendor_email?: string;
+  buyer_name?: string;
+  buyer_email?: string;
   created_at: string;
 }
 
@@ -143,7 +179,8 @@ export interface AppNotification {
   title: string;
   body: string;
   audio_url?: string;
-  type: 'deposit' | 'purchase' | 'release' | 'system';
+  type: 'deposit' | 'purchase' | 'sale' | 'release' | 'system';
+  product_id?: string;
   is_read: boolean;
   created_at: string;
 }
@@ -170,6 +207,7 @@ export interface SiteSettings {
   link_preview_title?: string;
   link_preview_description?: string;
   deposit_instructions: string;
+  require_tool_approval?: boolean;
 }
 
 export interface AdminStats {

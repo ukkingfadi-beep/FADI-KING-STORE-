@@ -82,6 +82,7 @@ import {
 import {
   adminFetchAllUsers,
   checkIsAdminUser,
+  checkIsToolManagerUser,
   clearAllNotificationsForUser,
   DEFAULT_SITE_SETTINGS,
   deleteNotificationItem,
@@ -126,6 +127,7 @@ import { ChatRoom } from './components/ChatRoom';
 import { OfficialChannel } from './components/OfficialChannel';
 import { WalletView, PurchasesView } from './components/WalletAndPurchases';
 import { AdminPanel, type AdminSection } from './components/AdminPanel';
+import { ToolManagerDashboard } from './components/ToolManagerDashboard';
 import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
@@ -206,6 +208,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isToolManager, setIsToolManager] = useState(false);
   const [adminUsersMap, setAdminUsersMap] = useState<Record<string, UserProfile>>({});
   const [adminRequestedSection, setAdminRequestedSection] = useState<AdminSection | null>(null);
 
@@ -639,6 +642,7 @@ export default function App() {
       if (!fbUser) {
         setUser(null);
         setIsAdmin(false);
+        setIsToolManager(false);
         setPurchases([]);
         setDepositRequests([]);
         setNotifications([]);
@@ -649,9 +653,10 @@ export default function App() {
       }
 
       try {
-        const [profile, adminFlag, serverBanned] = await Promise.all([
+        const [profile, adminFlag, managerFlag, serverBanned] = await Promise.all([
           ensureUserProfile(fbUser),
           checkIsAdminUser(fbUser),
+          checkIsToolManagerUser(fbUser),
           verifyGlobalBanStatusOnLoad(fbUser.uid),
         ]);
         const resolvedProfile: UserProfile =
@@ -660,6 +665,7 @@ export default function App() {
             : profile;
         setUser(resolvedProfile);
         setIsAdmin(adminFlag);
+        setIsToolManager(!adminFlag && managerFlag);
         if (getNotificationPermissionState() === 'granted') {
           registerPushDevice(resolvedProfile, adminFlag).catch(() => {});
         }
@@ -676,6 +682,7 @@ export default function App() {
       } catch {
         setUser(null);
         setIsAdmin(false);
+        setIsToolManager(false);
       } finally {
         setAuthReady(true);
       }
@@ -1020,6 +1027,16 @@ export default function App() {
       )
     );
 
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'tool_managers', uid),
+        (snap) => {
+          setIsToolManager(!isAdmin && snap.exists());
+        },
+        () => {}
+      )
+    );
+
     return () => {
       for (const u of unsubs) u();
     };
@@ -1178,7 +1195,10 @@ export default function App() {
         !(b.id === 'ban_hero_2' && b.title === 'FADI KING MD')
     );
 
-    const productSlides: Banner[] = products.slice(0, 4).map((prod, idx) => {
+    const liveForSlides = products.filter(
+      (p) => !p.approval_status || p.approval_status === 'approved'
+    );
+    const productSlides: Banner[] = liveForSlides.slice(0, 4).map((prod, idx) => {
       return {
         id: `hero_prod_${prod.id}`,
         kicker: `EXCLUSIVE VIP TOOLKIT${prod.badge ? ` · ${prod.badge.toUpperCase()}` : ''}`,
@@ -1225,9 +1245,14 @@ export default function App() {
     return () => clearInterval(timer);
   }, [heroBanners.length, settings.hero_auto_slide_seconds]);
 
+  const liveProducts = useMemo(
+    () => products.filter((p) => !p.approval_status || p.approval_status === 'approved'),
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = products.filter((p) => {
+    const list = liveProducts.filter((p) => {
       if (selectedCategory !== 'all' && p.category_slug !== selectedCategory) return false;
       if (modeFilter !== 'all' && p.purchase_mode !== modeFilter) return false;
       if (q) {
@@ -1240,7 +1265,7 @@ export default function App() {
     if (sortBy === 'price_asc') return [...list].sort((a, b) => a.price - b.price);
     if (sortBy === 'price_desc') return [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [products, selectedCategory, modeFilter, searchQuery, sortBy]);
+  }, [liveProducts, selectedCategory, modeFilter, searchQuery, sortBy]);
 
   const ownedProductMap = useMemo(() => {
     const map = new Map<string, PurchaseRecord>();
@@ -1255,7 +1280,7 @@ export default function App() {
   const handleBannerAction = (banner: Banner) => {
     if (banner.cta_target === 'product') {
       const targetProd =
-        products.find((p) => p.id === banner.product_id) || products[0] || null;
+        liveProducts.find((p) => p.id === banner.product_id) || liveProducts[0] || null;
       if (targetProd) {
         setSelectedProduct(targetProd);
         return;
@@ -1287,6 +1312,7 @@ export default function App() {
     await signOutFirebase();
     setUser(null);
     setIsAdmin(false);
+    setIsToolManager(false);
     setPurchases([]);
     setDepositRequests([]);
   };
@@ -1698,7 +1724,7 @@ export default function App() {
               {/* 1. Double-Gold-Framed 3D Hero Showcase Card (FIRST — matching luxury reference) */}
               {activeHero && (() => {
                 const linkedProduct =
-                  products.find((p) => p.id === activeHero.product_id) || products[0] || null;
+                  liveProducts.find((p) => p.id === activeHero.product_id) || liveProducts[0] || null;
                 const polishedHero = getPolishedBannerCopy(activeHero, linkedProduct);
                 const heroPriceText = linkedProduct
                   ? formatPriceDisplay(
@@ -2862,23 +2888,32 @@ export default function App() {
             </motion.div>
           )}
 
-          {/* HIDDEN ADMIN PANEL (Accessible ONLY via clicking Brand Name in header/menu) */}
+          {/* HIDDEN ADMIN / SUB-ADMIN PANEL (Accessible via clicking Brand Name in header/menu) */}
           {activeTab === 'admin' && (
-            <AdminPanel
-              user={user}
-              isAdmin={isAdmin}
-              products={products}
-              categories={categories}
-              banners={banners}
-              announcements={announcements}
-              channelPosts={channelPosts}
-              settings={settings}
-              requestedSection={adminRequestedSection}
-              onSectionConsumed={() => setAdminRequestedSection(null)}
-              onOpenAuth={() => setAuthModalOpen(true)}
-              onBackToStore={() => setActiveTab('home')}
-              onUsersLoaded={handleUsersLoaded}
-            />
+            !isAdmin && isToolManager && user ? (
+              <ToolManagerDashboard
+                user={user}
+                categories={categories}
+                settings={settings}
+                onBackToStore={() => setActiveTab('home')}
+              />
+            ) : (
+              <AdminPanel
+                user={user}
+                isAdmin={isAdmin}
+                products={products}
+                categories={categories}
+                banners={banners}
+                announcements={announcements}
+                channelPosts={channelPosts}
+                settings={settings}
+                requestedSection={adminRequestedSection}
+                onSectionConsumed={() => setAdminRequestedSection(null)}
+                onOpenAuth={() => setAuthModalOpen(true)}
+                onBackToStore={() => setActiveTab('home')}
+                onUsersLoaded={handleUsersLoaded}
+              />
+            )
           )}
           </motion.div>
           </AnimatePresence>

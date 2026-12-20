@@ -23,6 +23,8 @@ import suiteProImg from '../assets/images/tool_premium_suite_1796652854114.jpg';
 import autoScriptImg from '../assets/images/tool_automation_script_1796652854811.jpg';
 import osintRadarImg from '../assets/images/tool_osint_radar_1796652854641.jpg';
 import type {
+  AdminActivityAction,
+  AdminActivityLog,
   Announcement,
   AppNotification,
   BanAppeal,
@@ -35,11 +37,14 @@ import type {
   DepositRequest,
   MediaType,
   Product,
+  ProductAddedBy,
   PurchaseMode,
   PurchaseRecord,
   ReferralStat,
   SiteAnalyticsSummary,
   SiteSettings,
+  ToolApprovalStatus,
+  ToolManagerRecord,
   UserProfile,
 } from '../types';
 import {
@@ -87,6 +92,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'Fadi King MD Digital Store (Fadi King Store, Fahad King Store & Mr Fadi King Store) — Official FADI KING MD VIP digital toolkit, pro apps, security utilities, and instant wallet delivery.',
   deposit_instructions:
     'Send via EasyPaisa (0300-0000000), JazzCash (0301-0000000), or USDT TRC20, then submit your TID below for manual verification.',
+  require_tool_approval: false,
 };
 
 export const STARTER_CATEGORIES: Category[] = [
@@ -307,6 +313,23 @@ export function mapCategory(id: string, data: Record<string, unknown>): Category
 }
 
 export function mapProduct(id: string, data: Record<string, unknown>): Product {
+  const rawAdded = data.addedBy as Record<string, unknown> | undefined;
+  const added_by: ProductAddedBy | undefined =
+    rawAdded && typeof rawAdded === 'object' && typeof rawAdded.userId === 'string'
+      ? {
+          userId: String(rawAdded.userId),
+          name: String(rawAdded.name || 'Vendor'),
+          email: String(rawAdded.email || ''),
+          role:
+            rawAdded.role === 'tool_manager' || rawAdded.role === 'owner' || rawAdded.role === 'admin'
+              ? rawAdded.role
+              : 'tool_manager',
+        }
+      : undefined;
+  const rawStatus = data.approvalStatus;
+  const approval_status: ToolApprovalStatus =
+    rawStatus === 'pending' || rawStatus === 'rejected' ? rawStatus : 'approved';
+
   return {
     id,
     title: String(data.title || ''),
@@ -329,6 +352,8 @@ export function mapProduct(id: string, data: Record<string, unknown>): Product {
     sales_count: Number(data.salesCount ?? 0),
     is_featured: Boolean(data.isFeatured),
     created_at: toIsoString(data.createdAt),
+    added_by,
+    approval_status,
   };
 }
 
@@ -405,6 +430,7 @@ export function mapNotification(id: string, data: Record<string, unknown>): AppN
     body: String(data.body || ''),
     audio_url: String(data.audioUrl || ''),
     type: (data.type as AppNotification['type']) || 'system',
+    product_id: data.productId ? String(data.productId) : undefined,
     is_read: Boolean(data.isRead),
     created_at: toIsoString(data.createdAt),
   };
@@ -463,6 +489,11 @@ export function mapPurchaseRecord(
     delivery_url: deliveryUrl,
     license_key: String(data.licenseKey || ''),
     notice_text: String(data.noticeText || ''),
+    vendor_id: data.vendorId ? String(data.vendorId) : undefined,
+    vendor_name: data.vendorName ? String(data.vendorName) : undefined,
+    vendor_email: data.vendorEmail ? String(data.vendorEmail) : undefined,
+    buyer_name: data.buyerName ? String(data.buyerName) : undefined,
+    buyer_email: data.buyerEmail ? String(data.buyerEmail) : undefined,
     created_at: toIsoString(data.createdAt),
   };
 }
@@ -505,6 +536,40 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
       data.linkPreviewDescription || DEFAULT_SITE_SETTINGS.link_preview_description || ''
     ),
     deposit_instructions: String(data.depositInstructions || DEFAULT_SITE_SETTINGS.deposit_instructions),
+    require_tool_approval: Boolean(data.requireToolApproval),
+  };
+}
+
+export function mapToolManagerRecord(id: string, data: Record<string, unknown>): ToolManagerRecord {
+  return {
+    uid: String(data.uid || id),
+    name: String(data.name || 'Tool Manager'),
+    email: String(data.email || ''),
+    granted_by: String(data.grantedBy || ''),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export function mapAdminActivityLog(id: string, data: Record<string, unknown>): AdminActivityLog {
+  const rawAction = data.action;
+  const action: AdminActivityAction =
+    rawAction === 'added' ||
+    rawAction === 'edited' ||
+    rawAction === 'deleted' ||
+    rawAction === 'approved' ||
+    rawAction === 'rejected'
+      ? rawAction
+      : 'edited';
+  return {
+    id,
+    manager_id: String(data.managerId || ''),
+    manager_name: String(data.managerName || 'Tool Manager'),
+    manager_email: String(data.managerEmail || ''),
+    action,
+    tool_id: String(data.toolId || ''),
+    tool_title: String(data.toolTitle || ''),
+    details: String(data.details || ''),
+    created_at: toIsoString(data.createdAt),
   };
 }
 
@@ -519,6 +584,16 @@ export async function checkIsAdminUser(fbUser: FirebaseUser | null): Promise<boo
   }
   try {
     const snap = await getDoc(doc(db, 'admins', fbUser.uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function checkIsToolManagerUser(fbUser: FirebaseUser | null): Promise<boolean> {
+  if (!fbUser || !fbUser.emailVerified) return false;
+  try {
+    const snap = await getDoc(doc(db, 'tool_managers', fbUser.uid));
     return snap.exists();
   } catch {
     return false;
@@ -809,9 +884,10 @@ export async function purchaseProductAtomic(params: {
   const licenseKey = `FKMD-${randCode}-${Date.now().toString(36).toUpperCase().slice(-4)}`;
   const newBalance = Math.max(0, Number((user.wallet_balance - product.price).toFixed(4)));
   const notifId = `pur_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const vendor = product.added_by;
+  const isToolManagerSale = Boolean(vendor && vendor.userId && vendor.role === 'tool_manager');
 
-  const batch = writeBatch(db);
-  batch.set(purchaseRef, {
+  const purchasePayload: Record<string, unknown> = {
     userId: user.id,
     productId: product.id,
     productTitle: clip(product.title, 120),
@@ -821,8 +897,19 @@ export async function purchaseProductAtomic(params: {
     accessKeyHash,
     licenseKey: clip(licenseKey, 80),
     noticeText: clip(product.notice_text, 400),
+    buyerName: clip(user.username || 'Member', 60),
+    buyerEmail: clip(user.email || '', 120),
     createdAt: serverTimestamp(),
-  });
+  };
+
+  if (vendor?.userId) {
+    purchasePayload.vendorId = vendor.userId;
+    purchasePayload.vendorName = clip(vendor.name || 'Tool Manager', 60);
+    purchasePayload.vendorEmail = clip(vendor.email || '', 120);
+  }
+
+  const batch = writeBatch(db);
+  batch.set(purchaseRef, purchasePayload);
 
   batch.update(doc(db, 'users', user.id), {
     walletBalance: newBalance,
@@ -842,6 +929,22 @@ export async function purchaseProductAtomic(params: {
     isRead: false,
     createdAt: serverTimestamp(),
   });
+
+  if (isToolManagerSale && vendor) {
+    const saleNotifId = `sale_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    batch.set(doc(db, 'notifications', saleNotifId), {
+      userId: vendor.userId,
+      productId: product.id,
+      title: 'New Tool Sale!',
+      body: clip(
+        `"${product.title}" sold to ${user.username || user.email} for $${Number(product.price).toFixed(2)}.`,
+        300
+      ),
+      type: 'sale',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+  }
 
   try {
     await batch.commit();
@@ -866,6 +969,11 @@ export async function purchaseProductAtomic(params: {
       delivery_url: deliveryUrl,
       license_key: licenseKey,
       notice_text: product.notice_text,
+      vendor_id: vendor?.userId,
+      vendor_name: vendor?.name,
+      vendor_email: vendor?.email,
+      buyer_name: user.username,
+      buyer_email: user.email,
       created_at: new Date().toISOString(),
     },
     newBalance,
@@ -1265,6 +1373,7 @@ export async function adminSaveProduct(params: {
     } else {
       batch.set(doc(db, 'products', productId), {
         ...productData,
+        approvalStatus: 'approved',
         salesCount: 0,
         createdAt: serverTimestamp(),
       });
@@ -1636,6 +1745,7 @@ export async function adminSaveStoreSettings(settings: SiteSettings): Promise<vo
       linkPreviewTitle: clip(settings.link_preview_title || '', 120),
       linkPreviewDescription: clip(settings.link_preview_description || '', 300),
       depositInstructions: clip(settings.deposit_instructions, 600),
+      requireToolApproval: Boolean(settings.require_tool_approval),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -2075,5 +2185,248 @@ export async function adminFetchAnalyticsSummaryFromFirestore(
     handleFirestoreError(err, OperationType.LIST, 'site_visits');
   }
 }
+
+// -----------------------------------------------------------------------------
+// Tool Manager (Sub-Admin Vendor) RBAC, Activity Logs & Isolated Tool CRUD
+// -----------------------------------------------------------------------------
+
+export async function adminFetchToolManagers(): Promise<ToolManagerRecord[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'tool_managers'), limit(200)));
+    return sortByCreatedDesc(snap.docs.map((d) => mapToolManagerRecord(d.id, d.data())));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'tool_managers');
+  }
+}
+
+export async function adminPromoteToolManager(
+  targetUser: UserProfile,
+  grantedByEmail: string
+): Promise<void> {
+  try {
+    await setDoc(doc(db, 'tool_managers', targetUser.id), {
+      uid: targetUser.id,
+      name: clip(targetUser.username || targetUser.email.split('@')[0] || 'Tool Manager', 60),
+      email: clip(targetUser.email, 120),
+      grantedBy: clip(grantedByEmail || OWNER_EMAIL, 120),
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `tool_managers/${targetUser.id}`);
+  }
+}
+
+export async function adminRevokeToolManager(uid: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'tool_managers', uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `tool_managers/${uid}`);
+  }
+}
+
+export async function writeAdminActivityLog(params: {
+  managerId: string;
+  managerName: string;
+  managerEmail: string;
+  action: AdminActivityAction;
+  toolId: string;
+  toolTitle: string;
+  details?: string;
+}): Promise<void> {
+  const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  try {
+    await setDoc(doc(db, 'admin_activity_logs', logId), {
+      managerId: params.managerId,
+      managerName: clip(params.managerName || 'Tool Manager', 60),
+      managerEmail: clip(params.managerEmail || 'unknown@local', 120),
+      action: params.action,
+      toolId: params.toolId,
+      toolTitle: clip(params.toolTitle || 'Untitled Tool', 120),
+      details: clip(params.details || '', 300),
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Do not block primary action if audit write fails transiently
+  }
+}
+
+export async function adminFetchActivityLogs(): Promise<AdminActivityLog[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'admin_activity_logs'), orderBy('createdAt', 'desc'), limit(200))
+    );
+    return snap.docs.map((d) => mapAdminActivityLog(d.id, d.data()));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'admin_activity_logs');
+  }
+}
+
+export async function adminSetProductApprovalStatus(params: {
+  product: Product;
+  status: ToolApprovalStatus;
+  adminUser: UserProfile;
+}): Promise<void> {
+  const { product, status, adminUser } = params;
+  try {
+    await updateDoc(doc(db, 'products', product.id), {
+      approvalStatus: status,
+    });
+    await writeAdminActivityLog({
+      managerId: adminUser.id,
+      managerName: adminUser.username || 'Owner',
+      managerEmail: adminUser.email,
+      action: status === 'approved' ? 'approved' : 'rejected',
+      toolId: product.id,
+      toolTitle: product.title,
+      details:
+        status === 'approved'
+          ? `Approved tool from ${product.added_by?.email || 'Tool Manager'} for live storefront.`
+          : `Rejected tool from ${product.added_by?.email || 'Tool Manager'}.`,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `products/${product.id}`);
+  }
+}
+
+export async function managerSaveProduct(params: {
+  manager: UserProfile;
+  requireApproval: boolean;
+  editingProduct: Product | null;
+  title: string;
+  mediaUrl: string;
+  mediaType: MediaType;
+  mediaSize: 'cover' | 'contain';
+  mediaHeight?: number;
+  price: number;
+  pricePkr?: number;
+  deliveryUrl: string;
+  licenseKeyTemplate: string;
+  categorySlug: string;
+  badge: string;
+  tags: string;
+  description: string;
+  noticeText: string;
+  purchaseMode: PurchaseMode;
+  accessPassword?: string;
+}): Promise<{ productId: string; approvalStatus: ToolApprovalStatus }> {
+  const { manager, editingProduct } = params;
+  const productId =
+    editingProduct?.id || `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const clampedHeight = Math.min(560, Math.max(0, Number(params.mediaHeight) || 0));
+  const nextApprovalStatus: ToolApprovalStatus = editingProduct
+    ? editingProduct.approval_status || 'approved'
+    : params.requireApproval
+    ? 'pending'
+    : 'approved';
+
+  const editableFields: Record<string, unknown> = {
+    title: clip(params.title, 120),
+    mediaUrl: clip(params.mediaUrl, 150000),
+    mediaType: params.mediaType,
+    mediaSize: params.mediaSize,
+    mediaHeight: clampedHeight,
+    price: Math.max(0, Number(Number(params.price).toFixed(4))),
+    ...(params.pricePkr !== undefined && Number.isFinite(params.pricePkr)
+      ? { pricePkr: Math.max(0, Math.round(params.pricePkr)) }
+      : {}),
+    categorySlug: clip(params.categorySlug || 'security-tools', 60),
+    badge: clip(params.badge || 'NEW', 24),
+    tags: clip(params.tags, 140),
+    description: clip(params.description, 1000),
+    noticeText: clip(params.noticeText, 400),
+    purchaseMode: params.purchaseMode,
+    isFeatured: true,
+  };
+
+  const batch = writeBatch(db);
+
+  try {
+    if (editingProduct) {
+      batch.update(doc(db, 'products', productId), editableFields);
+      batch.set(
+        doc(db, 'product_deliverables', productId),
+        {
+          productId,
+          deliveryUrl: clip(params.deliveryUrl, 2000),
+          licenseKeyTemplate: clip(params.licenseKeyTemplate || 'FKMD-{RAND}', 80),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } else {
+      batch.set(doc(db, 'products', productId), {
+        ...editableFields,
+        rating: 4.9,
+        salesCount: 0,
+        addedBy: {
+          userId: manager.id,
+          name: clip(manager.username || manager.email.split('@')[0] || 'Tool Manager', 60),
+          email: clip(manager.email, 120),
+          role: 'tool_manager',
+        },
+        approvalStatus: nextApprovalStatus,
+        createdAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'product_deliverables', productId), {
+        productId,
+        deliveryUrl: clip(params.deliveryUrl, 2000),
+        licenseKeyTemplate: clip(params.licenseKeyTemplate || 'FKMD-{RAND}', 80),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    if (params.purchaseMode === 'password' && (params.accessPassword || '').trim()) {
+      const keyHash = await sha256Hex(`fkmd:${productId}:${params.accessPassword!.trim()}`);
+      batch.set(doc(db, 'product_keys', productId), {
+        productId,
+        keyHash,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+
+    await writeAdminActivityLog({
+      managerId: manager.id,
+      managerName: manager.username || 'Tool Manager',
+      managerEmail: manager.email,
+      action: editingProduct ? 'edited' : 'added',
+      toolId: productId,
+      toolTitle: params.title,
+      details: editingProduct
+        ? `Updated tool listing (price $${Number(params.price).toFixed(2)}).`
+        : nextApprovalStatus === 'pending'
+        ? 'Submitted new tool for Owner review (Pending Approval).'
+        : `Published new tool live ($${Number(params.price).toFixed(2)}).`,
+    });
+
+    return { productId, approvalStatus: nextApprovalStatus };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `products/${productId}`);
+  }
+}
+
+export async function managerDeleteProduct(product: Product, manager: UserProfile): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'products', product.id));
+    batch.delete(doc(db, 'product_deliverables', product.id));
+    batch.delete(doc(db, 'product_keys', product.id));
+    await batch.commit();
+
+    await writeAdminActivityLog({
+      managerId: manager.id,
+      managerName: manager.username || 'Tool Manager',
+      managerEmail: manager.email,
+      action: 'deleted',
+      toolId: product.id,
+      toolTitle: product.title,
+      details: 'Deleted own tool listing.',
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `products/${product.id}`);
+  }
+}
+
 
 

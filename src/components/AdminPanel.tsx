@@ -50,10 +50,15 @@ import {
   Copy,
   Check,
   Eye,
+  Clock,
+  Store,
+  ClipboardList,
+  UserCog,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
 import type {
+  AdminActivityLog,
   AdminStats,
   Announcement,
   AppNotification,
@@ -71,6 +76,7 @@ import type {
   PurchaseRecord,
   SiteAnalyticsSummary,
   SiteSettings,
+  ToolManagerRecord,
   UserProfile,
 } from '../types';
 import {
@@ -99,6 +105,7 @@ import {
   adminDeleteChannelPost,
   adminDeleteNotification,
   adminDeleteProduct,
+  adminFetchActivityLogs,
   adminFetchAnalyticsSummaryFromFirestore,
   adminFetchAllBanAppeals,
   adminFetchAllDeposits,
@@ -106,10 +113,14 @@ import {
   adminFetchAllUsers,
   adminFetchProductDeliverable,
   adminFetchStatsAndAllPurchases,
+  adminFetchToolManagers,
   adminGrantRole,
+  adminPromoteToolManager,
   adminReviewBanAppeal,
+  adminRevokeToolManager,
   adminSaveProduct,
   adminSaveStoreSettings,
+  adminSetProductApprovalStatus,
   adminUpdateBanner,
   adminUpdateBannerHeight,
   adminUpdateCategoryIcon,
@@ -118,6 +129,7 @@ import {
   BOOTSTRAPPED_ADMIN_EMAIL,
   initializeStarterCatalogOnce,
   isOwnerEmail,
+  writeAdminActivityLog,
 } from '../lib/firestoreStore';
 import { auth, uploadBrandPreviewToFirebaseStorage } from '../lib/firebase';
 import {
@@ -151,6 +163,8 @@ export type AdminSection =
   | 'appeals'
   | 'deposits'
   | 'products'
+  | 'vendor_sales'
+  | 'activity_logs'
   | 'users'
   | 'channel'
   | 'banners'
@@ -221,7 +235,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [postPinned, setPostPinned] = useState(false);
   const [bcTitle, setBcTitle] = useState('');
   const [bcBody, setBcBody] = useState('');
-  const [bcType, setBcType] = useState<'system' | 'release' | 'deposit' | 'purchase'>('system');
+  const [bcType, setBcType] = useState<'system' | 'release' | 'deposit' | 'purchase' | 'sale'>('system');
   const [bcAudioUrl, setBcAudioUrl] = useState('');
   const [editingNotifId, setEditingNotifId] = useState<string | null>(null);
   const [adminNotifications, setAdminNotifications] = useState<AppNotification[]>([]);
@@ -286,6 +300,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     fcmServerConfigured: boolean;
     fcmVapidConfigured: boolean;
   }>({ fcmServerConfigured: false, fcmVapidConfigured: false });
+  const [toolManagers, setToolManagers] = useState<ToolManagerRecord[]>([]);
+  const [activityLogs, setActivityLogs] = useState<AdminActivityLog[]>([]);
+  const [productListFilter, setProductListFilter] = useState<'all' | 'pending' | 'managers'>('all');
 
   useEffect(() => {
     setDraftSettings(liveSettings);
@@ -379,6 +396,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       serverPush,
       fetchedNotifs,
       fetchedAppeals,
+      fetchedManagers,
+      fetchedLogs,
     ] = await Promise.all([
       adminFetchAllUsers(),
       adminFetchAllDeposits(),
@@ -387,6 +406,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       fetchPushServerStatus(),
       adminFetchAllNotifications().catch(() => [] as AppNotification[]),
       adminFetchAllBanAppeals().catch(() => [] as BanAppeal[]),
+      adminFetchToolManagers().catch(() => [] as ToolManagerRecord[]),
+      adminFetchActivityLogs().catch(() => [] as AdminActivityLog[]),
     ]);
     setUsers(fetchedUsers);
     onUsersLoaded(fetchedUsers);
@@ -396,6 +417,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setPushServerStatus(serverPush);
     setAdminNotifications(fetchedNotifs);
     setBanAppeals(fetchedAppeals);
+    setToolManagers(fetchedManagers);
+    setActivityLogs(fetchedLogs);
 
     const defaults: Record<string, string> = {};
     for (const d of fetchedDeposits) {
@@ -698,13 +721,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   const pendingAppealsCount = banAppeals.filter((a) => a.status === 'pending').length;
+  const pendingToolsCount = products.filter((p) => p.approval_status === 'pending').length;
+  const toolManagerIds = new Set(toolManagers.map((m) => m.uid));
+  const vendorSales = allPurchases.filter(
+    (p) => Boolean(p.vendor_id) && !isOwnerEmail(p.vendor_email)
+  );
 
   const tabs: { id: AdminSection; label: string; icon: React.ElementType; count?: number }[] = [
     { id: 'overview', label: 'Overview', icon: ShieldCheck },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'appeals', label: 'Appeals', icon: Scale, count: pendingAppealsCount },
     { id: 'deposits', label: 'Deposits', icon: Wallet, count: stats?.pending_deposits },
-    { id: 'products', label: 'Products', icon: Package },
+    { id: 'products', label: 'Products', icon: Package, count: pendingToolsCount || undefined },
+    { id: 'vendor_sales', label: 'Tool Manager Sales', icon: Store, count: vendorSales.length || undefined },
+    { id: 'activity_logs', label: 'Activity Log', icon: ClipboardList },
     { id: 'users', label: 'Users & Site Ban', icon: Users },
     { id: 'channel', label: 'Channel & Alerts', icon: Radio },
     { id: 'banners', label: 'Showcase & Icons', icon: ImageIcon },
@@ -1759,70 +1789,314 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </button>
           </form>
 
-          {/* Existing Products List */}
+          {/* Existing Products List with Manager Attribution & Approval Queue */}
           <div className="lg:col-span-3 space-y-3">
-            {products.map((p) => {
-              const pd = formatPriceDisplay(p.price, liveSettings, p.price_pkr);
-              return (
-                <div
-                  key={p.id}
-                  className="fk-card-3d rounded-2xl p-3.5 flex items-center justify-between gap-3"
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                { id: 'all', label: `All (${products.length})` },
+                { id: 'pending', label: `Pending Review (${pendingToolsCount})` },
+                {
+                  id: 'managers',
+                  label: `Tool Managers (${products.filter((p) => p.added_by?.role === 'tool_manager').length})`,
+                },
+              ] as const).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setProductListFilter(f.id)}
+                  className={`h-8 px-3 rounded-xl text-[11px] font-bold transition-all ${
+                    productListFilter === f.id
+                      ? 'fk-pill-violet-active'
+                      : 'fk-pill-dark-3d text-slate-600 dark:text-slate-300'
+                  }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {p.media_type === 'video' ? (
-                      <ResolvedVideo
-                        src={p.image_url}
-                        muted
-                        preload="metadata"
-                        className="w-16 h-12 rounded-xl object-cover bg-slate-900 shrink-0"
-                      />
-                    ) : (
-                      <ResolvedImage
-                        src={p.image_url}
-                        alt={p.title}
-                        className="w-16 h-12 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
-                        {p.title}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                        <span className="font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
-                          {pd.primary}
-                        </span>
-                        <span>·</span>
-                        <span>{p.badge}</span>
-                        <span>·</span>
-                        <span>{p.media_type === 'video' ? 'Video' : 'Photo'}</span>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {products
+              .filter((p) => {
+                if (productListFilter === 'pending') return p.approval_status === 'pending';
+                if (productListFilter === 'managers') return p.added_by?.role === 'tool_manager';
+                return true;
+              })
+              .map((p) => {
+                const pd = formatPriceDisplay(p.price, liveSettings, p.price_pkr);
+                const isVendorTool = p.added_by?.role === 'tool_manager';
+                return (
+                  <div
+                    key={p.id}
+                    className={`fk-card-3d rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      p.approval_status === 'pending' ? 'border border-amber-400/50' : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {p.media_type === 'video' ? (
+                        <ResolvedVideo
+                          src={p.image_url}
+                          muted
+                          preload="metadata"
+                          className="w-16 h-12 rounded-xl object-cover bg-slate-900 shrink-0"
+                        />
+                      ) : (
+                        <ResolvedImage
+                          src={p.image_url}
+                          alt={p.title}
+                          className="w-16 h-12 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                            {p.title}
+                          </span>
+                          {p.approval_status === 'pending' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                              <Clock className="w-2.5 h-2.5" />
+                              Pending Review
+                            </span>
+                          )}
+                          {p.approval_status === 'rejected' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-700 dark:text-rose-300 text-[10px] font-bold">
+                              <XCircle className="w-2.5 h-2.5" />
+                              Rejected
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                            {pd.primary}
+                          </span>
+                          <span>·</span>
+                          <span>{p.badge}</span>
+                          <span>·</span>
+                          <span>{p.media_type === 'video' ? 'Video' : 'Photo'}</span>
+                        </div>
+                        {isVendorTool && p.added_by && (
+                          <div className="mt-1 text-[10px] font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-1">
+                            <Store className="w-3 h-3 shrink-0" />
+                            <span className="truncate">
+                              Added by: {p.added_by.name} ({p.added_by.email})
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {p.approval_status !== 'approved' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminSetProductApprovalStatus({
+                              product: p,
+                              status: 'approved',
+                              adminUser: user,
+                            });
+                            setFeedback(`Approved "${p.title}" — now live on the storefront.`);
+                            await loadAdminData();
+                          }}
+                          className="h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Approve
+                        </button>
+                      )}
+                      {p.approval_status === 'pending' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminSetProductApprovalStatus({
+                              product: p,
+                              status: 'rejected',
+                              adminUser: user,
+                            });
+                            setFeedback(`Rejected "${p.title}".`);
+                            await loadAdminData();
+                          }}
+                          className="h-8 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold inline-flex items-center gap-1"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          Reject
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => startEditProduct(p)}
+                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600"
+                        title="Edit (Owner Override)"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminDeleteProduct(p.id);
+                          await writeAdminActivityLog({
+                            managerId: user.id,
+                            managerName: user.username || 'Owner',
+                            managerEmail: user.email,
+                            action: 'deleted',
+                            toolId: p.id,
+                            toolTitle: p.title,
+                            details: isVendorTool
+                              ? `Owner override: deleted tool added by ${p.added_by?.email || 'Tool Manager'}.`
+                              : 'Owner deleted product.',
+                          });
+                          await loadAdminData();
+                        }}
+                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-600"
+                        title="Delete (Owner Override)"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => startEditProduct(p)}
-                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600"
-                      title="Edit"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await adminDeleteProduct(p.id);
-                        await loadAdminData();
-                      }}
-                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-600"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
+        </div>
+      )}
+
+      {/* TOOL MANAGER SALES REPORT (Filtered separately from Owner's own sales) */}
+      {section === 'vendor_sales' && (() => {
+        const totalVendorUsd = vendorSales.reduce((sum, s) => sum + Number(s.price_paid || 0), 0);
+        const totalVendorDisplay = formatPriceDisplay(totalVendorUsd, liveSettings);
+        return (
+          <div className="space-y-4">
+            <div className="fk-card-gold-3d rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-bold text-base text-slate-900 dark:text-[#F8E2A3] flex items-center gap-2">
+                  <Store className="w-4 h-4 text-purple-500 dark:text-purple-300" />
+                  Tool Manager Sales Report
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-[#CFC6E6]/80 mt-0.5">
+                  Shows ONLY tools sold by promoted Tool Managers (Owner&apos;s own sales excluded).
+                </p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="px-3 py-1.5 rounded-xl fk-well-3d text-xs font-bold text-slate-800 dark:text-white tabular-nums">
+                  Orders: {vendorSales.length}
+                </span>
+                <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-xs font-mono font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                  {totalVendorDisplay.primary}
+                </span>
+              </div>
+            </div>
+
+            {vendorSales.length === 0 ? (
+              <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                No Tool Manager sales recorded yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {vendorSales.map((s) => {
+                  const p = formatPriceDisplay(s.price_paid, liveSettings);
+                  return (
+                    <div
+                      key={s.id}
+                      className="fk-card-3d rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                          {s.product_title}
+                        </div>
+                        <div className="text-xs text-purple-700 dark:text-purple-300 font-semibold">
+                          Manager: {s.vendor_name || 'Tool Manager'}{' '}
+                          <span className="font-mono text-[11px]">({s.vendor_email || s.vendor_id})</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Customer: <strong className="text-slate-700 dark:text-slate-200">{s.buyer_name || 'Customer'}</strong>{' '}
+                          {s.buyer_email ? `(${s.buyer_email})` : ''} · Order {s.id.slice(0, 14)}
+                        </div>
+                      </div>
+                      <div className="text-left sm:text-right shrink-0">
+                        <div className="font-mono font-extrabold text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {p.primary}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {formatTimeAgo(s.created_at)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* ADMIN ACTIVITY LOG (Owner Panel Audit Feed) */}
+      {section === 'activity_logs' && (
+        <div className="space-y-4">
+          <div className="fk-card-3d rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display font-bold text-base text-slate-900 dark:text-[#F8E2A3] flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 text-amber-500 dark:text-amber-300" />
+                Tool Manager Activity Log
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Immutable audit trail of tools added, edited, deleted, approved, or rejected.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadAdminData()}
+              className="h-9 px-3 rounded-xl fk-pill-dark-3d text-xs font-bold text-slate-700 dark:text-amber-200 inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Refresh
+            </button>
+          </div>
+
+          {activityLogs.length === 0 ? (
+            <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              No Tool Manager activity recorded yet.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {activityLogs.map((log) => {
+                const actionColor =
+                  log.action === 'added' || log.action === 'approved'
+                    ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
+                    : log.action === 'deleted' || log.action === 'rejected'
+                    ? 'bg-rose-500/20 border-rose-400/50 text-rose-700 dark:text-rose-300'
+                    : 'bg-blue-500/20 border-blue-400/50 text-blue-700 dark:text-blue-300';
+                return (
+                  <div
+                    key={log.id}
+                    className="fk-card-3d rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-extrabold uppercase ${actionColor}`}>
+                          {log.action}
+                        </span>
+                        <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                          {log.tool_title}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-600 dark:text-slate-300">
+                        <strong>{log.manager_name}</strong>{' '}
+                        <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                          ({log.manager_email})
+                        </span>
+                      </div>
+                      {log.details && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {log.details}
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400 shrink-0">
+                      {formatTimeAgo(log.created_at)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -1926,6 +2200,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold">
                               <Crown className="w-2.5 h-2.5" />
                               OWNER
+                            </span>
+                          )}
+                          {!targetIsOwner && toolManagerIds.has(u.id) && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-600 text-white text-[10px] font-extrabold">
+                              <Store className="w-2.5 h-2.5" />
+                              TOOL MANAGER
                             </span>
                           )}
                           {u.is_chat_blocked && (
@@ -2036,6 +2316,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 Block Email (Chat)
                               </>
                             )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const isCurrentlyManager = toolManagerIds.has(u.id);
+                              if (isCurrentlyManager) {
+                                await adminRevokeToolManager(u.id);
+                                setFeedback(`Revoked Tool Manager access for ${u.email}.`);
+                              } else {
+                                await adminPromoteToolManager(u, user.email);
+                                setFeedback(`Promoted ${u.email} to Tool Manager (Sub-Admin).`);
+                              }
+                              await loadAdminData();
+                            }}
+                            className={`h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 ${
+                              toolManagerIds.has(u.id)
+                                ? 'bg-purple-600 hover:bg-purple-700 border-purple-500 text-white'
+                                : 'bg-purple-50 dark:bg-purple-950/60 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-200 hover:bg-purple-600 hover:text-white'
+                            }`}
+                          >
+                            <UserCog className="w-3.5 h-3.5" />
+                            {toolManagerIds.has(u.id) ? 'Revoke Tool Manager' : 'Make Tool Manager'}
                           </button>
 
                           <button
@@ -3994,6 +4297,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 }
                 className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none"
               />
+            </div>
+
+            <div className="rounded-2xl fk-well-3d p-4 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-[#F8E2A3] flex items-center gap-1.5">
+                  <Store className="w-4 h-4 text-purple-500 dark:text-purple-300" />
+                  Require Approval for Tool Manager Uploads
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  When ON, new tools added by Tool Managers stay in Pending Review until you approve them.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(draftSettings.require_tool_approval)}
+                onClick={() =>
+                  setDraftSettings((prev) => ({
+                    ...prev,
+                    require_tool_approval: !prev.require_tool_approval,
+                  }))
+                }
+                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                  draftSettings.require_tool_approval ? 'bg-purple-600' : 'bg-slate-300 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    draftSettings.require_tool_approval ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
             </div>
 
             <button
