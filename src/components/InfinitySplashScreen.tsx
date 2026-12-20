@@ -60,7 +60,7 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
     let lastTime = performance.now();
     // Start slightly into the first right-upper sweep matching the video's iconic pose
     let progress = 0.09;
-    const cycleDurationMs = 2150;
+    const cycleDurationMs = 1150;
 
     const drawInfinityFrame = (headNorm: number, dtSec: number) => {
       ctx.save();
@@ -96,7 +96,7 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      // Layer A: Wide Indigo / Electric Blue atmospheric aura
+      // Layer A: Wide Royal Violet atmospheric aura
       for (let s = 0; s < trailSteps; s++) {
         const t = s / trailSteps; // 0 at tail tip, 1 at comet head
         const idx0 = (headIdx - trailSteps + s + SAMPLE_COUNT * 2) % SAMPLE_COUNT;
@@ -108,12 +108,12 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = `rgba(67, 97, 255, ${(0.34 * ease).toFixed(4)})`;
+        ctx.strokeStyle = `rgba(139, 92, 246, ${(0.36 * ease).toFixed(4)})`;
         ctx.lineWidth = 2.5 + 14.5 * ease;
         ctx.stroke();
       }
 
-      // Layer B: Vibrant Electric Cyan-Blue body
+      // Layer B: Metallic Champagne Gold body
       const cyanSteps = Math.round(trailSteps * 0.88);
       for (let s = 0; s < cyanSteps; s++) {
         const t = s / cyanSteps;
@@ -126,15 +126,15 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
-        const r = Math.round(37 + 80 * ease);
-        const g = Math.round(99 + 115 * ease);
-        const b = 255;
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.75 * ease).toFixed(4)})`;
-        ctx.lineWidth = 1.0 + 7.0 * ease;
+        const r = Math.round(180 + 72 * ease);
+        const g = Math.round(125 + 95 * ease);
+        const b = Math.round(255 - 120 * ease);
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.82 * ease).toFixed(4)})`;
+        ctx.lineWidth = 1.0 + 6.8 * ease;
         ctx.stroke();
       }
 
-      // Layer C: Razor-bright pure white tapered leading beam
+      // Layer C: Bright warm-gold tapered leading beam
       const coreSteps = Math.round(trailSteps * 0.62);
       for (let s = 0; s < coreSteps; s++) {
         const t = s / coreSteps;
@@ -147,26 +147,26 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = `rgba(240, 249, 255, ${(0.96 * ease).toFixed(4)})`;
-        ctx.lineWidth = 0.7 + 4.9 * ease;
+        ctx.strokeStyle = `rgba(255, 245, 214, ${(0.96 * ease).toFixed(4)})`;
+        ctx.lineWidth = 0.7 + 4.8 * ease;
         ctx.stroke();
       }
 
-      // 3. Intense radiant bloom flare at the comet head
+      // 3. Intense radiant gold-violet bloom flare at the comet head
       const headPt = points[headIdx];
       const haloGrad = ctx.createRadialGradient(headPt.x, headPt.y, 0, headPt.x, headPt.y, 26);
-      haloGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
-      haloGrad.addColorStop(0.18, 'rgba(186, 230, 253, 0.75)');
-      haloGrad.addColorStop(0.45, 'rgba(59, 130, 246, 0.36)');
-      haloGrad.addColorStop(0.75, 'rgba(99, 102, 241, 0.14)');
-      haloGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+      haloGrad.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
+      haloGrad.addColorStop(0.22, 'rgba(244, 206, 116, 0.78)');
+      haloGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.38)');
+      haloGrad.addColorStop(0.78, 'rgba(109, 40, 217, 0.14)');
+      haloGrad.addColorStop(1, 'rgba(76, 29, 149, 0)');
       ctx.fillStyle = haloGrad;
       ctx.beginPath();
       ctx.arc(headPt.x, headPt.y, 26, 0, Math.PI * 2);
       ctx.fill();
 
-      // Solid white hot center dot
-      ctx.fillStyle = '#ffffff';
+      // Solid white-gold hot center dot
+      ctx.fillStyle = '#fffbeb';
       ctx.beginPath();
       ctx.arc(headPt.x, headPt.y, 3.0, 0, Math.PI * 2);
       ctx.fill();
@@ -203,10 +203,10 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
           const alpha = (1 - sp.life / sp.maxLife) * 0.9;
           ctx.fillStyle =
             sp.hue === 'white'
-              ? `rgba(255, 255, 255, ${alpha.toFixed(3)})`
+              ? `rgba(255, 251, 235, ${alpha.toFixed(3)})`
               : sp.hue === 'cyan'
-              ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
-              : `rgba(129, 140, 248, ${alpha.toFixed(3)})`;
+              ? `rgba(244, 206, 116, ${alpha.toFixed(3)})`
+              : `rgba(192, 132, 252, ${alpha.toFixed(3)})`;
           ctx.beginPath();
           ctx.arc(sp.x, sp.y, sp.radius * (1 - (sp.life / sp.maxLife) * 0.4), 0, Math.PI * 2);
           ctx.fill();
@@ -239,8 +239,8 @@ export const InfinitySplashScreen: React.FC<InfinitySplashScreenProps> = ({
   return (
     <motion.div
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.02 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, scale: 1.015 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       role="status"
       aria-live="polite"
       aria-label={`Loading ${brandName}`}

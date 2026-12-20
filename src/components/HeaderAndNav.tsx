@@ -407,8 +407,28 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               </div>
               <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-amber-300/12">
                 {notifications.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                    No notifications yet.
+                  <div className="p-6 text-center space-y-3">
+                    <div className="w-11 h-11 mx-auto rounded-2xl fk-well-3d border border-amber-300/35 flex items-center justify-center text-[#F4CE74] shadow-[0_0_20px_rgba(168,85,247,0.28)]">
+                      <Bell className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-display font-bold text-xs sm:text-sm text-slate-900 dark:text-[#F8E2A3]">
+                        All caught up
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/80 leading-relaxed max-w-[230px] mx-auto">
+                        Welcome to {settings.site_name || 'FADI KING STORE'}. Order unlocks, deposit approvals, and VIP alerts appear here instantly.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        onSelectTab('channel');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl fk-pill-dark-3d text-[11px] font-bold text-amber-700 dark:text-[#F4CE74] hover:border-amber-300/60 transition-colors cursor-pointer"
+                    >
+                      Explore Broadcasts
+                    </button>
                   </div>
                 ) : (
                   notifications.map((n) => (

@@ -413,3 +413,150 @@ export async function dispatchFcmPush(params: {
 
   return { dispatched: sent, mode: 'fcm-v1' };
 }
+
+/**
+ * Executes an atomic server-side Firestore auto-approval commit when
+ * FIREBASE_SERVICE_ACCOUNT_JSON is configured on the server.
+ * Safely returns { applied: false } if service account is unavailable.
+ */
+export async function autoApproveDepositInFirestoreServer(params: {
+  depositId: string;
+  userId: string;
+  amountApprovedUsd: number;
+  paymentMethod: string;
+  tid: string;
+  adminNote: string;
+}): Promise<{ applied: boolean; newBalance?: number; error?: string }> {
+  const sa = getServiceAccount();
+  if (!sa) return { applied: false };
+
+  const cfg = resolveServerFirebaseConfig(sa.project_id);
+  if (!cfg.projectId) return { applied: false };
+
+  try {
+    const accessToken = await getGoogleAccessToken(sa);
+    const dbRoot = `projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(
+      cfg.firestoreDatabaseId
+    )}/documents`;
+    const baseUrl = `https://firestore.googleapis.com/v1/${dbRoot}`;
+
+    const depRes = await fetch(`${baseUrl}/deposit_requests/${encodeURIComponent(params.depositId)}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!depRes.ok) {
+      return { applied: false, error: 'Deposit document not found for auto-approval.' };
+    }
+    const depDoc = (await depRes.json()) as {
+      fields?: {
+        status?: { stringValue?: string };
+        userId?: { stringValue?: string };
+        transactionRef?: { stringValue?: string };
+        amountSubmitted?: { doubleValue?: number; integerValue?: string };
+      };
+    };
+    if (depDoc.fields?.status?.stringValue !== 'pending') {
+      return { applied: false, error: 'Deposit is no longer pending.' };
+    }
+    if (depDoc.fields?.userId?.stringValue !== params.userId) {
+      return { applied: false, error: 'Deposit ownership mismatch.' };
+    }
+    if (depDoc.fields?.transactionRef?.stringValue !== params.tid) {
+      return { applied: false, error: 'Deposit TID mismatch.' };
+    }
+    const authoritativeAmount = Number(
+      depDoc.fields?.amountSubmitted?.doubleValue ??
+        depDoc.fields?.amountSubmitted?.integerValue ??
+        0
+    );
+    if (
+      !Number.isFinite(authoritativeAmount) ||
+      authoritativeAmount <= 0 ||
+      Math.abs(authoritativeAmount - Number(params.amountApprovedUsd)) > 0.01
+    ) {
+      return { applied: false, error: 'Deposit amount mismatch.' };
+    }
+
+    const userRes = await fetch(`${baseUrl}/users/${encodeURIComponent(params.userId)}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!userRes.ok) {
+      return { applied: false, error: 'User profile not found.' };
+    }
+    const userDoc = (await userRes.json()) as {
+      fields?: { walletBalance?: { doubleValue?: number; integerValue?: string } };
+    };
+    const rawBal =
+      userDoc.fields?.walletBalance?.doubleValue ??
+      Number(userDoc.fields?.walletBalance?.integerValue ?? 0);
+    const safeCredit = Math.max(0, authoritativeAmount);
+    const nextBalance = Number((Number(rawBal || 0) + safeCredit).toFixed(4));
+    const nowIso = new Date().toISOString();
+    const notifId = `depauto_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+    const commitRes = await fetch(`${baseUrl}:commit`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        writes: [
+          {
+            update: {
+              name: `${dbRoot}/deposit_requests/${params.depositId}`,
+              fields: {
+                status: { stringValue: 'approved' },
+                amountApproved: { doubleValue: safeCredit },
+                adminNote: { stringValue: params.adminNote.slice(0, 300) },
+                reviewedAt: { timestampValue: nowIso },
+              },
+            },
+            updateMask: {
+              fieldPaths: ['status', 'amountApproved', 'adminNote', 'reviewedAt'],
+            },
+          },
+          {
+            update: {
+              name: `${dbRoot}/users/${params.userId}`,
+              fields: {
+                walletBalance: { doubleValue: nextBalance },
+                updatedAt: { timestampValue: nowIso },
+              },
+            },
+            updateMask: {
+              fieldPaths: ['walletBalance', 'updatedAt'],
+            },
+          },
+          {
+            update: {
+              name: `${dbRoot}/notifications/${notifId}`,
+              fields: {
+                userId: { stringValue: params.userId },
+                title: { stringValue: 'Wallet Top-Up Auto-Approved' },
+                body: {
+                  stringValue: `$${safeCredit.toFixed(2)} auto-credited after passing all receipt checks (${params.paymentMethod}, TID: ${params.tid}).`.slice(
+                    0,
+                    300
+                  ),
+                },
+                type: { stringValue: 'deposit' },
+                isRead: { booleanValue: false },
+                createdAt: { timestampValue: nowIso },
+              },
+            },
+          },
+        ],
+      }),
+    });
+
+    if (!commitRes.ok) {
+      return { applied: false, error: 'Failed to commit auto-approval transaction.' };
+    }
+    return { applied: true, newBalance: nextBalance };
+  } catch (err) {
+    return {
+      applied: false,
+      error: err instanceof Error ? err.message : 'Auto-approval commit failed.',
+    };
+  }
+}

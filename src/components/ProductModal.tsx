@@ -21,6 +21,7 @@ import type { Product, PurchaseRecord, SiteSettings, UserProfile } from '../type
 import { formatPriceDisplay } from '../lib/api';
 import { purchaseProductAtomic } from '../lib/firestoreStore';
 import { FullscreenMediaViewer, ResolvedImage, ResolvedVideo } from './ResolvedMedia';
+import { getPolishedProductView } from '../lib/productPolish';
 
 interface ProductModalProps {
   product: Product | null;
@@ -65,6 +66,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   if (!product) return null;
 
+  const polished = getPolishedProductView(product);
+  const displayImageUrl = polished.usesUnifiedEmblem ? polished.imageUrl : product.image_url;
   const activePurchase = unlockedPurchase || existingPurchase || null;
   const hasEnoughBalance = user ? user.wallet_balance >= product.price : false;
   const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
@@ -199,9 +202,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     : 'aspect-[16/9]'
                 }`}
               >
-                {product.media_type === 'video' ? (
+                {product.media_type === 'video' && !polished.usesUnifiedEmblem ? (
                   <ResolvedVideo
-                    src={product.image_url}
+                    src={displayImageUrl}
                     controls
                     playsInline
                     preload="metadata"
@@ -216,13 +219,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       className="pointer-events-none absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.32)_0%,_rgba(168,85,247,0.32)_48%,_transparent_76%)] blur-xl"
                     />
                     <div className="relative z-10 h-[88%] max-w-[82%] aspect-square rounded-full p-[3px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_16px_38px_rgba(0,0,0,0.82),0_0_32px_rgba(168,85,247,0.48),0_0_16px_rgba(245,204,110,0.3)]">
-                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#130C24]">
+                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#0B0618]">
                         <ResolvedImage
-                          src={product.image_url}
-                          alt={product.title}
+                          src={displayImageUrl}
+                          alt={polished.title}
                           referrerPolicy="no-referrer"
                           onClick={() => setMediaLightboxOpen(true)}
-                          className="w-full h-full cursor-zoom-in object-cover scale-[1.08] hover:scale-[1.13] transition-transform duration-300"
+                          className={`w-full h-full cursor-zoom-in object-cover ${
+                            polished.usesUnifiedEmblem
+                              ? 'scale-[1.14] hover:scale-[1.19]'
+                              : 'scale-[1.08] hover:scale-[1.13]'
+                          } transition-transform duration-300`}
                         />
                         <div
                           aria-hidden="true"
@@ -272,18 +279,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             {/* Title, Verified Chips & Metallic Gold Price */}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h2 className="font-luxury font-bold text-xl sm:text-2xl fk-gold-text uppercase tracking-wide">
-                  {product.title}
+                <h2 className="font-luxury font-bold text-xl sm:text-2xl fk-gold-text tracking-wide">
+                  {polished.title}
                 </h2>
-                {product.tags && (
-                  <div className="text-xs font-semibold text-purple-600 dark:text-[#C084FC] mt-0.5">
-                    {product.tags}
-                  </div>
-                )}
+                <div className="text-xs font-medium text-purple-600 dark:text-[#C9B7EE] mt-0.5">
+                  {polished.deliveryMeta}
+                </div>
                 <div className="flex items-center gap-2 flex-wrap mt-2">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-gold-badge text-[11px] font-extrabold tabular-nums">
                     <Flame className="w-3 h-3 fill-[#1C1204] text-[#1C1204]" />
-                    ONLY {priceDisplay.primary}
+                    Only {priceDisplay.primary}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-dark-3d text-[11px] font-semibold text-slate-700 dark:text-[#F5EFE0] tabular-nums">
                     <Star className="w-3 h-3 text-[#F5D078] fill-[#F5D078]" />
@@ -305,17 +310,30 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </div>
 
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {product.description}
+              {polished.description}
             </p>
 
-            {product.notice_text && (
-              <div className="rounded-2xl bg-purple-50/70 dark:bg-purple-950/35 border border-purple-200 dark:border-amber-300/30 p-3.5 text-xs text-purple-900 dark:text-amber-100/90 leading-relaxed">
-                <span className="font-bold uppercase tracking-wider text-[10px] text-amber-700 dark:text-amber-300 block mb-0.5">
-                  VIP Delivery Notice
+            {/* Quick Setup & Delivery Guide */}
+            <div className="rounded-2xl bg-slate-50/80 dark:bg-[#18102C]/75 border border-slate-200 dark:border-amber-300/22 p-3.5 sm:p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-xs text-slate-800 dark:text-[#F5D078]">
+                  Setup &amp; Delivery Guide
                 </span>
-                {product.notice_text}
+                <span className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/75">
+                  Instant Vault Access
+                </span>
               </div>
-            )}
+              <ol className="space-y-1.5 text-xs text-slate-600 dark:text-[#DFD5F2]/88 leading-relaxed">
+                {polished.setupSteps.map((step, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="w-4.5 h-4.5 rounded-full bg-purple-600/15 dark:bg-amber-300/15 border border-purple-400/30 dark:border-amber-300/35 text-purple-700 dark:text-[#F8E2A3] text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                      {i + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
 
             {/* Unlocked Resource Vault OR Checkout CTA */}
             {activePurchase ? (
@@ -352,7 +370,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl fk-btn-gold-3d text-sm font-extrabold flex items-center justify-center gap-2"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    Open Download / Resource
+                    Open Vault Download
                   </a>
                   <button
                     type="button"
@@ -426,7 +444,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
                       />
                       <ShieldCheck className="w-4 h-4 relative z-10" />
-                      <span className="relative z-10">Sign In to Unlock ({priceDisplay.primary})</span>
+                      <span className="relative z-10">Sign In · Buy / Open Vault ({priceDisplay.primary})</span>
                     </span>
                   </button>
                 ) : !hasEnoughBalance ? (
@@ -439,7 +457,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     className="w-full min-h-[48px] rounded-xl fk-btn-violet-3d font-extrabold text-sm uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Wallet className="w-4 h-4" />
-                    Top Up Fast Wallet
+                    Top Up Wallet to Buy
                   </button>
                 ) : (
                   <button
@@ -453,7 +471,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-white/45 blur-[2px] animate-gold-sheen"
                       />
                       <span className="relative z-10">
-                        {loading ? 'Unlocking...' : `GET ACCESS NOW · ${priceDisplay.primary}`}
+                        {loading ? 'Unlocking Vault...' : `Buy / Open Vault · ${priceDisplay.primary}`}
                       </span>
                       <Zap className="w-4 h-4 fill-[#160E03] relative z-10" />
                     </span>
@@ -467,9 +485,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
       <FullscreenMediaViewer
         open={mediaLightboxOpen}
-        src={product.image_url}
-        type={product.media_type === 'video' ? 'video' : 'image'}
-        title={product.title}
+        src={displayImageUrl}
+        type={product.media_type === 'video' && !polished.usesUnifiedEmblem ? 'video' : 'image'}
+        title={polished.title}
         onClose={() => setMediaLightboxOpen(false)}
       />
     </>

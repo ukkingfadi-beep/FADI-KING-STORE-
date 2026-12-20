@@ -18,6 +18,7 @@ import {
 } from './server/auth.ts';
 import type { AuthTokenPayload } from './server/auth.ts';
 import {
+  autoApproveDepositInFirestoreServer,
   dispatchFcmPush,
   isFcmServerConfigured,
   isVerifiedAdminUser,
@@ -31,6 +32,19 @@ import {
   injectDynamicOgIntoHtml,
   invalidateOgMetaCache,
 } from './server/ogMeta.ts';
+import {
+  DEPOSIT_COOLDOWN_MS,
+  DEPOSIT_MAX_FAILED_ATTEMPTS,
+  RECEIPT_MAX_BYTES,
+  RECEIPT_MIN_BYTES,
+  detectImageMagicMime,
+  extractRequestIp,
+  getTodayPktIso,
+  scanReceiptWithGeminiVision,
+  signVerificationToken,
+  validateReceiptFields,
+  verifyVerificationToken,
+} from './server/receiptScanCore.ts';
 
 seedInitialData();
 
@@ -2079,6 +2093,988 @@ app.get('/api/analytics/summary', async (req, res) => {
     referrals,
     updatedAt: new Date().toISOString(),
   });
+});
+
+// ============================================================================
+// Secure Manual Deposit Verification & Anti-Fraud Endpoints
+// ============================================================================
+const ALLOWED_RECEIPT_EXT_RE = /\.(jpe?g|png)$/i;
+
+// Purge any legacy cross-user ip:/dev: cooldown entries so shared networks/devices never block other accounts
+try {
+  db.prepare("DELETE FROM deposit_guard WHERE scope_key LIKE 'ip:%' OR scope_key LIKE 'dev:%'").run();
+} catch {
+  // Ignore if table not initialized yet
+}
+
+function getUserCooldownScope(uid: string): string {
+  const cleanUid = String(uid || '').trim().slice(0, 128);
+  return `user:${cleanUid}`;
+}
+
+function clearDepositCooldownForUser(uid: string): boolean {
+  const cleanUid = String(uid || '').trim();
+  if (!cleanUid) return false;
+  const scope = getUserCooldownScope(cleanUid);
+  const result = db
+    .prepare(
+      `INSERT INTO deposit_guard (scope_key, failed_attempts, cooldown_until, last_reason, updated_at)
+       VALUES (?, 0, 0, '', ?)
+       ON CONFLICT(scope_key) DO UPDATE SET
+         failed_attempts = 0,
+         cooldown_until = 0,
+         last_reason = '',
+         updated_at = excluded.updated_at`
+    )
+    .run(scope, Date.now());
+  return Number(result.changes || 0) > 0;
+}
+
+function getActiveDepositCooldown(uid: string): {
+  cooldownUntil: number;
+  expiresAt: number;
+  failedAttempts: number;
+  attemptsRemaining: number;
+  reason: string;
+} {
+  const now = Date.now();
+  const scope = getUserCooldownScope(uid);
+
+  const row = db
+    .prepare(
+      'SELECT failed_attempts, cooldown_until, last_reason FROM deposit_guard WHERE scope_key = ?'
+    )
+    .get(scope) as
+    | { failed_attempts: number; cooldown_until: number; last_reason: string }
+    | undefined;
+
+  if (!row) {
+    return {
+      cooldownUntil: 0,
+      expiresAt: 0,
+      failedAttempts: 0,
+      attemptsRemaining: DEPOSIT_MAX_FAILED_ATTEMPTS,
+      reason: '',
+    };
+  }
+
+  if (row.cooldown_until > 0 && row.cooldown_until <= now) {
+    // Cooldown window elapsed; reset expired counter cleanly
+    db.prepare(
+      'UPDATE deposit_guard SET failed_attempts = 0, cooldown_until = 0, last_reason = ?, updated_at = ? WHERE scope_key = ?'
+    ).run('', now, scope);
+    return {
+      cooldownUntil: 0,
+      expiresAt: 0,
+      failedAttempts: 0,
+      attemptsRemaining: DEPOSIT_MAX_FAILED_ATTEMPTS,
+      reason: '',
+    };
+  }
+
+  const activeUntil = row.cooldown_until > now ? row.cooldown_until : 0;
+  const attempts = Math.max(0, Number(row.failed_attempts || 0));
+
+  return {
+    cooldownUntil: activeUntil,
+    expiresAt: activeUntil,
+    failedAttempts: attempts,
+    attemptsRemaining: Math.max(0, DEPOSIT_MAX_FAILED_ATTEMPTS - attempts),
+    reason: activeUntil ? row.last_reason || 'Temporary deposit cooldown is active.' : '',
+  };
+}
+
+function recordDepositFailedAttempt(
+  uid: string,
+  reason: string,
+  options?: { immediateCooldown?: boolean }
+): {
+  cooldownUntil: number;
+  expiresAt: number;
+  failedAttempts: number;
+  attemptsRemaining: number;
+  reason: string;
+} {
+  const now = Date.now();
+  const scope = getUserCooldownScope(uid);
+  const safeReason = reason.slice(0, 220);
+
+  const row = db
+    .prepare('SELECT failed_attempts, cooldown_until FROM deposit_guard WHERE scope_key = ?')
+    .get(scope) as { failed_attempts: number; cooldown_until: number } | undefined;
+
+  const prevAttempts =
+    row && !(row.cooldown_until > 0 && row.cooldown_until <= now)
+      ? Math.max(0, Number(row.failed_attempts || 0))
+      : 0;
+  const nextAttempts = prevAttempts + 1;
+  let nextCooldown = row && row.cooldown_until > now ? row.cooldown_until : 0;
+
+  if (options?.immediateCooldown || nextAttempts >= DEPOSIT_MAX_FAILED_ATTEMPTS) {
+    nextCooldown = Math.max(nextCooldown, now + DEPOSIT_COOLDOWN_MS);
+  }
+
+  const lockReason =
+    nextCooldown > now
+      ? options?.immediateCooldown && nextAttempts < DEPOSIT_MAX_FAILED_ATTEMPTS
+        ? `${safeReason} Temporary 25-minute cooldown applied to your account.`
+        : 'Too many invalid deposit attempts (3/3). Please wait 25 minutes before trying again.'
+      : safeReason;
+
+  db.prepare(`
+    INSERT INTO deposit_guard (scope_key, failed_attempts, cooldown_until, last_reason, updated_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(scope_key) DO UPDATE SET
+      failed_attempts = excluded.failed_attempts,
+      cooldown_until = excluded.cooldown_until,
+      last_reason = excluded.last_reason,
+      updated_at = excluded.updated_at
+  `).run(scope, nextAttempts, nextCooldown, lockReason, now);
+
+  return {
+    cooldownUntil: nextCooldown,
+    expiresAt: nextCooldown,
+    failedAttempts: nextAttempts,
+    attemptsRemaining: Math.max(0, DEPOSIT_MAX_FAILED_ATTEMPTS - nextAttempts),
+    reason: lockReason,
+  };
+}
+
+function recordDepositUsedTid(tid: string, uid: string, depositId: string): void {
+  const nowIso = new Date().toISOString();
+  if (tid) {
+    db.prepare(
+      'INSERT OR IGNORE INTO deposit_used_tids (tid, user_id, deposit_id, created_at) VALUES (?, ?, ?, ?)'
+    ).run(tid, uid, depositId.slice(0, 120), nowIso);
+  }
+  // Valid submission clears any stale failed-attempt counter / cooldown for this specific user
+  clearDepositCooldownForUser(uid);
+}
+
+async function requireFirebaseUser(req: Request, res: Response) {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Please sign in with your Google email first.' });
+    return null;
+  }
+  const token = header.slice(7).trim();
+  const verified = await verifyFirebaseIdToken(token);
+  if (!verified) {
+    res.status(401).json({ error: 'Session expired or invalid. Please sign in again.' });
+    return null;
+  }
+  return verified;
+}
+
+app.get('/api/deposits/cooldown', async (req, res) => {
+  const fbUser = await requireFirebaseUser(req, res);
+  if (!fbUser) return;
+  const state = getActiveDepositCooldown(fbUser.uid);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ...state, userId: fbUser.uid, serverNow: Date.now() });
+});
+
+app.post('/api/deposits/verify-receipt', async (req, res) => {
+  const fbUser = await requireFirebaseUser(req, res);
+  if (!fbUser) return;
+
+  const active = getActiveDepositCooldown(fbUser.uid);
+  if (active.expiresAt > Date.now()) {
+    res.status(429).json({
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      reason: active.reason || 'Deposit cooldown is active. Please wait before trying again.',
+      cooldownUntil: active.expiresAt,
+      expiresAt: active.expiresAt,
+      failedAttempts: active.failedAttempts,
+      attemptsRemaining: 0,
+      cooldownReason: active.reason,
+    });
+    return;
+  }
+
+  const body = (req.body || {}) as {
+    tid?: unknown;
+    amountPkr?: unknown;
+    senderName?: unknown;
+    senderMobile?: unknown;
+    paymentMethod?: unknown;
+    receiptBase64?: unknown;
+    fileName?: unknown;
+    fileMime?: unknown;
+  };
+
+  const tid = String(body.tid ?? '').trim();
+  const amountPkr = Number(body.amountPkr);
+  const senderName = String(body.senderName ?? '').trim();
+  const senderMobile = String(body.senderMobile ?? '').trim();
+  const paymentMethod = String(body.paymentMethod ?? '').trim();
+  const fileName = String(body.fileName ?? '').trim();
+  const fileMime = String(body.fileMime ?? '').trim().toLowerCase();
+  const rawBase64 = String(body.receiptBase64 ?? '').trim();
+
+  const fieldError = validateReceiptFields({
+    tid,
+    amountPkr,
+    senderName,
+    senderMobile,
+    paymentMethod,
+  });
+  if (fieldError) {
+    writeDepositAuditLog({
+      userId: fbUser.uid,
+      username: senderName || fbUser.email.split('@')[0] || 'User',
+      userEmail: fbUser.email,
+      tid,
+      amountPkr: Number.isFinite(amountPkr) ? amountPkr : 0,
+      amountUsd: 0,
+      paymentMethod,
+      detectedProvider: '',
+      scannedDateIso: '',
+      expectedDatePkt: getTodayPktIso(),
+      scannedTid: '',
+      scannedAmountPkr: 0,
+      scannedSenderRaw: '',
+      senderMobile,
+      senderName,
+      dateMatch: 0,
+      tidMatch: 0,
+      tidUnique: 1,
+      senderMatchStatus: 'NOT_VISIBLE',
+      amountMatch: 0,
+      aiStatus: 'UNVERIFIED',
+      decision: 'BLOCKED_INVALID',
+      reason: fieldError,
+      actorEmail: fbUser.email,
+    });
+    const updated = recordDepositFailedAttempt(fbUser.uid, fieldError);
+    res.status(400).json({
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      ...updated,
+      cooldownReason: updated.reason,
+    });
+    return;
+  }
+
+  if (!ALLOWED_RECEIPT_EXT_RE.test(fileName) || !['image/jpeg', 'image/jpg', 'image/png'].includes(fileMime)) {
+    const msg = 'Only JPG, JPEG, and PNG payment receipt images are accepted.';
+    const updated = recordDepositFailedAttempt(fbUser.uid, msg);
+    res.status(400).json({
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      ...updated,
+      cooldownReason: updated.reason,
+    });
+    return;
+  }
+
+  const strippedBase64 = rawBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+  if (!strippedBase64) {
+    const msg = 'Payment receipt image is required.';
+    const updated = recordDepositFailedAttempt(fbUser.uid, msg);
+    res.status(400).json({
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      ...updated,
+      cooldownReason: updated.reason,
+    });
+    return;
+  }
+
+  const buffer = Buffer.from(strippedBase64, 'base64');
+  if (buffer.length < RECEIPT_MIN_BYTES) {
+    const msg = `Receipt image is too small (${Math.round(buffer.length / 1024)} KB). Minimum allowed size is 100 KB.`;
+    const updated = recordDepositFailedAttempt(fbUser.uid, msg);
+    res.status(400).json({ ok: false, aiStatus: 'UNVERIFIED', ...updated, cooldownReason: updated.reason });
+    return;
+  }
+  if (buffer.length > RECEIPT_MAX_BYTES) {
+    const msg = `Receipt image is too large (${(buffer.length / (1024 * 1024)).toFixed(1)} MB). Maximum allowed size is 5 MB.`;
+    const updated = recordDepositFailedAttempt(fbUser.uid, msg);
+    res.status(400).json({ ok: false, aiStatus: 'UNVERIFIED', ...updated, cooldownReason: updated.reason });
+    return;
+  }
+
+  const magicMime = detectImageMagicMime(buffer);
+  if (!magicMime) {
+    const msg = 'Invalid image file signature. Upload a real, uncorrupted JPG or PNG receipt screenshot.';
+    const updated = recordDepositFailedAttempt(fbUser.uid, msg);
+    res.status(400).json({ ok: false, aiStatus: 'UNVERIFIED', ...updated, cooldownReason: updated.reason });
+    return;
+  }
+
+  // Enforce global TID uniqueness across ALL statuses (approved, auto_approved, pending, rejected, refunded)
+  const existingUsed = db
+    .prepare('SELECT tid, status FROM deposit_used_tids WHERE tid = ?')
+    .get(tid) as { tid: string; status?: string } | undefined;
+  const existingLegacy = db
+    .prepare('SELECT id, status FROM deposit_requests WHERE transaction_ref = ? LIMIT 1')
+    .get(tid) as { id: string; status?: string } | undefined;
+  if (existingUsed || existingLegacy) {
+    const priorStatus = existingUsed?.status || existingLegacy?.status || 'used';
+    const msg = `Duplicate TID blocked: Transaction ID "${tid}" was already used (${priorStatus}).`;
+    writeDepositAuditLog({
+      userId: fbUser.uid,
+      username: senderName || fbUser.email.split('@')[0] || 'User',
+      userEmail: fbUser.email,
+      tid,
+      amountPkr: Number.isFinite(amountPkr) ? amountPkr : 0,
+      amountUsd: 0,
+      paymentMethod,
+      detectedProvider: '',
+      scannedDateIso: '',
+      expectedDatePkt: getTodayPktIso(),
+      scannedTid: '',
+      scannedAmountPkr: 0,
+      scannedSenderRaw: '',
+      senderMobile,
+      senderName,
+      dateMatch: 0,
+      tidMatch: 0,
+      tidUnique: 0,
+      senderMatchStatus: 'NOT_VISIBLE',
+      amountMatch: 0,
+      aiStatus: 'MISMATCH',
+      decision: 'BLOCKED_DUPLICATE',
+      reason: msg,
+      actorEmail: fbUser.email,
+    });
+    const updated = recordDepositFailedAttempt(fbUser.uid, msg, { immediateCooldown: false });
+    res.status(409).json({
+      ok: false,
+      autoApproveEligible: false,
+      flaggedForManualReview: false,
+      aiStatus: 'MISMATCH',
+      isGenuineReceipt: false,
+      isReadable: false,
+      detectedProvider: '',
+      scannedTid: '',
+      scannedAmountPkr: 0,
+      scannedDateIso: '',
+      scannedDateRaw: '',
+      expectedDatePkt: getTodayPktIso(),
+      scannedSenderRaw: '',
+      confidence: 'high',
+      dateMatches: false,
+      tidMatches: false,
+      tidUnique: false,
+      senderMatchStatus: 'NOT_VISIBLE',
+      amountMatches: false,
+      mismatchReasons: [msg],
+      ...updated,
+      cooldownReason: updated.reason,
+    });
+    return;
+  }
+
+  try {
+    const expectedDatePkt = getTodayPktIso();
+    const scanResult = await scanReceiptWithGeminiVision({
+      imageBase64: strippedBase64,
+      mimeType: magicMime,
+      expectedTid: tid,
+      expectedAmountPkr: amountPkr,
+      expectedSenderMobile: senderMobile,
+      paymentMethod,
+      expectedDatePkt,
+    });
+
+    const auditId = `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const autoApproveEnabled = isAutoApproveEnabled();
+    const effectiveEligible = scanResult.ok && scanResult.autoApproveEligible && autoApproveEnabled;
+
+    if (!scanResult.ok) {
+      writeDepositAuditLog({
+        id: auditId,
+        userId: fbUser.uid,
+        username: String(body.senderName ?? fbUser.email.split('@')[0] ?? '').slice(0, 40),
+        userEmail: fbUser.email,
+        tid,
+        amountPkr,
+        amountUsd: 0,
+        paymentMethod,
+        detectedProvider: scanResult.detectedProvider,
+        scannedDateIso: scanResult.scannedDateIso,
+        expectedDatePkt,
+        scannedTid: scanResult.scannedTid,
+        scannedAmountPkr: scanResult.scannedAmountPkr,
+        scannedSenderRaw: scanResult.scannedSenderRaw,
+        senderMobile,
+        senderName,
+        dateMatch: scanResult.dateMatches ? 1 : 0,
+        tidMatch: scanResult.tidMatches ? 1 : 0,
+        tidUnique: 1,
+        senderMatchStatus: scanResult.senderMatchStatus,
+        amountMatch: scanResult.amountMatches ? 1 : 0,
+        aiStatus: scanResult.aiStatus,
+        decision: 'BLOCKED_INVALID',
+        reason: scanResult.reason,
+        actorEmail: fbUser.email,
+      });
+      const updated = recordDepositFailedAttempt(fbUser.uid, scanResult.reason);
+      res.status(400).json({
+        ...scanResult,
+        auditId,
+        ...updated,
+        cooldownReason: updated.reason,
+      });
+      return;
+    }
+
+    const decisionReason = !scanResult.autoApproveEligible
+      ? scanResult.reason
+      : !autoApproveEnabled
+      ? 'All receipt checks passed, but Auto-Approve is currently PAUSED by Admin kill switch. Queued for manual review.'
+      : scanResult.reason;
+
+    writeDepositAuditLog({
+      id: auditId,
+      userId: fbUser.uid,
+      username: senderName.slice(0, 40),
+      userEmail: fbUser.email,
+      tid,
+      amountPkr,
+      amountUsd: 0,
+      paymentMethod,
+      detectedProvider: scanResult.detectedProvider,
+      scannedDateIso: scanResult.scannedDateIso,
+      expectedDatePkt,
+      scannedTid: scanResult.scannedTid,
+      scannedAmountPkr: scanResult.scannedAmountPkr,
+      scannedSenderRaw: scanResult.scannedSenderRaw,
+      senderMobile,
+      senderName,
+      dateMatch: scanResult.dateMatches ? 1 : 0,
+      tidMatch: scanResult.tidMatches ? 1 : 0,
+      tidUnique: 1,
+      senderMatchStatus: scanResult.senderMatchStatus,
+      amountMatch: scanResult.amountMatches ? 1 : 0,
+      aiStatus: scanResult.aiStatus,
+      decision: effectiveEligible ? 'AUTO_ELIGIBLE_QUEUED' : 'FLAGGED_MANUAL',
+      reason: decisionReason,
+      actorEmail: 'ai-scanner',
+    });
+
+    const verificationToken = signVerificationToken({
+      uid: fbUser.uid,
+      tid,
+      amountPkr: Math.round(amountPkr),
+      aiStatus: scanResult.aiStatus,
+      autoApproveEligible: effectiveEligible,
+      auditId,
+      issuedAt: Date.now(),
+    });
+
+    res.status(200).json({
+      ...scanResult,
+      autoApproveEligible: effectiveEligible,
+      flaggedForManualReview: !effectiveEligible,
+      autoApproveEnabled,
+      reason: decisionReason,
+      auditId,
+      verificationToken,
+    });
+  } catch (err) {
+    console.error('[deposit verify-receipt] AI scan error:', err);
+    res.status(503).json({
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      reason: 'Automated receipt scanner is temporarily unavailable. Please try again in a moment.',
+    });
+  }
+});
+
+app.post('/api/deposits/record-pending', async (req, res) => {
+  const fbUser = await requireFirebaseUser(req, res);
+  if (!fbUser) return;
+
+  const body = (req.body || {}) as {
+    verificationToken?: unknown;
+    tid?: unknown;
+    depositId?: unknown;
+    amountUsd?: unknown;
+    paymentMethod?: unknown;
+  };
+  const verificationToken = String(body.verificationToken ?? '').trim();
+  const tid = String(body.tid ?? '').trim();
+  const depositId = String(body.depositId ?? '').trim();
+  const amountUsd = Number(body.amountUsd ?? 0);
+  const paymentMethod = String(body.paymentMethod ?? '').trim();
+
+  const verifiedPayload = verifyVerificationToken(verificationToken);
+  if (
+    !verifiedPayload ||
+    verifiedPayload.uid !== fbUser.uid ||
+    verifiedPayload.tid !== tid ||
+    Date.now() - verifiedPayload.issuedAt > 10 * 60 * 1000
+  ) {
+    res.status(403).json({ error: 'Invalid or expired receipt verification token.' });
+    return;
+  }
+
+  const existing = db
+    .prepare('SELECT tid FROM deposit_used_tids WHERE tid = ?')
+    .get(tid) as { tid: string } | undefined;
+  if (existing) {
+    res.status(409).json({ error: 'This Transaction ID (TID) is already registered.' });
+    return;
+  }
+
+  // Permanently lock the TID globally and clear this user's failed attempt/cooldown state
+  recordDepositUsedTid(tid, fbUser.uid, depositId);
+
+  // Attach deposit_id & USD amount to the matching audit log entry
+  if (verifiedPayload.auditId) {
+    db.prepare(
+      'UPDATE deposit_audit_logs SET deposit_id = ?, amount_usd = ? WHERE id = ?'
+    ).run(depositId.slice(0, 120), Number.isFinite(amountUsd) ? amountUsd : 0, verifiedPayload.auditId);
+  }
+
+  // If ALL checks passed AND Admin kill-switch is ON AND server service account is available,
+  // execute atomic Firestore auto-approval immediately right here!
+  let autoApprovedOnServer = false;
+  if (
+    verifiedPayload.autoApproveEligible &&
+    isAutoApproveEnabled() &&
+    isFcmServerConfigured() &&
+    depositId &&
+    Number.isFinite(amountUsd) &&
+    amountUsd > 0
+  ) {
+    const autoRes = await autoApproveDepositInFirestoreServer({
+      depositId,
+      userId: fbUser.uid,
+      amountApprovedUsd: amountUsd,
+      paymentMethod: paymentMethod || 'Verified Receipt',
+      tid,
+      adminNote: `AUTO-APPROVED: Date, TID, Sender & Amount matched (PKT ${getTodayPktIso()}).`,
+    });
+    if (autoRes.applied) {
+      autoApprovedOnServer = true;
+      db.prepare('UPDATE deposit_used_tids SET status = ? WHERE tid = ?').run('auto_approved', tid);
+      clearDepositCooldownForUser(fbUser.uid);
+      if (verifiedPayload.auditId) {
+        db.prepare(
+          'UPDATE deposit_audit_logs SET decision = ?, actor_email = ?, reason = ? WHERE id = ?'
+        ).run(
+          'AUTO_APPROVED',
+          'auto-pipeline',
+          `Auto-approved & credited $${amountUsd.toFixed(2)} automatically after all receipt checks passed.`,
+          verifiedPayload.auditId
+        );
+      }
+    }
+  }
+
+  res.status(200).json({
+    ok: true,
+    cooldownUntil: 0,
+    expiresAt: 0,
+    autoApprovedOnServer,
+    autoApproveEligible: verifiedPayload.autoApproveEligible && isAutoApproveEnabled(),
+    reason: autoApprovedOnServer
+      ? 'All checks passed! Your deposit was Auto-Approved and credited to your wallet.'
+      : 'Deposit submitted to the verification pipeline.',
+  });
+});
+
+// ============================================================================
+// Admin Auto-Approval Pipeline, Audit Logs & Emergency Override Endpoints
+// ============================================================================
+function isAutoApproveEnabled(): boolean {
+  const row = db
+    .prepare('SELECT value FROM deposit_pipeline_config WHERE key = ?')
+    .get('auto_approve_enabled') as { value: string } | undefined;
+  return row ? row.value === '1' : true; // Enabled by default with emergency kill-switch
+}
+
+function setAutoApproveEnabled(enabled: boolean, adminEmail: string): void {
+  const nowIso = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO deposit_pipeline_config (key, value, updated_at, updated_by)
+    VALUES ('auto_approve_enabled', ?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET
+      value = excluded.value,
+      updated_at = excluded.updated_at,
+      updated_by = excluded.updated_by
+  `).run(enabled ? '1' : '0', nowIso, adminEmail.slice(0, 120));
+}
+
+function writeDepositAuditLog(entry: {
+  id?: string;
+  depositId?: string;
+  userId: string;
+  username: string;
+  userEmail: string;
+  tid: string;
+  amountPkr: number;
+  amountUsd: number;
+  paymentMethod: string;
+  detectedProvider: string;
+  scannedDateIso: string;
+  expectedDatePkt: string;
+  scannedTid: string;
+  scannedAmountPkr: number;
+  scannedSenderRaw: string;
+  senderMobile: string;
+  senderName: string;
+  dateMatch: number;
+  tidMatch: number;
+  tidUnique: number;
+  senderMatchStatus: string;
+  amountMatch: number;
+  aiStatus: string;
+  decision: string;
+  reason: string;
+  actorEmail: string;
+}): string {
+  const id = entry.id || `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  db.prepare(`
+    INSERT OR REPLACE INTO deposit_audit_logs (
+      id, deposit_id, user_id, username, user_email, tid, amount_pkr, amount_usd,
+      payment_method, detected_provider, scanned_date_iso, expected_date_pkt,
+      scanned_tid, scanned_amount_pkr, scanned_sender_raw, sender_mobile, sender_name,
+      date_match, tid_match, tid_unique, sender_match_status, amount_match,
+      ai_status, decision, reason, actor_email, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    (entry.depositId || '').slice(0, 120),
+    entry.userId.slice(0, 120),
+    entry.username.slice(0, 60),
+    entry.userEmail.slice(0, 120),
+    entry.tid.slice(0, 40),
+    Number.isFinite(entry.amountPkr) ? entry.amountPkr : 0,
+    Number.isFinite(entry.amountUsd) ? entry.amountUsd : 0,
+    entry.paymentMethod.slice(0, 60),
+    entry.detectedProvider.slice(0, 40),
+    entry.scannedDateIso.slice(0, 20),
+    entry.expectedDatePkt.slice(0, 20),
+    entry.scannedTid.slice(0, 30),
+    Number.isFinite(entry.scannedAmountPkr) ? entry.scannedAmountPkr : 0,
+    entry.scannedSenderRaw.slice(0, 60),
+    entry.senderMobile.slice(0, 20),
+    entry.senderName.slice(0, 60),
+    entry.dateMatch ? 1 : 0,
+    entry.tidMatch ? 1 : 0,
+    entry.tidUnique ? 1 : 0,
+    entry.senderMatchStatus.slice(0, 20),
+    entry.amountMatch ? 1 : 0,
+    entry.aiStatus.slice(0, 20),
+    entry.decision.slice(0, 30),
+    entry.reason.slice(0, 400),
+    entry.actorEmail.slice(0, 120),
+    new Date().toISOString()
+  );
+  return id;
+}
+
+async function requireFirebaseAdmin(req: Request, res: Response) {
+  const fbUser = await requireFirebaseUser(req, res);
+  if (!fbUser) return null;
+  const isAdmin = await isVerifiedAdminUser(fbUser);
+  if (!isAdmin) {
+    res.status(403).json({ error: 'Admin access required.' });
+    return null;
+  }
+  return fbUser;
+}
+
+app.get('/api/deposits/admin/pipeline', async (req, res) => {
+  const adminUser = await requireFirebaseAdmin(req, res);
+  if (!adminUser) return;
+
+  const auditLogs = db
+    .prepare('SELECT * FROM deposit_audit_logs ORDER BY created_at DESC LIMIT 120')
+    .all() as Record<string, unknown>[];
+
+  const eligibleRows = db
+    .prepare(
+      "SELECT deposit_id, tid, user_id, amount_usd, payment_method, expected_date_pkt, reason FROM deposit_audit_logs WHERE decision = 'AUTO_ELIGIBLE_QUEUED' AND deposit_id != ''"
+    )
+    .all() as {
+    deposit_id: string;
+    tid: string;
+    user_id: string;
+    amount_usd: number;
+    payment_method: string;
+    expected_date_pkt: string;
+    reason: string;
+  }[];
+
+  const usedTidsCount = (
+    db.prepare('SELECT COUNT(*) as c FROM deposit_used_tids').get() as { c: number }
+  ).c;
+
+  const countByDecision = (decision: string) =>
+    (
+      db
+        .prepare('SELECT COUNT(*) as c FROM deposit_audit_logs WHERE decision = ?')
+        .get(decision) as { c: number }
+    ).c;
+
+  const nowMs = Date.now();
+  const activeCooldownRows = db
+    .prepare(
+      "SELECT scope_key, failed_attempts, cooldown_until, last_reason FROM deposit_guard WHERE scope_key LIKE 'user:%' AND cooldown_until > ? ORDER BY cooldown_until DESC"
+    )
+    .all(nowMs) as {
+    scope_key: string;
+    failed_attempts: number;
+    cooldown_until: number;
+    last_reason: string;
+  }[];
+
+  const lookupUserStmt = db.prepare(
+    'SELECT username, user_email FROM deposit_audit_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
+  );
+  const activeCooldowns = activeCooldownRows.map((row) => {
+    const userId = row.scope_key.slice(5);
+    const info = lookupUserStmt.get(userId) as
+      | { username?: string; user_email?: string }
+      | undefined;
+    return {
+      userId,
+      username: info?.username || '',
+      userEmail: info?.user_email || '',
+      failedAttempts: row.failed_attempts,
+      expiresAt: row.cooldown_until,
+      reason: row.last_reason || 'Temporary cooldown active.',
+    };
+  });
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    autoApproveEnabled: isAutoApproveEnabled(),
+    serverAutoCreditReady: isFcmServerConfigured(),
+    todayPkt: getTodayPktIso(),
+    eligibleDeposits: eligibleRows,
+    auditLogs,
+    activeCooldowns,
+    usedTidsCount,
+    serverNow: nowMs,
+    stats: {
+      autoApproved: countByDecision('AUTO_APPROVED'),
+      flaggedManual: countByDecision('FLAGGED_MANUAL'),
+      blockedDuplicates: countByDecision('BLOCKED_DUPLICATE'),
+      blockedInvalid: countByDecision('BLOCKED_INVALID'),
+      adminOverrides:
+        countByDecision('ADMIN_APPROVED') +
+        countByDecision('ADMIN_REJECTED') +
+        countByDecision('ADMIN_REFUNDED'),
+    },
+  });
+});
+
+app.post('/api/deposits/admin/auto-approve-toggle', async (req, res) => {
+  const adminUser = await requireFirebaseAdmin(req, res);
+  if (!adminUser) return;
+
+  const enabled = Boolean((req.body as { enabled?: unknown } | undefined)?.enabled);
+  setAutoApproveEnabled(enabled, adminUser.email);
+
+  writeDepositAuditLog({
+    userId: adminUser.uid,
+    username: adminUser.email.split('@')[0] || 'Admin',
+    userEmail: adminUser.email,
+    tid: '',
+    amountPkr: 0,
+    amountUsd: 0,
+    paymentMethod: 'SYSTEM',
+    detectedProvider: 'SYSTEM',
+    scannedDateIso: '',
+    expectedDatePkt: getTodayPktIso(),
+    scannedTid: '',
+    scannedAmountPkr: 0,
+    scannedSenderRaw: '',
+    senderMobile: '',
+    senderName: '',
+    dateMatch: 0,
+    tidMatch: 0,
+    tidUnique: 1,
+    senderMatchStatus: 'NOT_VISIBLE',
+    amountMatch: 0,
+    aiStatus: 'VERIFIED',
+    decision: enabled ? 'ADMIN_APPROVED' : 'ADMIN_REJECTED',
+    reason: enabled
+      ? `Emergency Kill-Switch OFF: Auto-Approve Pipeline RESUMED by ${adminUser.email}.`
+      : `Emergency Kill-Switch ON: Auto-Approve Pipeline PAUSED by ${adminUser.email}. All incoming deposits require manual review.`,
+    actorEmail: adminUser.email,
+  });
+
+  res.json({ ok: true, autoApproveEnabled: enabled });
+});
+
+app.post('/api/deposits/admin/record-action', async (req, res) => {
+  const adminUser = await requireFirebaseAdmin(req, res);
+  if (!adminUser) return;
+
+  const body = (req.body || {}) as {
+    depositId?: unknown;
+    userId?: unknown;
+    username?: unknown;
+    userEmail?: unknown;
+    tid?: unknown;
+    amountUsd?: unknown;
+    amountPkr?: unknown;
+    paymentMethod?: unknown;
+    decision?: unknown;
+    reason?: unknown;
+  };
+
+  const depositId = String(body.depositId ?? '').trim();
+  const tid = String(body.tid ?? '').trim();
+  const decision = String(body.decision ?? '').trim();
+  const allowedDecisions = new Set([
+    'AUTO_APPROVED',
+    'ADMIN_APPROVED',
+    'ADMIN_REJECTED',
+    'ADMIN_REFUNDED',
+  ]);
+  if (!allowedDecisions.has(decision)) {
+    res.status(400).json({ error: 'Invalid audit decision.' });
+    return;
+  }
+
+  const tidStatusMap: Record<string, string> = {
+    AUTO_APPROVED: 'auto_approved',
+    ADMIN_APPROVED: 'approved',
+    ADMIN_REJECTED: 'rejected',
+    ADMIN_REFUNDED: 'refunded',
+  };
+
+  // Update deposit_used_tids status so TID remains PERMANENTLY blocked across approved/rejected/refunded!
+  if (tid) {
+    db.prepare(`
+      INSERT INTO deposit_used_tids (tid, user_id, deposit_id, status, created_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(tid) DO UPDATE SET status = excluded.status, deposit_id = excluded.deposit_id
+    `).run(
+      tid.slice(0, 40),
+      String(body.userId ?? '').slice(0, 120),
+      depositId.slice(0, 120),
+      tidStatusMap[decision] || 'used',
+      new Date().toISOString()
+    );
+  }
+
+  // Immediately clear this specific user's cooldown when a deposit is Auto-Approved or Admin-Approved/Rejected
+  const targetUserId = String(body.userId ?? '').trim();
+  if (
+    targetUserId &&
+    ['AUTO_APPROVED', 'ADMIN_APPROVED', 'ADMIN_REJECTED'].includes(decision)
+  ) {
+    clearDepositCooldownForUser(targetUserId);
+  }
+
+  // If transitioning a queued auto-eligible record to AUTO_APPROVED, update that row in place so pipeline won't re-run it
+  if (decision === 'AUTO_APPROVED' && depositId) {
+    const existingQueued = db
+      .prepare(
+        "SELECT id FROM deposit_audit_logs WHERE deposit_id = ? AND decision = 'AUTO_ELIGIBLE_QUEUED' LIMIT 1"
+      )
+      .get(depositId) as { id: string } | undefined;
+    if (existingQueued) {
+      db.prepare(
+        'UPDATE deposit_audit_logs SET decision = ?, actor_email = ?, reason = ? WHERE id = ?'
+      ).run(
+        'AUTO_APPROVED',
+        adminUser.email.slice(0, 120),
+        String(body.reason ?? 'Auto-Approved inside Admin Pipeline (all checks passed).').slice(0, 400),
+        existingQueued.id
+      );
+      res.json({ ok: true, id: existingQueued.id });
+      return;
+    }
+  }
+
+  const id = writeDepositAuditLog({
+    depositId,
+    userId: targetUserId,
+    username: String(body.username ?? ''),
+    userEmail: String(body.userEmail ?? ''),
+    tid,
+    amountPkr: Number(body.amountPkr ?? 0),
+    amountUsd: Number(body.amountUsd ?? 0),
+    paymentMethod: String(body.paymentMethod ?? ''),
+    detectedProvider: String(body.paymentMethod ?? ''),
+    scannedDateIso: '',
+    expectedDatePkt: getTodayPktIso(),
+    scannedTid: tid,
+    scannedAmountPkr: Number(body.amountPkr ?? 0),
+    scannedSenderRaw: '',
+    senderMobile: '',
+    senderName: '',
+    dateMatch: decision === 'AUTO_APPROVED' ? 1 : 0,
+    tidMatch: decision === 'AUTO_APPROVED' ? 1 : 0,
+    tidUnique: 1,
+    senderMatchStatus: decision === 'AUTO_APPROVED' ? 'MATCHED' : 'NOT_VISIBLE',
+    amountMatch: decision === 'AUTO_APPROVED' ? 1 : 0,
+    aiStatus: decision === 'AUTO_APPROVED' ? 'VERIFIED' : 'UNVERIFIED',
+    decision,
+    reason: String(body.reason ?? `${decision} by ${adminUser.email}`).slice(0, 400),
+    actorEmail: adminUser.email,
+  });
+
+  res.json({ ok: true, id });
+});
+
+app.post('/api/deposits/admin/clear-cooldown', async (req, res) => {
+  const adminUser = await requireFirebaseAdmin(req, res);
+  if (!adminUser) return;
+
+  const body = (req.body || {}) as { userId?: unknown; userEmail?: unknown };
+  const rawUserId = String(body.userId ?? '').trim();
+  const rawEmail = String(body.userEmail ?? '').trim().toLowerCase();
+
+  let targetUserId = rawUserId;
+  if (!targetUserId && rawEmail) {
+    const matched = db
+      .prepare(
+        'SELECT user_id FROM deposit_audit_logs WHERE LOWER(user_email) = ? ORDER BY created_at DESC LIMIT 1'
+      )
+      .get(rawEmail) as { user_id?: string } | undefined;
+    if (matched?.user_id) {
+      targetUserId = matched.user_id;
+    }
+  }
+
+  if (!targetUserId) {
+    res.status(400).json({ error: 'Valid userId or known email is required to clear cooldown.' });
+    return;
+  }
+
+  clearDepositCooldownForUser(targetUserId);
+
+  writeDepositAuditLog({
+    userId: targetUserId,
+    username: '',
+    userEmail: rawEmail,
+    tid: '',
+    amountPkr: 0,
+    amountUsd: 0,
+    paymentMethod: 'SYSTEM',
+    detectedProvider: 'SYSTEM',
+    scannedDateIso: '',
+    expectedDatePkt: getTodayPktIso(),
+    scannedTid: '',
+    scannedAmountPkr: 0,
+    scannedSenderRaw: '',
+    senderMobile: '',
+    senderName: '',
+    dateMatch: 0,
+    tidMatch: 0,
+    tidUnique: 1,
+    senderMatchStatus: 'NOT_VISIBLE',
+    amountMatch: 0,
+    aiStatus: 'VERIFIED',
+    decision: 'ADMIN_APPROVED',
+    reason: `Cooldown manually cleared for user ${targetUserId} by ${adminUser.email}.`,
+    actorEmail: adminUser.email,
+  });
+
+  res.json({ ok: true, userId: targetUserId, cleared: true });
 });
 
 // ============================================================================

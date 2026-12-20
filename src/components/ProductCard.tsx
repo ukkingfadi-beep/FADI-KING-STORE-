@@ -4,6 +4,7 @@ import { Lock, Star, Shield, PlayCircle, Check } from 'lucide-react';
 import type { Product, SiteSettings } from '../types';
 import { formatPriceDisplay } from '../lib/api';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
+import { getPolishedProductView } from '../lib/productPolish';
 
 interface ProductCardProps {
   product: Product;
@@ -22,6 +23,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   const [imgError, setImgError] = useState(false);
 
+  const polished = getPolishedProductView(product);
   const upperBadge = (product.badge || 'NEW').toUpperCase();
   const isVipRibbon =
     upperBadge.includes('VIP') ||
@@ -31,19 +33,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const ribbonLabel = isVipRibbon ? 'VIP' : `★ ${upperBadge.slice(0, 6)}`;
   const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
+  const displayImageUrl = polished.usesUnifiedEmblem ? polished.imageUrl : product.image_url;
 
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 18, scale: 0.96 }}
+      initial={{ opacity: 0, y: 14, scale: 0.97 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.08 }}
       transition={{
-        duration: 0.32,
-        delay: Math.min(index * 0.04, 0.24),
+        duration: 0.24,
+        delay: Math.min(index * 0.03, 0.18),
         ease: [0.16, 1, 0.3, 1],
       }}
-      whileHover={{ y: -4 }}
+      whileHover={{ y: -3 }}
       whileTap={{ scale: 0.97 }}
       onClick={() => onSelect(product)}
       className="min-w-0 group relative fk-card-3d fk-card-3d-hover rounded-[22px] p-2.5 sm:p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
@@ -100,10 +103,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className="pointer-events-none absolute w-[74%] h-[74%] rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.34)_0%,_rgba(168,85,247,0.32)_46%,_transparent_74%)] blur-lg opacity-85 group-hover:opacity-100 transition-opacity duration-300"
           />
 
-          {!imgError && product.image_url ? (
-            product.media_type === 'video' ? (
+          {!imgError && displayImageUrl ? (
+            product.media_type === 'video' && !polished.usesUnifiedEmblem ? (
               <ResolvedVideo
-                src={product.image_url}
+                src={displayImageUrl}
                 muted
                 loop
                 autoPlay
@@ -115,50 +118,54 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 } group-hover:scale-[1.06] transition-transform duration-300`}
               />
             ) : (
-              <div className="relative z-10 h-[84%] aspect-square max-w-[82%] flex items-center justify-center">
+              <div className="relative z-10 h-[86%] aspect-square max-w-[84%] flex items-center justify-center">
                 <div className="w-full h-full rounded-full p-[2.5px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_12px_28px_rgba(0,0,0,0.78),0_0_24px_rgba(168,85,247,0.42),0_0_12px_rgba(245,204,110,0.28)] group-hover:scale-[1.05] transition-transform duration-300">
-                  <div className="relative w-full h-full rounded-full overflow-hidden bg-[#130C24]">
+                  <div className="relative w-full h-full rounded-full overflow-hidden bg-[#0B0618]">
                     <ResolvedImage
-                      src={product.image_url}
-                      alt={product.title}
+                      src={displayImageUrl}
+                      alt={polished.title}
                       referrerPolicy="no-referrer"
                       onError={() => setImgError(true)}
-                      className="w-full h-full object-cover scale-[1.08] group-hover:scale-[1.14] transition-transform duration-300"
+                      className={`w-full h-full object-cover ${
+                        polished.usesUnifiedEmblem
+                          ? 'scale-[1.14] group-hover:scale-[1.19]'
+                          : 'scale-[1.08] group-hover:scale-[1.14]'
+                      } transition-transform duration-300`}
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25"
+                      className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/20"
                     />
                   </div>
                 </div>
               </div>
             )
           ) : (
-            <div className="relative z-10 h-[78%] aspect-square rounded-full p-[2px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_10px_24px_rgba(0,0,0,0.68)]">
-              <div className="w-full h-full rounded-full bg-gradient-to-br from-[#2B1B4A] to-[#100B1E] flex flex-col items-center justify-center p-2 text-center">
+            <div className="relative z-10 h-[80%] aspect-square rounded-full p-[2px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_10px_24px_rgba(0,0,0,0.68)]">
+              <div className="w-full h-full rounded-full bg-gradient-to-br from-[#2B1B4A] to-[#0B0618] flex flex-col items-center justify-center p-2 text-center">
                 <Shield className="w-7 h-7 text-[#F4CE74] mb-0.5" />
                 <span className="text-[9px] font-bold text-amber-100 line-clamp-1">
-                  {product.title}
+                  {polished.title}
                 </span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Bold Uppercase Title */}
-        <h3 className="font-display font-extrabold text-[12px] sm:text-[13.5px] text-slate-900 dark:text-[#F8F3E6] leading-snug line-clamp-1 uppercase tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
-          {product.title}
+        {/* Clean Title */}
+        <h3 className="font-display font-bold text-[13px] sm:text-[14px] text-slate-900 dark:text-[#F8F3E6] leading-snug line-clamp-1 tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
+          {polished.title}
         </h3>
 
-        {/* Clean 1-Line Subtitle */}
-        <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-[#B9AED0] mt-0.5 line-clamp-1">
-          {product.notice_text || product.description}
+        {/* Clean Concise 1-Line Summary */}
+        <p className="text-[11px] text-slate-500 dark:text-[#B9AED0] mt-0.5 line-clamp-1 leading-snug">
+          {polished.subtitle}
         </p>
       </div>
 
-      {/* Bottom Row: Embossed Gold Price Pill + Chamfered Gold-Framed 3D BUY NOW Plate */}
+      {/* Bottom Row: Embossed Gold Price Pill + Chamfered Gold-Framed 3D Buy / Open Vault Plate */}
       <div className="flex items-center justify-between gap-1.5 mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-amber-300/18">
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full fk-price-pill-3d font-mono font-extrabold text-[11px] sm:text-[12.5px] tabular-nums leading-none whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-full fk-price-pill-3d font-mono font-extrabold text-[11px] sm:text-[12px] tabular-nums leading-none whitespace-nowrap shrink-0">
           {priceDisplay.primary}
         </span>
 
@@ -170,14 +177,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           }}
           className={`fk-btn-buy-3d shrink-0 ${isOwned ? 'fk-btn-buy-3d-owned' : ''}`}
         >
-          <span className="fk-btn-buy-3d-inner px-2.5 sm:px-3.5 py-1.5 text-[9.5px] sm:text-[10.5px] font-extrabold tracking-[0.06em] uppercase whitespace-nowrap">
+          <span className="fk-btn-buy-3d-inner px-2.5 sm:px-3.5 py-1.5 text-[9.5px] sm:text-[10.5px] font-extrabold tracking-[0.05em] uppercase whitespace-nowrap">
             {isOwned ? (
               <>
                 <Check className="w-3 h-3" />
-                <span>OWNED</span>
+                <span>Vault</span>
               </>
             ) : (
-              <span>BUY NOW</span>
+              <span>Buy Now</span>
             )}
           </span>
         </button>

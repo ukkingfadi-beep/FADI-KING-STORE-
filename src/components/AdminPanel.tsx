@@ -83,6 +83,7 @@ import {
   uploadMediaFile,
   usdToPkrNumber,
 } from '../lib/api';
+import { AdminDepositsPipeline } from './AdminDepositsPipeline';
 import { removeImageBackground } from '../lib/bgRemove';
 import {
   adminAddAnnouncement,
@@ -114,11 +115,9 @@ import {
   adminUpdateCategoryIcon,
   adminUpdateCategoryStyle,
   adminUpdateNotification,
-  approveDepositAtomic,
   BOOTSTRAPPED_ADMIN_EMAIL,
   initializeStarterCatalogOnce,
   isOwnerEmail,
-  rejectDepositRequest,
 } from '../lib/firestoreStore';
 import { auth, uploadBrandPreviewToFirebaseStorage } from '../lib/firebase';
 import {
@@ -1227,181 +1226,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         );
       })()}
 
-      {/* DEPOSITS VERIFICATION */}
+      {/* DEPOSITS VERIFICATION, AUTO-APPROVE PIPELINE & AUDIT LOGS */}
       {section === 'deposits' && (
-        <div className="space-y-3">
-          {deposits.length === 0 ? (
-            <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              No deposit requests found.
-            </div>
-          ) : (
-            deposits.map((dep) => {
-              const subDisp = formatPriceDisplay(dep.amount_submitted, liveSettings);
-              return (
-                <div
-                  key={dep.id}
-                  className="fk-card-3d rounded-2xl p-4 sm:p-5 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-sm text-slate-900 dark:text-white">@{dep.username}</span>
-                      {dep.user_email && (
-                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400 ml-2">{dep.user_email}</span>
-                      )}
-                      <span className="text-xs text-slate-400 ml-2">
-                        {formatTimeAgo(dep.created_at)}
-                      </span>
-                    </div>
-                    <span
-                      className={`text-xs font-bold uppercase ${
-                        dep.status === 'approved'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : dep.status === 'rejected'
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-amber-600 dark:text-amber-400'
-                      }`}
-                    >
-                      {dep.status}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs fk-well-3d p-3 rounded-xl">
-                    <div>
-                      <span className="text-slate-400 block">Submitted Amount</span>
-                      <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                        {subDisp.primary} {subDisp.secondary ? `(${subDisp.secondary})` : ''}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Payment Method</span>
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{dep.payment_method}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Transaction ID</span>
-                      <code className="font-mono font-semibold text-blue-700 dark:text-blue-400 break-all">
-                        {dep.transaction_ref}
-                      </code>
-                    </div>
-                  </div>
-
-                  {dep.proof_note && (
-                    <p className="text-xs text-slate-600 dark:text-slate-300">User note: {dep.proof_note}</p>
-                  )}
-                  {dep.proof_image && (
-                    <img
-                      src={dep.proof_image}
-                      alt="Payment proof"
-                      className="h-32 rounded-xl border border-slate-200 dark:border-slate-700 object-cover"
-                    />
-                  )}
-
-                  {dep.status === 'pending' && (() => {
-                    const defaultVal =
-                      adminInputCurrency === 'PKR'
-                        ? String(usdToPkrNumber(dep.amount_submitted, liveSettings.usd_to_pkr_rate))
-                        : String(dep.amount_submitted);
-                    const rawInput = creditAmounts[dep.id] ?? defaultVal;
-                    const parsedVal = Number(rawInput);
-                    const equivHint =
-                      Number.isFinite(parsedVal) && parsedVal >= 0
-                        ? adminInputCurrency === 'PKR'
-                          ? `≈ ${formatMoney(pkrToUsd(parsedVal, liveSettings.usd_to_pkr_rate), liveSettings.currency_symbol)}`
-                          : `≈ ${formatPkr(parsedVal, liveSettings.usd_to_pkr_rate)}`
-                        : '';
-                    return (
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <div className="w-full sm:w-48">
-                          <div className="flex items-center justify-between gap-1 mb-1">
-                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                              Credit ({adminInputCurrency})
-                            </label>
-                            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
-                              {(['PKR', 'USD'] as const).map((curr) => (
-                                <button
-                                  key={curr}
-                                  type="button"
-                                  onClick={() => setAdminInputCurrency(curr)}
-                                  className={`px-1.5 py-0.5 rounded-md ${
-                                    adminInputCurrency === curr
-                                      ? 'fk-pill-violet-active'
-                                      : 'text-slate-500 dark:text-slate-400'
-                                  }`}
-                                >
-                                  {curr}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                          <input
-                            type="number"
-                            step={adminInputCurrency === 'PKR' ? '1' : '0.01'}
-                            value={rawInput}
-                            onChange={(e) =>
-                              setCreditAmounts((p) => ({ ...p, [dep.id]: e.target.value }))
-                            }
-                            className={inputCls}
-                          />
-                          {equivHint && (
-                            <span className="text-[10px] font-mono text-blue-600 dark:text-blue-400 block mt-0.5">
-                              {equivHint}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
-                            Admin Note (Optional)
-                          </label>
-                          <input
-                            type="text"
-                            value={depNotes[dep.id] || ''}
-                            onChange={(e) =>
-                              setDepNotes((p) => ({ ...p, [dep.id]: e.target.value }))
-                            }
-                            placeholder="Verified EasyPaisa / JazzCash TID"
-                            className={inputCls}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const amountNum = Number(rawInput);
-                            const amountApprovedUsd =
-                              adminInputCurrency === 'PKR'
-                                ? pkrToUsd(amountNum, liveSettings.usd_to_pkr_rate)
-                                : amountNum;
-                            await approveDepositAtomic({
-                              deposit: dep,
-                              amountApproved: amountApprovedUsd,
-                              adminNote: depNotes[dep.id] || '',
-                            });
-                            setFeedback(`Credited wallet for @${dep.username}.`);
-                            await loadAdminData();
-                          }}
-                          className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
-                          Approve & Credit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await rejectDepositRequest(dep.id, depNotes[dep.id] || '', dep.user_id);
-                            setFeedback(`Rejected deposit for @${dep.username}.`);
-                            await loadAdminData();
-                          }}
-                          className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
-                        >
-                          <XCircle className="w-4 h-4" />
-                          Reject
-                        </button>
-                      </div>
-                    );
-                  })()}
-                </div>
-              );
-            })
-          )}
-        </div>
+        <AdminDepositsPipeline
+          deposits={deposits}
+          liveSettings={liveSettings}
+          adminInputCurrency={adminInputCurrency}
+          setAdminInputCurrency={setAdminInputCurrency}
+          creditAmounts={creditAmounts}
+          setCreditAmounts={setCreditAmounts}
+          depNotes={depNotes}
+          setDepNotes={setDepNotes}
+          inputCls={inputCls}
+          setFeedback={setFeedback}
+          loadAdminData={loadAdminData}
+        />
       )}
 
       {/* PRODUCTS MANAGEMENT */}

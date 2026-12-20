@@ -931,8 +931,9 @@ export async function approveDepositAtomic(params: {
   deposit: DepositRequest;
   amountApproved: number;
   adminNote: string;
+  notificationTitle?: string;
 }): Promise<void> {
-  const { deposit, amountApproved, adminNote } = params;
+  const { deposit, amountApproved, adminNote, notificationTitle } = params;
   const safeCredit = Math.max(0, Number(amountApproved));
   const depRef = doc(db, 'deposit_requests', deposit.id);
   const userRef = doc(db, 'users', deposit.user_id);
@@ -956,7 +957,7 @@ export async function approveDepositAtomic(params: {
     });
     batch.set(notifRef, {
       userId: deposit.user_id,
-      title: 'Wallet Top-Up Approved',
+      title: clip(notificationTitle || 'Wallet Top-Up Approved', 100),
       body: clip(`$${safeCredit.toFixed(2)} credited to your wallet (${deposit.payment_method}).`, 300),
       type: 'deposit',
       isRead: false,
@@ -988,6 +989,55 @@ export async function rejectDepositRequest(depositId: string, adminNote: string,
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `deposit_requests/${depositId}`);
+  }
+}
+
+export async function refundDepositAtomic(params: {
+  deposit: DepositRequest;
+  adminNote: string;
+}): Promise<number> {
+  const { deposit, adminNote } = params;
+  const deductAmount = Math.max(0, Number(deposit.amount_approved ?? deposit.amount_submitted ?? 0));
+  const depRef = doc(db, 'deposit_requests', deposit.id);
+  const userRef = doc(db, 'users', deposit.user_id);
+  const notifRef = doc(db, 'notifications', `depref_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+
+  try {
+    const userSnap = await getDoc(userRef);
+    const currentBal = userSnap.exists() ? Number(userSnap.data().walletBalance ?? 0) : 0;
+    const actualDeduct = Math.min(currentBal, deductAmount);
+    const nextBal = Number(Math.max(0, currentBal - actualDeduct).toFixed(4));
+    const safeNote = clip(
+      adminNote ? `REFUNDED: ${adminNote}` : 'REFUNDED: Emergency deposit reversal by Admin.',
+      300
+    );
+
+    const batch = writeBatch(db);
+    batch.update(depRef, {
+      status: 'rejected',
+      amountApproved: 0,
+      adminNote: safeNote,
+      reviewedAt: serverTimestamp(),
+    });
+    batch.update(userRef, {
+      walletBalance: nextBal,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(notifRef, {
+      userId: deposit.user_id,
+      title: 'Deposit Reversed / Refunded',
+      body: clip(
+        `$${actualDeduct.toFixed(2)} reversed from your wallet (TID: ${deposit.transaction_ref}). ${adminNote || ''}`,
+        300
+      ),
+      type: 'deposit',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return actualDeduct;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `deposit_requests/${deposit.id}`);
   }
 }
 

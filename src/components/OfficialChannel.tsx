@@ -184,8 +184,44 @@ export const OfficialChannel: React.FC<OfficialChannelProps> = ({ posts, setting
       {/* Channel Feed Posts */}
       <div className="space-y-3">
         {posts.length === 0 ? (
-          <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-[#CFC6E6]/75">
-            No channel posts published yet.
+          <div className="space-y-3">
+            <article className="fk-card-3d rounded-2xl p-5 space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full fk-pill-violet-active text-[10px] font-bold">
+                    <Pin className="w-3 h-3" />
+                    Pinned
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full fk-pill-gold-badge text-[10px] font-extrabold uppercase tracking-wider">
+                    Official
+                  </span>
+                </div>
+                <span className="text-xs text-slate-400">Welcome update</span>
+              </div>
+              <h3 className="font-display font-bold text-base text-slate-900 dark:text-[#F5EFE0]">
+                Welcome to {brandName} Broadcasts
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-[#DFD5F2]/85 leading-relaxed">
+                New VIP tool releases, setup tips, app updates, and verified announcement notes are posted right here. Join any official channel above for instant mobile alerts.
+              </p>
+            </article>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {[
+                { title: 'Instant Vault Unlock', desc: 'License keys & downloads appear right after checkout.' },
+                { title: 'Verified Deposits', desc: 'Automated receipt scanning keeps wallet top-ups secure.' },
+                { title: 'Direct Support', desc: 'Reach the team via Official Channels whenever needed.' },
+              ].map((item) => (
+                <div key={item.title} className="fk-well-3d rounded-2xl p-3.5 space-y-1">
+                  <div className="font-display font-bold text-xs text-slate-900 dark:text-[#F8E2A3]">
+                    {item.title}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/78 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           posts.map((post) => (

@@ -69,47 +69,49 @@ export const BottomAppDownloadToast: React.FC<{ visible: boolean }> = ({ visible
           aria-label="Download FADI KING STORE App"
           className="fixed top-3 md:top-5 left-3 right-3 md:left-auto md:right-5 md:w-[395px] z-[70]"
         >
-          <div className="relative overflow-hidden rounded-2xl fk-modal-3d text-slate-900 dark:text-[#F5EFE0] p-3.5 flex items-center gap-3">
-            <img
-              src="/icon.svg"
-              alt="FADI KING STORE App"
-              className="w-11 h-11 rounded-2xl border border-amber-300/50 shadow-md shrink-0 bg-[#0B0618]"
-            />
+          <div className="relative overflow-hidden rounded-2xl fk-modal-3d text-slate-900 dark:text-[#F5EFE0] p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+              <img
+                src="/icon.svg"
+                alt="FADI KING STORE App"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border border-amber-300/50 shadow-md shrink-0 bg-[#0B0618]"
+              />
 
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <h4 className="font-luxury font-bold text-xs sm:text-sm tracking-wide fk-gold-text truncate">
-                  FADI KING STORE
-                </h4>
-                <BadgeCheck className="w-4 h-4 text-[#F4CE74] shrink-0" />
+              <div className="min-w-0 flex-1 pr-6 sm:pr-0">
+                <div className="flex items-center gap-1.5">
+                  <h4 className="font-luxury font-bold text-xs sm:text-sm tracking-wide fk-gold-text">
+                    FADI KING STORE App
+                  </h4>
+                  <BadgeCheck className="w-4 h-4 text-[#F4CE74] shrink-0" />
+                </div>
+                <p className="text-[11px] sm:text-xs text-slate-600 dark:text-[#DFD5F2]/85 leading-snug mt-0.5">
+                  Official Android app for faster access &amp; instant notifications.
+                </p>
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-[#DFD5F2]/80 leading-snug mt-0.5 line-clamp-2">
-                Download our official Android app for faster access &amp; instant notifications.
-              </p>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 sm:pr-7">
               <a
                 href={APP_DOWNLOAD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 download
                 onClick={handleDismiss}
-                className="h-9 px-3 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center gap-1.5"
+                className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download</span>
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span>Download App</span>
               </a>
-
-              <button
-                type="button"
-                onClick={handleDismiss}
-                aria-label="Close app notification"
-                className="w-8 h-8 rounded-xl fk-pill-dark-3d text-slate-500 dark:text-slate-300 hover:text-amber-300 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
+
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="Close app notification"
+              className="absolute top-2.5 right-2.5 w-7 h-7 rounded-lg fk-pill-dark-3d text-slate-500 dark:text-slate-300 hover:text-amber-300 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
 
             {/* Smooth 10-second golden auto-dismiss indicator line */}
             <motion.div

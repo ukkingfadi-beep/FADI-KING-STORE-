@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Wallet,
@@ -17,6 +17,14 @@ import {
   Key,
   Receipt,
   Coins,
+  ShieldCheck,
+  ShieldAlert,
+  Loader2,
+  Timer,
+  Trash2,
+  UserCheck,
+  Phone,
+  FileImage,
 } from 'lucide-react';
 import type {
   CurrencyMode,
@@ -30,15 +38,29 @@ import {
   formatPkr,
   formatPriceDisplay,
   formatTimeAgo,
-  isValidDepositNote,
-  isValidDepositTid,
   pkrToUsd,
-  sanitizeDepositNoteInput,
-  sanitizeDepositTidInput,
   uploadMediaFile,
+  usdToPkrNumber,
 } from '../lib/api';
+import { auth } from '../lib/firebase';
 import { submitDepositRequest } from '../lib/firestoreStore';
 import { sendPushNotificationViaServer } from '../lib/fcm';
+import {
+  DEPOSIT_COOLDOWN_MS,
+  DEPOSIT_MAX_FAILED_ATTEMPTS,
+  encodeVerifiedProofNote,
+  formatCountdownMs,
+  getOrCreateClientDeviceId,
+  parseDepositMeta,
+  sanitizeNumericTid,
+  sanitizeSenderMobile,
+  sanitizeSenderName,
+  validateReceiptFileMeta,
+  validateSenderMobile,
+  validateSenderName,
+  validateStrictTid,
+  type ReceiptScanResult,
+} from '../lib/paymentRules';
 import { HexMedallion } from './LuxuryPrimitives';
 
 interface WalletViewProps {
@@ -48,6 +70,63 @@ interface WalletViewProps {
   onSelectCurrencyMode: (mode: CurrencyMode) => void;
   onOpenAuth: () => void;
   onDepositSubmitted: (deposit: DepositRequest) => void;
+}
+
+const LOCAL_COOLDOWN_KEY_PREFIX = 'fk_deposit_cooldown_v2_';
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const stripped = result.replace(/^data:[^;]+;base64,/, '');
+      if (!stripped) {
+        reject(new Error('Could not read receipt image data.'));
+        return;
+      }
+      resolve(stripped);
+    };
+    reader.onerror = () => reject(new Error('Failed to read selected receipt image.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function readLocalCooldown(uid: string): { expiresAt: number; reason: string } {
+  if (!uid) return { expiresAt: 0, reason: '' };
+  try {
+    const raw = window.localStorage.getItem(`${LOCAL_COOLDOWN_KEY_PREFIX}${uid}`);
+    if (!raw) return { expiresAt: 0, reason: '' };
+    const parsed = JSON.parse(raw) as { userId?: string; expiresAt?: number; until?: number; reason?: string };
+    // Never accept a cached entry belonging to a different user
+    if (parsed.userId && parsed.userId !== uid) {
+      window.localStorage.removeItem(`${LOCAL_COOLDOWN_KEY_PREFIX}${uid}`);
+      return { expiresAt: 0, reason: '' };
+    }
+    const expiresAt = Number(parsed.expiresAt ?? parsed.until ?? 0);
+    if (expiresAt > Date.now()) {
+      return { expiresAt, reason: String(parsed.reason || '') };
+    }
+    window.localStorage.removeItem(`${LOCAL_COOLDOWN_KEY_PREFIX}${uid}`);
+    return { expiresAt: 0, reason: '' };
+  } catch {
+    return { expiresAt: 0, reason: '' };
+  }
+}
+
+function writeLocalCooldown(uid: string, expiresAt: number, reason: string): void {
+  if (!uid) return;
+  try {
+    if (expiresAt > Date.now()) {
+      window.localStorage.setItem(
+        `${LOCAL_COOLDOWN_KEY_PREFIX}${uid}`,
+        JSON.stringify({ userId: uid, expiresAt, reason })
+      );
+    } else {
+      window.localStorage.removeItem(`${LOCAL_COOLDOWN_KEY_PREFIX}${uid}`);
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export const WalletView: React.FC<WalletViewProps> = ({
@@ -61,12 +140,134 @@ export const WalletView: React.FC<WalletViewProps> = ({
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('EasyPaisa');
   const [txRef, setTxRef] = useState('');
-  const [note, setNote] = useState('');
-  const [proofImage, setProofImage] = useState('');
-  const [uploadingProof, setUploadingProof] = useState(false);
+  const [senderName, setSenderName] = useState('');
+  const [senderMobile, setSenderMobile] = useState('');
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState('');
+  const [scanResult, setScanResult] = useState<ReceiptScanResult | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [cooldownReason, setCooldownReason] = useState('');
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const deviceId = useMemo(() => getOrCreateClientDeviceId(), []);
+
+  // Track latest resolved deposit status for this user so approvals/rejections immediately clear cooldown
+  const latestUserDepositSignature = useMemo(() => {
+    if (!user) return '';
+    const mine = depositRequests.filter((d) => d.user_id === user.id);
+    if (mine.length === 0) return '';
+    return mine
+      .slice(0, 5)
+      .map((d) => `${d.id}:${d.status}`)
+      .join('|');
+  }, [depositRequests, user]);
+
+  // Strictly scope cooldown state per authenticated userId; server expiresAt is authoritative
+  useEffect(() => {
+    const currentUid = user?.id || '';
+    if (!currentUid) {
+      setCooldownUntil(0);
+      setCooldownReason('');
+      setFailedAttempts(0);
+      return;
+    }
+
+    let cancelled = false;
+
+    // Immediately wipe any previous account's cooldown state from UI memory
+    const local = readLocalCooldown(currentUid);
+    if (local.expiresAt > Date.now()) {
+      setCooldownUntil(local.expiresAt);
+      setCooldownReason(local.reason);
+    } else {
+      setCooldownUntil(0);
+      setCooldownReason('');
+    }
+    setFailedAttempts(0);
+
+    const syncServerCooldown = async () => {
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        if (!idToken || cancelled) return;
+        const res = await fetch('/api/deposits/cooldown', {
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+        });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          userId?: string;
+          cooldownUntil?: number;
+          expiresAt?: number;
+          failedAttempts?: number;
+          reason?: string;
+        };
+        if (cancelled) return;
+        if (data.userId && data.userId !== currentUid) return;
+
+        if (typeof data.failedAttempts === 'number') {
+          setFailedAttempts(data.failedAttempts);
+        }
+        const srvExpiresAt = Number(data.expiresAt ?? data.cooldownUntil ?? 0);
+        if (srvExpiresAt > Date.now()) {
+          setCooldownUntil(srvExpiresAt);
+          setCooldownReason(data.reason || 'Temporary deposit cooldown is active.');
+          setNowMs(Date.now());
+          writeLocalCooldown(currentUid, srvExpiresAt, data.reason || '');
+        } else {
+          // Server confirms no active cooldown for this user — clear immediately
+          setCooldownUntil(0);
+          setCooldownReason('');
+          writeLocalCooldown(currentUid, 0, '');
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    };
+
+    void syncServerCooldown();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, latestUserDepositSignature]);
+
+  // 1-second live countdown ticker while this user's cooldown is active
+  const effectiveCooldownUntil = user ? cooldownUntil : 0;
+  const cooldownRemainingMs = Math.max(0, effectiveCooldownUntil - nowMs);
+  const isCoolingDown = cooldownRemainingMs > 0;
+
+  useEffect(() => {
+    if (!user || effectiveCooldownUntil <= Date.now()) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      const t = Date.now();
+      setNowMs(t);
+      if (t >= effectiveCooldownUntil) {
+        setCooldownUntil(0);
+        setFailedAttempts(0);
+        setCooldownReason('');
+        writeLocalCooldown(user.id, 0, '');
+        window.clearInterval(timer);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [effectiveCooldownUntil, user]);
+
+  // Revoke object URL on preview cleanup
+  useEffect(() => {
+    return () => {
+      if (receiptPreviewUrl) {
+        URL.revokeObjectURL(receiptPreviewUrl);
+      }
+    };
+  }, [receiptPreviewUrl]);
 
   if (!user) {
     return (
@@ -80,7 +281,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
           Sign In to Access Your Wallet
         </h2>
         <p className="text-sm text-slate-600 dark:text-[#DFD5F2]/80 max-w-md mx-auto">
-          Top up your balance via EasyPaisa, JazzCash, or USDT and unlock tools instantly.
+          Top up your balance via EasyPaisa, JazzCash, SadaPay, NayaPay, or bank transfer with automated receipt verification.
         </p>
         <button
           type="button"
@@ -97,85 +298,283 @@ export const WalletView: React.FC<WalletViewProps> = ({
   const isPkrMode = settings.currency_mode !== 'USD';
   const walletDisplay = formatPriceDisplay(user.wallet_balance, settings);
   const parsedAmount = Number(amount);
+  const amountPkr = isPkrMode
+    ? parsedAmount
+    : usdToPkrNumber(parsedAmount, settings.usd_to_pkr_rate);
   const usdEquivalent = isPkrMode
     ? pkrToUsd(parsedAmount, settings.usd_to_pkr_rate)
     : Number.isFinite(parsedAmount)
     ? parsedAmount
     : 0;
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const clearReceiptSelection = () => {
+    if (receiptPreviewUrl) URL.revokeObjectURL(receiptPreviewUrl);
+    setReceiptFile(null);
+    setReceiptPreviewUrl('');
+    setScanResult(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setError('');
-    setUploadingProof(true);
-    try {
-      const uploaded = await uploadMediaFile(file, 'deposits');
-      setProofImage(uploaded.url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not attach receipt screenshot.');
-    } finally {
-      setUploadingProof(false);
+    setSuccessMsg('');
+    setScanResult(null);
+
+    const fileErr = validateReceiptFileMeta(file);
+    if (fileErr) {
+      clearReceiptSelection();
+      setError(fileErr);
+      return;
     }
+
+    if (receiptPreviewUrl) URL.revokeObjectURL(receiptPreviewUrl);
+    setReceiptFile(file);
+    setReceiptPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
+    setScanResult(null);
+
+    if (isCoolingDown) {
+      setError(
+        `Please wait ${formatCountdownMs(cooldownRemainingMs)} before submitting another deposit request.`
+      );
+      return;
+    }
 
     const numUsd = isPkrMode
       ? pkrToUsd(parsedAmount, settings.usd_to_pkr_rate)
       : parsedAmount;
 
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || numUsd <= 0) {
-      setError(`Enter a valid deposit amount in ${isPkrMode ? 'PKR' : 'USD'}.`);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || numUsd <= 0 || amountPkr < 50) {
+      setError(
+        `Enter a valid deposit amount (${isPkrMode ? 'minimum Rs 50 PKR' : 'minimum equivalent of Rs 50 PKR'}).`
+      );
       return;
     }
 
+    const tidErr = validateStrictTid(txRef);
+    if (tidErr) {
+      setError(tidErr);
+      return;
+    }
     const cleanedTid = txRef.trim();
-    if (!isValidDepositTid(cleanedTid)) {
-      setError(
-        'Transaction ID / TID / Hash must contain at least 3 English letters or numbers only (A-Z, 0-9, or -).'
-      );
+
+    // Quick local uniqueness check against user's own history
+    if (depositRequests.some((d) => d.transaction_ref.trim() === cleanedTid)) {
+      setError('This Transaction ID (TID) has already been submitted and cannot be reused.');
       return;
     }
 
-    const cleanedNote = note.trim();
-    if (!isValidDepositNote(cleanedNote)) {
-      setError(
-        'Sender Number / Note must strictly contain English letters, numbers, spaces, +, or - only.'
-      );
+    const nameErr = validateSenderName(senderName);
+    if (nameErr) {
+      setError(nameErr);
+      return;
+    }
+    const cleanedSenderName = senderName.trim().replace(/\s+/g, ' ');
+
+    const mobileErr = validateSenderMobile(senderMobile);
+    if (mobileErr) {
+      setError(mobileErr);
+      return;
+    }
+    const cleanedSenderMobile = senderMobile.trim();
+
+    if (!receiptFile) {
+      setError('Please upload a clear JPG, JPEG, or PNG payment receipt screenshot (100 KB – 5 MB).');
+      return;
+    }
+    const fileErr = validateReceiptFileMeta(receiptFile);
+    if (fileErr) {
+      setError(fileErr);
       return;
     }
 
+    setScanning(true);
     setLoading(true);
     try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error('Please sign in again to verify your payment receipt.');
+      }
+
+      const receiptBase64 = await readFileAsBase64(receiptFile);
+
+      // Step 1: Server-side AI Receipt Scan + Magic Byte Check + Global TID Uniqueness + Cooldown Guard
+      const verifyRes = await fetch('/api/deposits/verify-receipt', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+          'X-Device-Id': deviceId,
+        },
+        body: JSON.stringify({
+          tid: cleanedTid,
+          amountPkr: Math.round(amountPkr),
+          senderName: cleanedSenderName,
+          senderMobile: cleanedSenderMobile,
+          paymentMethod: method,
+          receiptBase64,
+          fileName: receiptFile.name,
+          fileMime: receiptFile.type,
+        }),
+      });
+
+      const verifyData = (await verifyRes.json()) as ReceiptScanResult & { error?: string };
+      if (!verifyRes.ok || !verifyData.ok) {
+        setScanResult(verifyData.aiStatus ? verifyData : null);
+        if (typeof verifyData.failedAttempts === 'number') {
+          setFailedAttempts(verifyData.failedAttempts);
+        }
+        const nextExpiresAt = Number(verifyData.expiresAt ?? verifyData.cooldownUntil ?? 0);
+        if (nextExpiresAt > Date.now()) {
+          const reason =
+            verifyData.cooldownReason ||
+            verifyData.reason ||
+            'Too many invalid attempts. Please wait 25 minutes.';
+          setCooldownUntil(nextExpiresAt);
+          setCooldownReason(reason);
+          setNowMs(Date.now());
+          writeLocalCooldown(user.id, nextExpiresAt, reason);
+        }
+        const remainingHint =
+          typeof verifyData.attemptsRemaining === 'number' && verifyData.attemptsRemaining > 0
+            ? ` (${verifyData.attemptsRemaining} attempt${verifyData.attemptsRemaining === 1 ? '' : 's'} remaining before 25-min cooldown)`
+            : '';
+        setError((verifyData.reason || verifyData.error || 'Receipt verification failed.') + remainingHint);
+        return;
+      }
+
+      setScanResult(verifyData);
+      setScanning(false);
+
+      // Step 2: Upload verified receipt image for Admin review
+      const uploaded = await uploadMediaFile(receiptFile, 'deposits');
+
+      // Step 3: Encode Firestore-safe structured proof note (with PKT Date, Sender & Pipeline flags)
+      const structuredNote = encodeVerifiedProofNote({
+        senderName: cleanedSenderName,
+        senderMobile: cleanedSenderMobile,
+        aiStatus: verifyData.aiStatus,
+        autoApproveEligible: verifyData.autoApproveEligible,
+        dateMatches: verifyData.dateMatches,
+        senderMatchStatus: verifyData.senderMatchStatus,
+        scannedDateIso: verifyData.scannedDateIso,
+        scannedTid: verifyData.scannedTid || cleanedTid,
+        scannedAmountPkr: verifyData.scannedAmountPkr || Math.round(amountPkr),
+        detectedProvider: verifyData.detectedProvider || method,
+      });
+
       const deposit = await submitDepositRequest({
         user,
         amountSubmitted: Number(numUsd.toFixed(4)),
         paymentMethod: method,
         transactionRef: cleanedTid,
-        proofNote: cleanedNote,
-        proofImageUrl: proofImage,
+        proofNote: structuredNote,
+        proofImageUrl: uploaded.url,
       });
+
+      // Step 4: Permanently lock TID globally, attach audit log & trigger server auto-approval if eligible
+      let autoApprovedNow = false;
+      if (verifyData.verificationToken) {
+        try {
+          const lockRes = await fetch('/api/deposits/record-pending', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+              'X-Device-Id': deviceId,
+            },
+            body: JSON.stringify({
+              verificationToken: verifyData.verificationToken,
+              tid: cleanedTid,
+              depositId: deposit.id,
+              amountUsd: Number(numUsd.toFixed(4)),
+              paymentMethod: method,
+            }),
+          });
+          if (lockRes.ok) {
+            const lockData = (await lockRes.json()) as {
+              cooldownUntil?: number;
+              expiresAt?: number;
+              reason?: string;
+              autoApprovedOnServer?: boolean;
+            };
+            autoApprovedNow = Boolean(lockData.autoApprovedOnServer);
+            const srvExpiresAt = Number(lockData.expiresAt ?? lockData.cooldownUntil ?? 0);
+            if (srvExpiresAt > Date.now()) {
+              setCooldownUntil(srvExpiresAt);
+              setCooldownReason(lockData.reason || '');
+              setNowMs(Date.now());
+              writeLocalCooldown(user.id, srvExpiresAt, lockData.reason || '');
+            } else {
+              // Valid submission or auto-approval clears any cooldown immediately
+              setCooldownUntil(0);
+              setCooldownReason('');
+              writeLocalCooldown(user.id, 0, '');
+            }
+          }
+        } catch {
+          // Do not lock user into a client-side cooldown on transient network errors
+        }
+      }
+
+      // Step 5: Notify Admin (for audit log or manual review)
       void sendPushNotificationViaServer('/api/push/deposit-alert', {
         amountSubmitted: Number(numUsd.toFixed(4)),
         paymentMethod: method,
         transactionRef: cleanedTid,
         username: user.username,
       });
-      onDepositSubmitted(deposit);
+
+      onDepositSubmitted(
+        autoApprovedNow
+          ? {
+              ...deposit,
+              status: 'approved',
+              amount_approved: Number(numUsd.toFixed(4)),
+              admin_note: `AUTO-APPROVED: Date, TID, Sender & Amount matched.`,
+            }
+          : deposit
+      );
       setAmount('');
       setTxRef('');
-      setNote('');
-      setProofImage('');
-      setSuccessMsg('Top-up request submitted. Admin has been alerted and will verify shortly.');
+      setSenderName('');
+      setSenderMobile('');
+      clearReceiptSelection();
+      setFailedAttempts(0);
+
+      if (autoApprovedNow) {
+        setSuccessMsg(
+          `Auto-Approved! All checks passed (Today's PKT date, valid unique TID, sender & amount matched). Funds have been credited to your wallet.`
+        );
+      } else if (verifyData.autoApproveEligible) {
+        setSuccessMsg(
+          `All checks passed (${verifyData.detectedProvider || method} · Today's PKT date, unique TID, sender & amount matched). Queued in the Admin Auto-Approval Pipeline — credit triggers automatically.`
+        );
+      } else {
+        const flagList = (verifyData.mismatchReasons || []).join(' · ');
+        setSuccessMsg(
+          `Receipt submitted but flagged for Manual Admin Review. Auto-approval blocked because: ${flagList || verifyData.reason}`
+        );
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to submit deposit request.');
+      setError(err instanceof Error ? err.message : 'Failed to verify and submit deposit request.');
     } finally {
+      setScanning(false);
       setLoading(false);
     }
   };
+
+  const attemptsUsedLabel =
+    failedAttempts > 0 && !isCoolingDown
+      ? `${failedAttempts}/${DEPOSIT_MAX_FAILED_ATTEMPTS} invalid attempts used`
+      : '';
 
   return (
     <motion.div
@@ -224,8 +623,14 @@ export const WalletView: React.FC<WalletViewProps> = ({
             Signed in as {user.email}
           </p>
         </div>
-        <div className="relative z-10 fk-well-3d rounded-2xl p-4 max-w-sm text-xs text-slate-600 dark:text-[#E5DCF5]/85 leading-relaxed">
-          {settings.deposit_instructions}
+        <div className="relative z-10 fk-well-3d rounded-2xl p-4 max-w-sm space-y-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            AI Anti-Fraud &amp; Manual Admin Approval
+          </div>
+          <p className="text-xs text-slate-600 dark:text-[#E5DCF5]/85 leading-relaxed">
+            {settings.deposit_instructions}
+          </p>
         </div>
       </div>
 
@@ -235,133 +640,297 @@ export const WalletView: React.FC<WalletViewProps> = ({
           onSubmit={handleSubmit}
           className="fk-card-3d rounded-3xl p-5 sm:p-6 space-y-4"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <PlusCircle className="w-5 h-5 text-purple-600 dark:text-[#F4CE74]" />
               <h3 className="font-luxury font-bold text-base sm:text-lg fk-gold-text">
-                Submit Deposit Request
+                Add Fund (AI Verified)
               </h3>
             </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-price-pill-3d text-[10px] font-mono font-bold">
-              <Coins className="w-3 h-3" />
-              {isPkrMode ? 'PKR Input' : 'USD Input'}
-            </span>
+            <div className="flex items-center gap-1.5">
+              {attemptsUsedLabel && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/40 text-rose-600 dark:text-rose-300 text-[10px] font-mono font-bold">
+                  <ShieldAlert className="w-3 h-3" />
+                  {attemptsUsedLabel}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-price-pill-3d text-[10px] font-mono font-bold">
+                <Coins className="w-3 h-3" />
+                {isPkrMode ? 'PKR Input' : 'USD Input'}
+              </span>
+            </div>
           </div>
+
+          {/* 25-Minute Cooldown Countdown Banner */}
+          {isCoolingDown && (
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-rose-950/70 via-[#1f0d2b]/90 to-amber-950/60 border border-rose-400/45 shadow-[0_0_24px_rgba(244,63,94,0.18)] space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-rose-200 font-bold text-xs uppercase tracking-wider">
+                  <Timer className="w-4 h-4 text-amber-300 animate-pulse" />
+                  Cooldown Active
+                </div>
+                <div className="font-mono font-extrabold text-xl tabular-nums px-3 py-1 rounded-xl bg-black/45 border border-amber-300/40 text-[#F8E2A3]">
+                  {formatCountdownMs(cooldownRemainingMs)}
+                </div>
+              </div>
+              <p className="text-xs text-rose-100/85 leading-relaxed">
+                {cooldownReason ||
+                  'Please wait 25 minutes before submitting another Add Fund request.'}
+              </p>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
-                {isPkrMode ? 'Amount Sent (PKR Rs)' : 'Amount Sent (USD $)'}
+                {isPkrMode ? 'Amount Sent (PKR Rs) *' : 'Amount Sent (USD $) *'}
               </label>
               <input
                 type="number"
                 step={isPkrMode ? '1' : '0.01'}
-                min={isPkrMode ? '100' : '1'}
+                min={isPkrMode ? '50' : '1'}
                 required
+                disabled={isCoolingDown || loading}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder={isPkrMode ? '5000' : '25.00'}
-                className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm font-mono"
+                placeholder={isPkrMode ? '1000' : '10.00'}
+                className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm font-mono disabled:opacity-50"
               />
               {Number.isFinite(parsedAmount) && parsedAmount > 0 && (
-                <div className="text-[11px] font-mono text-blue-600 dark:text-blue-400 mt-1">
+                <div className="text-[11px] font-mono text-blue-600 dark:text-purple-300 mt-1">
                   {isPkrMode
                     ? `≈ ${formatMoney(usdEquivalent, settings.currency_symbol)} USD credit`
-                    : `≈ ${formatPkr(parsedAmount, settings.usd_to_pkr_rate)} PKR`}
+                    : `≈ ${formatPkr(parsedAmount, settings.usd_to_pkr_rate)} PKR (matched on receipt)`}
                 </div>
               )}
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
-                Payment Method
+                Payment Method *
               </label>
               <select
                 value={method}
+                disabled={isCoolingDown || loading}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl fk-well-3d focus:border-amber-300/75 outline-none text-sm text-slate-900 dark:text-[#F5EFE0]"
+                className="w-full h-11 px-3 rounded-xl fk-well-3d focus:border-amber-300/75 outline-none text-sm text-slate-900 dark:text-[#F5EFE0] disabled:opacity-50"
               >
                 <option value="EasyPaisa">EasyPaisa</option>
                 <option value="JazzCash">JazzCash</option>
-                <option value="USDT (TRC20)">USDT (TRC20)</option>
-                <option value="Binance Pay">Binance Pay</option>
-                <option value="Bank Transfer">Bank Transfer / SadaPay / NayaPay</option>
+                <option value="SadaPay">SadaPay</option>
+                <option value="NayaPay">NayaPay</option>
+                <option value="HBL">HBL</option>
+                <option value="Meezan Bank">Meezan Bank</option>
+                <option value="Bank Transfer">Other Pakistani Bank / Raast</option>
               </select>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
-              Transaction ID / TID / Hash
+              Transaction ID (TID) * <span className="text-[10px] font-normal text-slate-400">(10–15 digits)</span>
             </label>
             <input
               type="text"
+              inputMode="numeric"
               required
-              pattern="[A-Za-z0-9\-]{3,120}"
+              disabled={isCoolingDown || loading}
+              minLength={10}
+              maxLength={15}
               value={txRef}
-              onChange={(e) => setTxRef(sanitizeDepositTidInput(e.target.value))}
-              placeholder="394810294 or TRC20Hash123"
-              className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm font-mono"
+              onChange={(e) => setTxRef(sanitizeNumericTid(e.target.value))}
+              placeholder="e.g. 29481029481"
+              className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm font-mono tracking-wider disabled:opacity-50"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              English letters (A-Z) and numbers (0-9) only. Spaces and special symbols are blocked.
+              Numbers only (10–15 digits). Repeated/dummy TIDs and duplicate submissions are blocked.
             </p>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
-              Sender Number / Note (Optional)
-            </label>
-            <input
-              type="text"
-              pattern="[A-Za-z0-9 +\-]*"
-              value={note}
-              onChange={(e) => setNote(sanitizeDepositNoteInput(e.target.value))}
-              placeholder="03001234567 or Ali Khan"
-              className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 outline-none text-sm"
-            />
-            <p className="text-[11px] text-slate-400 mt-1">
-              Numeric or English characters only (e.g., phone number or English sender name).
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
+                <UserCheck className="w-3.5 h-3.5 text-amber-500 dark:text-[#F4CE74]" />
+                Sender Name *
+              </label>
+              <input
+                type="text"
+                required
+                disabled={isCoolingDown || loading}
+                minLength={3}
+                maxLength={60}
+                value={senderName}
+                onChange={(e) => setSenderName(sanitizeSenderName(e.target.value))}
+                placeholder="Ali Khan"
+                className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 outline-none text-sm disabled:opacity-50"
+              />
+              <p className="text-[10px] text-slate-400 mt-1">Letters only, minimum 3 characters.</p>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1">
+                <Phone className="w-3.5 h-3.5 text-amber-500 dark:text-[#F4CE74]" />
+                Sender Mobile *
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                disabled={isCoolingDown || loading}
+                minLength={11}
+                maxLength={11}
+                value={senderMobile}
+                onChange={(e) => setSenderMobile(sanitizeSenderMobile(e.target.value))}
+                placeholder="03001234567"
+                className="w-full h-11 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] focus:border-amber-300/75 outline-none text-sm font-mono disabled:opacity-50"
+              />
+              <p className="text-[10px] text-slate-400 mt-1">11 digits starting with 03.</p>
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-[#DFD5F2] mb-1.5">
-              Payment Screenshot Proof (Optional)
+              Payment Receipt Image *{' '}
+              <span className="text-[10px] font-normal text-slate-400">
+                (JPG / JPEG / PNG · 100 KB – 5 MB)
+              </span>
             </label>
-            <label className="flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-dashed border-amber-300/45 hover:border-amber-300 fk-well-3d cursor-pointer text-xs font-semibold text-slate-600 dark:text-[#E5DCF5]">
+            <label
+              className={`flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-dashed border-amber-300/45 hover:border-amber-300 fk-well-3d text-xs font-semibold text-slate-600 dark:text-[#E5DCF5] transition-colors ${
+                isCoolingDown || loading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
+              }`}
+            >
               <Upload className="w-4 h-4 text-amber-600 dark:text-[#F4CE74]" />
               <span>
-                {uploadingProof
-                  ? 'Uploading screenshot...'
-                  : proofImage
-                  ? 'Screenshot Attached (Click to Replace)'
-                  : 'Upload Receipt Image'}
+                {receiptFile
+                  ? `${receiptFile.name} (${(receiptFile.size / 1024).toFixed(0)} KB)`
+                  : 'Upload Receipt Screenshot (Required)'}
               </span>
               <input
+                ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                disabled={isCoolingDown || loading}
                 onChange={handleFileChange}
                 className="hidden"
               />
             </label>
-            {proofImage && (
-              <img
-                src={proofImage}
-                alt="Deposit proof preview"
-                className="mt-2 h-24 rounded-xl object-cover border border-amber-300/40"
-              />
+            {receiptPreviewUrl && receiptFile && (
+              <div className="mt-2.5 flex items-center gap-3 p-2.5 rounded-2xl fk-well-3d">
+                <img
+                  src={receiptPreviewUrl}
+                  alt="Deposit receipt preview"
+                  className="h-16 w-16 rounded-xl object-cover border border-amber-300/40 shrink-0"
+                />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F5EFE0] truncate">
+                    <FileImage className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span className="truncate">{receiptFile.name}</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-400">
+                    {(receiptFile.size / 1024).toFixed(0)} KB · Ready for AI scan
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearReceiptSelection}
+                  disabled={loading}
+                  className="p-2 rounded-lg fk-pill-dark-3d text-rose-400 hover:text-rose-300 cursor-pointer disabled:opacity-50"
+                  title="Remove receipt"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             )}
           </div>
 
+          {/* Live AI 5-Check Verification Matrix */}
+          {scanResult && scanResult.ok && (
+            <div
+              className={`rounded-2xl p-3.5 text-xs space-y-2 border ${
+                scanResult.autoApproveEligible
+                  ? 'bg-emerald-950/45 border-emerald-400/45'
+                  : 'bg-amber-950/45 border-amber-400/45'
+              }`}
+            >
+              <div
+                className={`flex items-center justify-between gap-2 flex-wrap font-extrabold uppercase tracking-wide ${
+                  scanResult.autoApproveEligible ? 'text-emerald-300' : 'text-amber-300'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4" />
+                  {scanResult.autoApproveEligible
+                    ? `All Checks Passed · ${scanResult.detectedProvider}`
+                    : `Flagged for Manual Review · ${scanResult.detectedProvider}`}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 font-mono text-[10px]">
+                <span
+                  className={`px-2 py-1 rounded-lg border ${
+                    scanResult.dateMatches
+                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                      : 'bg-rose-500/15 border-rose-400/40 text-rose-200'
+                  }`}
+                >
+                  {scanResult.dateMatches ? '✓' : '✗'} Date: {scanResult.scannedDateIso || 'Missing'}
+                </span>
+                <span
+                  className={`px-2 py-1 rounded-lg border ${
+                    scanResult.tidMatches
+                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                      : 'bg-rose-500/15 border-rose-400/40 text-rose-200'
+                  }`}
+                >
+                  {scanResult.tidMatches ? '✓' : '✗'} TID Match
+                </span>
+                <span className="px-2 py-1 rounded-lg border bg-emerald-500/15 border-emerald-400/40 text-emerald-200">
+                  ✓ TID Unique
+                </span>
+                <span
+                  className={`px-2 py-1 rounded-lg border ${
+                    scanResult.senderMatchStatus === 'MATCHED'
+                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                      : scanResult.senderMatchStatus === 'MISMATCH'
+                      ? 'bg-rose-500/15 border-rose-400/40 text-rose-200'
+                      : 'bg-slate-500/20 border-slate-400/35 text-slate-200'
+                  }`}
+                >
+                  {scanResult.senderMatchStatus === 'MATCHED'
+                    ? '✓ Sender Match'
+                    : scanResult.senderMatchStatus === 'MISMATCH'
+                    ? '✗ Sender Mismatch'
+                    : '• Sender Not Shown'}
+                </span>
+                <span
+                  className={`px-2 py-1 rounded-lg border col-span-2 sm:col-span-2 ${
+                    scanResult.amountMatches
+                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                      : 'bg-rose-500/15 border-rose-400/40 text-rose-200'
+                  }`}
+                >
+                  {scanResult.amountMatches ? '✓' : '✗'} Amount: Rs{' '}
+                  {Math.round(scanResult.scannedAmountPkr || 0).toLocaleString()}
+                </span>
+              </div>
+              {scanResult.mismatchReasons?.length > 0 && (
+                <ul className="list-disc list-inside text-[11px] text-amber-100/90 space-y-0.5">
+                  {scanResult.mismatchReasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           {error && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/45 text-rose-700 dark:text-rose-200 text-xs leading-relaxed">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
           {successMsg && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/45 text-emerald-700 dark:text-emerald-200 text-xs leading-relaxed">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
@@ -369,11 +938,30 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
           <button
             type="submit"
-            disabled={loading || uploadingProof}
-            className="w-full min-h-[48px] rounded-xl fk-btn-gold-3d disabled:opacity-60 font-extrabold text-sm uppercase tracking-wide cursor-pointer"
+            disabled={loading || isCoolingDown}
+            className="w-full min-h-[48px] rounded-xl fk-btn-gold-3d disabled:opacity-55 font-extrabold text-sm uppercase tracking-wide cursor-pointer flex items-center justify-center gap-2"
           >
-            {loading ? 'Submitting Request...' : 'Submit Deposit Request'}
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {scanning ? 'Scanning Receipt (Date, TID, Sender)...' : 'Submitting to Pipeline...'}
+              </>
+            ) : isCoolingDown ? (
+              <>
+                <Timer className="w-4 h-4" />
+                Locked ({formatCountdownMs(cooldownRemainingMs)})
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="w-4 h-4" />
+                Scan &amp; Submit Deposit
+              </>
+            )}
           </button>
+
+          <p className="text-[11px] text-center text-slate-400 dark:text-[#CFC6E6]/65">
+            Auto-approves only when today&apos;s PKT date, unique TID, sender number, and amount all match. Any mismatch goes to manual Admin review.
+          </p>
         </form>
 
         {/* Deposit History */}
@@ -386,15 +974,27 @@ export const WalletView: React.FC<WalletViewProps> = ({
               No deposit requests submitted yet.
             </div>
           ) : (
-            <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
               {depositRequests.map((dep) => {
                 const subDisp = formatPriceDisplay(dep.amount_submitted, settings);
+                const meta = parseDepositMeta(dep.proof_note);
+                const isAutoApproved =
+                  dep.status === 'approved' &&
+                  String(dep.admin_note || '').toUpperCase().startsWith('AUTO-APPROVED');
+                const isRefunded =
+                  dep.status === 'rejected' &&
+                  String(dep.admin_note || '').toUpperCase().startsWith('REFUNDED:');
+                const statusLabel = isAutoApproved
+                  ? 'Auto-Approved'
+                  : isRefunded
+                  ? 'Refunded'
+                  : dep.status.charAt(0).toUpperCase() + dep.status.slice(1);
                 return (
                   <div
                     key={dep.id}
-                    className="p-3.5 rounded-2xl fk-well-3d space-y-1.5"
+                    className="p-3.5 rounded-2xl fk-well-3d space-y-2"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F8E2A3] tabular-nums">
                         {subDisp.primary}
                         {subDisp.secondary && (
@@ -418,17 +1018,46 @@ export const WalletView: React.FC<WalletViewProps> = ({
                         {dep.status === 'approved' && <CheckCircle2 className="w-3.5 h-3.5" />}
                         {dep.status === 'rejected' && <XCircle className="w-3.5 h-3.5" />}
                         {dep.status === 'pending' && <Clock className="w-3.5 h-3.5" />}
-                        {dep.status.charAt(0).toUpperCase() + dep.status.slice(1)}
+                        {statusLabel}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-300">
-                      {dep.payment_method} · <code className="font-mono">{dep.transaction_ref}</code>
+                    <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-slate-600 dark:text-slate-300">
+                      <span>
+                        {dep.payment_method} · <code className="font-mono">{dep.transaction_ref}</code>
+                      </span>
+                      {meta.aiStatus && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border ${
+                            meta.aiStatus === 'VERIFIED'
+                              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-700 dark:text-emerald-300'
+                              : meta.aiStatus === 'MISMATCH'
+                              ? 'bg-rose-500/15 border-rose-400/40 text-rose-700 dark:text-rose-300'
+                              : 'bg-amber-500/15 border-amber-400/40 text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          <ShieldCheck className="w-3 h-3" />
+                          AI {meta.aiStatus}
+                        </span>
+                      )}
                     </div>
-                    {dep.proof_note && (
+                    {meta.aiStatus ? (
+                      <div className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/80 flex flex-wrap gap-x-3 gap-y-0.5 font-mono">
+                        {meta.detectedProvider && <span>Bank: {meta.detectedProvider}</span>}
+                        {meta.scannedDateIso && (
+                          <span className={meta.dateFlag === 'BAD' ? 'text-rose-400' : 'text-emerald-400'}>
+                            Date: {meta.scannedDateIso}
+                          </span>
+                        )}
+                        {meta.scannedAmountPkr && (
+                          <span>ScanAmt: Rs {Number(meta.scannedAmountPkr).toLocaleString()}</span>
+                        )}
+                        {meta.senderName && <span>Sender: {meta.senderName}</span>}
+                      </div>
+                    ) : dep.proof_note ? (
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
                         Note: {dep.proof_note}
                       </div>
-                    )}
+                    ) : null}
                     {dep.admin_note && (
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         Admin note: {dep.admin_note}

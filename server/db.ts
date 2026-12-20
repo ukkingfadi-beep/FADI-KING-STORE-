@@ -189,6 +189,59 @@ db.exec(`
     source_key TEXT NOT NULL,
     PRIMARY KEY (visitor_id, source_key)
   );
+
+  CREATE TABLE IF NOT EXISTS deposit_used_tids (
+    tid TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    deposit_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS deposit_guard (
+    scope_key TEXT PRIMARY KEY,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    cooldown_until INTEGER NOT NULL DEFAULT 0,
+    last_reason TEXT NOT NULL DEFAULT '',
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS deposit_audit_logs (
+    id TEXT PRIMARY KEY,
+    deposit_id TEXT NOT NULL DEFAULT '',
+    user_id TEXT NOT NULL DEFAULT '',
+    username TEXT NOT NULL DEFAULT '',
+    user_email TEXT NOT NULL DEFAULT '',
+    tid TEXT NOT NULL DEFAULT '',
+    amount_pkr REAL NOT NULL DEFAULT 0,
+    amount_usd REAL NOT NULL DEFAULT 0,
+    payment_method TEXT NOT NULL DEFAULT '',
+    detected_provider TEXT NOT NULL DEFAULT '',
+    scanned_date_iso TEXT NOT NULL DEFAULT '',
+    expected_date_pkt TEXT NOT NULL DEFAULT '',
+    scanned_tid TEXT NOT NULL DEFAULT '',
+    scanned_amount_pkr REAL NOT NULL DEFAULT 0,
+    scanned_sender_raw TEXT NOT NULL DEFAULT '',
+    sender_mobile TEXT NOT NULL DEFAULT '',
+    sender_name TEXT NOT NULL DEFAULT '',
+    date_match INTEGER NOT NULL DEFAULT 0,
+    tid_match INTEGER NOT NULL DEFAULT 0,
+    tid_unique INTEGER NOT NULL DEFAULT 0,
+    sender_match_status TEXT NOT NULL DEFAULT 'NOT_VISIBLE',
+    amount_match INTEGER NOT NULL DEFAULT 0,
+    ai_status TEXT NOT NULL DEFAULT 'UNVERIFIED',
+    decision TEXT NOT NULL DEFAULT 'FLAGGED_MANUAL',
+    reason TEXT NOT NULL DEFAULT '',
+    actor_email TEXT NOT NULL DEFAULT 'system',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS deposit_pipeline_config (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL DEFAULT 'system'
+  );
 `);
 
 function ensureColumn(table: string, column: string, definition: string): void {
@@ -207,6 +260,7 @@ ensureColumn('banners', 'media_type', "TEXT NOT NULL DEFAULT 'image'");
 ensureColumn('banners', 'banner_height', 'INTEGER NOT NULL DEFAULT 250');
 ensureColumn('chat_messages', 'msg_type', "TEXT NOT NULL DEFAULT 'text'");
 ensureColumn('chat_messages', 'media_url', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('deposit_used_tids', 'status', "TEXT NOT NULL DEFAULT 'pending'");
 
 export function seedInitialData(): void {
   const now = new Date().toISOString();

@@ -662,10 +662,19 @@ service cloud.firestore {
         && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned;
       allow update: if isAdmin() && isValidId(depositId)
         && isValidDepositShape(incoming())
-        && existing().status == 'pending'
         && (
-          (incoming().status == 'approved' && incoming().amountApproved is number && incoming().amountApproved >= 0) ||
-          incoming().status == 'rejected'
+          (
+            existing().status == 'pending'
+            && (
+              (incoming().status == 'approved' && incoming().amountApproved is number && incoming().amountApproved >= 0) ||
+              incoming().status == 'rejected'
+            )
+          ) ||
+          (
+            existing().status == 'approved'
+            && incoming().status == 'rejected'
+            && incoming().amountApproved == 0
+          )
         )
         && incoming().userId == existing().userId
         && incoming().amountSubmitted == existing().amountSubmitted

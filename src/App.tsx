@@ -129,6 +129,7 @@ import { AdminPanel, type AdminSection } from './components/AdminPanel';
 import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
+import { getPolishedBannerCopy } from './lib/productPolish';
 import { LiveScreenModal } from './components/LiveScreenModal';
 import { BannedAccountScreen } from './components/BannedAccountScreen';
 import { GoldOrnamentDivider, HexMedallion } from './components/LuxuryPrimitives';
@@ -304,8 +305,8 @@ export default function App() {
   const [splashForceClose, setSplashForceClose] = useState(false);
 
   useEffect(() => {
-    const minTimer = window.setTimeout(() => setMinSplashElapsed(true), 1850);
-    const maxTimer = window.setTimeout(() => setSplashForceClose(true), 7000);
+    const minTimer = window.setTimeout(() => setMinSplashElapsed(true), 500);
+    const maxTimer = window.setTimeout(() => setSplashForceClose(true), 1350);
     return () => {
       window.clearTimeout(minTimer);
       window.clearTimeout(maxTimer);
@@ -1698,6 +1699,7 @@ export default function App() {
               {activeHero && (() => {
                 const linkedProduct =
                   products.find((p) => p.id === activeHero.product_id) || products[0] || null;
+                const polishedHero = getPolishedBannerCopy(activeHero, linkedProduct);
                 const heroPriceText = linkedProduct
                   ? formatPriceDisplay(
                       linkedProduct.price,
@@ -1749,9 +1751,9 @@ export default function App() {
                           >
                             <div className="relative w-full max-w-[178px] sm:max-w-[232px] aspect-square flex items-center justify-center animate-hero-float rounded-full bg-[radial-gradient(circle_at_center,_rgba(192,132,252,0.42),_rgba(45,18,86,0.75)_58%,_rgba(14,8,28,0.92)_100%)] p-[3px] shadow-[0_0_32px_rgba(168,85,247,0.55),_0_16px_34px_rgba(0,0,0,0.75)] ring-2 ring-[#E8BF6A]/70">
                               <div className="relative w-full h-full rounded-full overflow-hidden ring-2 ring-[#0E081A] bg-[#0B0616]">
-                                {activeHero.media_type === 'video' ? (
+                                {activeHero.media_type === 'video' && !polishedHero.usesUnifiedEmblem ? (
                                   <ResolvedVideo
-                                    src={activeHero.image_url}
+                                    src={polishedHero.imageUrl}
                                     autoPlay
                                     muted
                                     loop
@@ -1761,10 +1763,12 @@ export default function App() {
                                   />
                                 ) : (
                                   <ResolvedImage
-                                    src={activeHero.image_url}
-                                    alt={activeHero.title}
+                                    src={polishedHero.imageUrl}
+                                    alt={polishedHero.title}
                                     referrerPolicy="no-referrer"
-                                    className="w-full h-full object-cover dark:brightness-[0.98]"
+                                    className={`w-full h-full object-cover dark:brightness-[0.98] ${
+                                      polishedHero.usesUnifiedEmblem ? 'scale-[1.12]' : ''
+                                    }`}
                                   />
                                 )}
                                 <div
@@ -1801,12 +1805,12 @@ export default function App() {
                               </span>
                             </div>
 
-                            <h2 className="font-luxury font-extrabold text-lg sm:text-3xl leading-[1.08] tracking-wide uppercase fk-gold-text drop-shadow-[0_2px_10px_rgba(226,181,82,0.28)] text-balance">
-                              <span className="line-clamp-2">{activeHero.title}</span>
+                            <h2 className="font-luxury font-extrabold text-lg sm:text-3xl leading-[1.1] tracking-wide fk-gold-text drop-shadow-[0_2px_10px_rgba(226,181,82,0.28)] text-balance">
+                              <span className="line-clamp-2">{polishedHero.title}</span>
                             </h2>
 
-                            <p className="text-[11px] sm:text-sm text-slate-600 dark:text-[#E5DCF5]/85 leading-snug line-clamp-1 sm:line-clamp-2">
-                              {activeHero.subtitle}
+                            <p className="text-[11px] sm:text-sm text-slate-600 dark:text-[#E5DCF5]/85 leading-snug line-clamp-2">
+                              {polishedHero.subtitle}
                             </p>
 
                             {/* Embossed Stat Pills (ONLY Rs ... | 4.9 Verified) */}
@@ -2067,8 +2071,18 @@ export default function App() {
                     {[1, 2, 3, 4].map((n) => (
                       <div
                         key={n}
-                        className="h-60 rounded-2xl fk-card-3d animate-pulse"
-                      />
+                        className="rounded-[22px] fk-card-3d p-3 space-y-3 animate-pulse"
+                      >
+                        <div className="aspect-[4/3] rounded-2xl bg-purple-950/30 dark:bg-white/5 flex items-center justify-center">
+                          <div className="w-20 h-20 rounded-full bg-amber-300/10 border border-amber-300/15" />
+                        </div>
+                        <div className="h-3.5 w-3/4 rounded-md bg-slate-200 dark:bg-white/10" />
+                        <div className="h-2.5 w-full rounded-md bg-slate-200/70 dark:bg-white/5" />
+                        <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                          <div className="h-6 w-16 rounded-full bg-amber-300/15" />
+                          <div className="h-7 w-18 rounded-lg bg-purple-500/20" />
+                        </div>
+                      </div>
                     ))}
                   </div>
                 ) : filteredProducts.length === 0 ? (
@@ -2178,26 +2192,26 @@ export default function App() {
                 </div>
               </motion.section>
 
-              {/* 6. Official Channel Preview */}
-              {channelPosts.length > 0 && (
-                <section className="fk-card-3d rounded-3xl p-4 sm:p-5 space-y-3.5">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Radio className="w-4 h-4 text-purple-600 dark:text-[#F4CE74]" />
-                      <h3 className="font-luxury font-bold text-sm sm:text-base fk-gold-text whitespace-nowrap">
-                        Official Channel Updates
-                      </h3>
-                    </div>
-                    <GoldOrnamentDivider />
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('channel')}
-                      className="text-xs font-bold text-purple-700 dark:text-[#F4CE74] hover:brightness-110 whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Open Channel
-                    </button>
+              {/* 6. Official Channel Preview / Trust Strip */}
+              <section className="fk-card-3d rounded-3xl p-4 sm:p-5 space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Radio className="w-4 h-4 text-purple-600 dark:text-[#F4CE74]" />
+                    <h3 className="font-luxury font-bold text-sm sm:text-base fk-gold-text whitespace-nowrap">
+                      {channelPosts.length > 0 ? 'Official Channel Updates' : 'Why Shop With Us'}
+                    </h3>
                   </div>
+                  <GoldOrnamentDivider />
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('channel')}
+                    className="text-xs font-bold text-purple-700 dark:text-[#F4CE74] hover:brightness-110 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Open Channel
+                  </button>
+                </div>
 
+                {channelPosts.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {channelPosts.slice(0, 2).map((post) => (
                       <div
@@ -2218,8 +2232,34 @@ export default function App() {
                       </div>
                     ))}
                   </div>
-                </section>
-              )}
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {[
+                      {
+                        title: 'Instant Vault Unlock',
+                        desc: 'Download links and license keys appear immediately after purchase.',
+                      },
+                      {
+                        title: 'Verified Receipt Check',
+                        desc: 'Automated payment screening protects every EasyPaisa, JazzCash & bank top-up.',
+                      },
+                      {
+                        title: '24/7 Direct Support',
+                        desc: 'Quick help inside Official Channels whenever you need setup assistance.',
+                      },
+                    ].map((trust) => (
+                      <div key={trust.title} className="fk-well-3d rounded-2xl p-3.5 space-y-1">
+                        <div className="font-display font-bold text-xs text-slate-900 dark:text-[#F8E2A3]">
+                          {trust.title}
+                        </div>
+                        <p className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/78 leading-relaxed">
+                          {trust.desc}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
           )}
 
@@ -2843,9 +2883,9 @@ export default function App() {
           </motion.div>
           </AnimatePresence>
 
-          <footer className="pt-2 pb-1 text-center">
-            <p className="text-[10px] sm:text-[11px] text-slate-400/80 dark:text-slate-500/80 leading-relaxed">
-              Fadi King MD Digital Store — Official Fadi King Store, Fahad King Store &amp; Mr Fadi King Store (FADI KING MD) · VIP Digital Toolkit, Pro Apps &amp; Instant Wallet Delivery
+          <footer className="pt-4 pb-2 border-t border-slate-200/50 dark:border-amber-300/12 text-center">
+            <p className="text-[11px] tracking-wide text-slate-500 dark:text-[#CFC6E6]/65">
+              &copy; {new Date().getFullYear()} {settings.site_name || 'FADI KING STORE'} · Verified VIP Digital Vault
             </p>
           </footer>
         </main>
