@@ -124,7 +124,7 @@ service cloud.firestore {
       && isValidId(data.managerId)
       && isStringBetween(data.managerName, 1, 60)
       && isStringBetween(data.managerEmail, 3, 120)
-      && (data.action == 'added' || data.action == 'edited' || data.action == 'deleted' || data.action == 'approved' || data.action == 'rejected')
+      && (data.action == 'added' || data.action == 'edited' || data.action == 'deleted' || data.action == 'approved' || data.action == 'rejected' || data.action == 'dismissed')
       && isValidId(data.toolId)
       && isStringBetween(data.toolTitle, 1, 120)
       && isOptionalStringMax(data.details, 300)
@@ -653,7 +653,9 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isBootstrappedAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
       allow update: if isBootstrappedAdmin() && isValidId(userId) && isValidAdminRole(incoming(), userId);
-      allow delete: if isBootstrappedAdmin() && isValidId(userId) && existing().email != 'fahdiking4@gmail.com';
+      allow delete: if isBootstrappedAdmin() && isValidId(userId)
+        && existing().email != 'fahdiking4@gmail.com'
+        && existing().email != 'ukkingfadi@gmail.com';
     }
 
     match /categories/{categoryId} {

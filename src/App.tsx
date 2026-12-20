@@ -89,6 +89,7 @@ import {
   ensureUserProfile,
   fetchDeliverableForOwnedProduct,
   initializeStarterCatalogOnce,
+  isBootstrappedAdminEmail,
   mapAnnouncement,
   mapBanner,
   mapCategory,
@@ -1029,11 +1030,30 @@ export default function App() {
 
     unsubs.push(
       onSnapshot(
+        doc(db, 'admins', uid),
+        (snap) => {
+          const fb = auth.currentUser;
+          const nextAdmin =
+            Boolean(fb?.emailVerified && isBootstrappedAdminEmail(fb.email)) ||
+            snap.exists();
+          setIsAdmin(nextAdmin);
+          if (nextAdmin) {
+            setIsToolManager(false);
+          }
+        },
+        () => {}
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
         doc(db, 'tool_managers', uid),
         (snap) => {
           setIsToolManager(!isAdmin && snap.exists());
         },
-        () => {}
+        () => {
+          setIsToolManager(false);
+        }
       )
     );
 
@@ -1041,6 +1061,20 @@ export default function App() {
       for (const u of unsubs) u();
     };
   }, [authReady, uid, isAdmin]);
+
+  // Instant Lockout Guard: redirect any dismissed/normal signed-in user out of Admin/Tool Manager view
+  useEffect(() => {
+    if (!authReady || activeTab !== 'admin') return;
+    if (user && !isAdmin && !isToolManager) {
+      setActiveTab('home');
+      setLiveToast({
+        id: `revoked_${Date.now()}`,
+        title: 'Access Revoked',
+        body: 'Your Admin / Tool Manager access has been removed. Redirected to the storefront.',
+        url: '/',
+      });
+    }
+  }, [authReady, activeTab, user, isAdmin, isToolManager]);
 
   // Guest Broadcast Notifications Listener (when signed out)
   useEffect(() => {
@@ -1484,10 +1518,26 @@ export default function App() {
           onToggleSoundMute={handleToggleSoundMute}
           onSelectCurrencyMode={handleSelectCurrencyMode}
           onSelectTab={setActiveTab}
-          onOpenHiddenAdmin={() => setActiveTab('admin')}
+          onOpenHiddenAdmin={() => {
+            if (!user || isAdmin || isToolManager) {
+              setActiveTab('admin');
+            } else {
+              setActiveTab('home');
+              setLiveToast({
+                id: `denied_${Date.now()}`,
+                title: 'Access Restricted',
+                body: 'Only the Owner or active Tool Managers can open the management panel.',
+                url: '/',
+              });
+            }
+          }}
           onOpenAdminSection={(sec) => {
-            setAdminRequestedSection(sec);
-            setActiveTab('admin');
+            if (isAdmin) {
+              setAdminRequestedSection(sec);
+              setActiveTab('admin');
+            } else {
+              setActiveTab('home');
+            }
           }}
           onOpenLiveScreen={() => setLiveScreenOpen(true)}
           onOpenAuth={() => setAuthModalOpen(true)}

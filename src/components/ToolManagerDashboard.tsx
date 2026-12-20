@@ -112,6 +112,7 @@ export const ToolManagerDashboard: React.FC<ToolManagerDashboardProps> = ({
         setLoadingTools(false);
       },
       () => {
+        setMyTools([]);
         setLoadingTools(false);
       }
     );
@@ -133,6 +134,7 @@ export const ToolManagerDashboard: React.FC<ToolManagerDashboardProps> = ({
         setLoadingSales(false);
       },
       () => {
+        setMySales([]);
         setLoadingSales(false);
       }
     );
@@ -154,7 +156,9 @@ export const ToolManagerDashboard: React.FC<ToolManagerDashboardProps> = ({
           .filter((n) => n.type === 'sale');
         setSaleNotifs(sortByCreatedDesc(salesOnly));
       },
-      () => {}
+      () => {
+        setSaleNotifs([]);
+      }
     );
     return () => unsub();
   }, [user.id]);

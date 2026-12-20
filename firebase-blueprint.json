@@ -384,7 +384,7 @@
         "managerId": { "type": "string", "maxLength": 128 },
         "managerName": { "type": "string", "maxLength": 60 },
         "managerEmail": { "type": "string", "maxLength": 120 },
-        "action": { "type": "string", "enum": ["added", "edited", "deleted", "approved", "rejected"] },
+        "action": { "type": "string", "enum": ["added", "edited", "deleted", "approved", "rejected", "dismissed"] },
         "toolId": { "type": "string", "maxLength": 128 },
         "toolTitle": { "type": "string", "maxLength": 120 },
         "details": { "type": "string", "maxLength": 300 },

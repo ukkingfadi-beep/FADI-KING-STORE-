@@ -557,7 +557,8 @@ export function mapAdminActivityLog(id: string, data: Record<string, unknown>): 
     rawAction === 'edited' ||
     rawAction === 'deleted' ||
     rawAction === 'approved' ||
-    rawAction === 'rejected'
+    rawAction === 'rejected' ||
+    rawAction === 'dismissed'
       ? rawAction
       : 'edited';
   return {
@@ -2207,6 +2208,8 @@ export async function adminPromoteToolManager(
     throw new Error('Owner / Super Admin accounts cannot be downgraded to Tool Manager.');
   }
   try {
+    const adminRef = doc(db, 'admins', targetUser.id);
+    const adminSnap = await getDoc(adminRef);
     const batch = writeBatch(db);
     batch.set(doc(db, 'tool_managers', targetUser.id), {
       uid: targetUser.id,
@@ -2216,10 +2219,21 @@ export async function adminPromoteToolManager(
       createdAt: serverTimestamp(),
     });
     // Guarantee mutual exclusion: Tool Managers must NEVER hold full Admin rights.
-    batch.delete(doc(db, 'admins', targetUser.id));
+    if (adminSnap.exists()) {
+      batch.delete(adminRef);
+    }
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `tool_managers/${targetUser.id}`);
+  }
+}
+
+export async function adminFetchAdminIds(): Promise<string[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'admins'), limit(200)));
+    return snap.docs.map((d) => d.id);
+  } catch {
+    return [];
   }
 }
 
@@ -2228,6 +2242,43 @@ export async function adminRevokeToolManager(uid: string): Promise<void> {
     await deleteDoc(doc(db, 'tool_managers', uid));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `tool_managers/${uid}`);
+  }
+}
+
+export async function adminDismissElevatedAccess(
+  targetUser: UserProfile,
+  adminUser: UserProfile,
+  previousRoleLabel = 'Tool Manager'
+): Promise<void> {
+  if (isBootstrappedAdminEmail(targetUser.email)) {
+    throw new Error('Owner / Super Admin accounts cannot be dismissed.');
+  }
+  try {
+    const tmRef = doc(db, 'tool_managers', targetUser.id);
+    const adminRef = doc(db, 'admins', targetUser.id);
+    const [tmSnap, adminSnap] = await Promise.all([getDoc(tmRef), getDoc(adminRef)]);
+    if (tmSnap.exists() || adminSnap.exists()) {
+      const batch = writeBatch(db);
+      if (tmSnap.exists()) {
+        batch.delete(tmRef);
+      }
+      if (adminSnap.exists()) {
+        batch.delete(adminRef);
+      }
+      await batch.commit();
+    }
+
+    await writeAdminActivityLog({
+      managerId: adminUser.id,
+      managerName: adminUser.username || 'Owner',
+      managerEmail: adminUser.email,
+      action: 'dismissed',
+      toolId: targetUser.id,
+      toolTitle: targetUser.email,
+      details: `Dismissed ${previousRoleLabel} (${targetUser.username}) back to normal user. All past sales and tools preserved.`,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `tool_managers/${targetUser.id}`);
   }
 }
 

@@ -30,17 +30,64 @@
     "api/og.ts": {
       "includeFiles": "{dist/_app.html,firebase-applet-config.json}"
     },
-    "api/brand-image.ts": {
-      "includeFiles": "firebase-applet-config.json"
-    },
     "api/meta.ts": {
       "includeFiles": "firebase-applet-config.json"
     },
-    "api/analytics/summary.ts": {
+    "api/analytics.ts": {
+      "includeFiles": "firebase-applet-config.json"
+    },
+    "api/deposits.ts": {
+      "includeFiles": "firebase-applet-config.json"
+    },
+    "api/push.ts": {
       "includeFiles": "firebase-applet-config.json"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/analytics/summary",
+      "destination": "/api/analytics?action=summary"
+    },
+    {
+      "source": "/api/analytics/visit",
+      "destination": "/api/analytics?action=visit"
+    },
+    {
+      "source": "/api/presence/ping",
+      "destination": "/api/analytics?action=ping"
+    },
+    {
+      "source": "/api/deposits/cooldown",
+      "destination": "/api/deposits?action=cooldown"
+    },
+    {
+      "source": "/api/deposits/verify-receipt",
+      "destination": "/api/deposits?action=verify-receipt"
+    },
+    {
+      "source": "/api/deposits/record-pending",
+      "destination": "/api/deposits?action=record-pending"
+    },
+    {
+      "source": "/api/push/status",
+      "destination": "/api/push?action=status"
+    },
+    {
+      "source": "/api/push/deposit-alert",
+      "destination": "/api/push?action=deposit-alert"
+    },
+    {
+      "source": "/api/push/broadcast",
+      "destination": "/api/push?action=broadcast"
+    },
+    {
+      "source": "/api/brand-image",
+      "destination": "/api/meta?action=brand-image"
+    },
+    {
+      "source": "/api/og/refresh",
+      "destination": "/api/meta?action=refresh"
+    },
     {
       "source": "/((?!api/|assets/|src/assets/|brand-dp\\.jpg|pwa-|apple-touch-icon|icon\\.svg|manifest\\.webmanifest|sw\\.js|workbox-|firebase-messaging-sw\\.js|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/api/og"

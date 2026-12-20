@@ -3,12 +3,90 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+type ReqWithExtras = IncomingMessage & {
+  body?: unknown;
+  query?: Record<string, string | string[] | undefined>;
+};
+
 const OWNER_EMAIL = 'fahdiking4@gmail.com';
 const BOOTSTRAPPED_ADMIN_EMAILS = new Set([OWNER_EMAIL, 'ukkingfadi@gmail.com']);
 const GOOGLE_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+const HTTP_PRESENCE_TTL_MS = 60_000;
 
 let certCache: { certs: Record<string, string>; expiresAt: number } | null = null;
+const presenceSessions = new Map<string, number>();
+
+function sendJson(
+  res: ServerResponse,
+  statusCode: number,
+  payload: unknown,
+  cacheControl?: string
+): void {
+  res.statusCode = statusCode;
+  res.setHeader('Content-Type', 'application/json');
+  if (cacheControl) {
+    res.setHeader('Cache-Control', cacheControl);
+  }
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req: ReqWithExtras, maxBytes = 32_768): Promise<Record<string, unknown>> {
+  if (req.body && typeof req.body === 'object') {
+    return Promise.resolve(req.body as Record<string, unknown>);
+  }
+  if (typeof req.body === 'string') {
+    try {
+      const parsed = JSON.parse(req.body) as unknown;
+      return Promise.resolve(
+        parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
+      );
+    } catch {
+      return Promise.resolve({});
+    }
+  }
+  return new Promise((resolve) => {
+    let raw = '';
+    req.on('data', (chunk: Buffer) => {
+      if (raw.length < maxBytes) raw += chunk.toString('utf8');
+    });
+    req.on('end', () => {
+      try {
+        resolve(raw ? (JSON.parse(raw) as Record<string, unknown>) : {});
+      } catch {
+        resolve({});
+      }
+    });
+    req.on('error', () => resolve({}));
+  });
+}
+
+function resolveAction(req: ReqWithExtras): 'summary' | 'visit' | 'ping' | '' {
+  const rawQueryAction = req.query?.action;
+  const queryAction = (
+    Array.isArray(rawQueryAction) ? rawQueryAction[0] : rawQueryAction || ''
+  )
+    .trim()
+    .toLowerCase();
+  if (queryAction === 'summary' || queryAction === 'visit' || queryAction === 'ping') {
+    return queryAction;
+  }
+
+  try {
+    const parsed = new URL(req.url || '/', 'https://fadi-king-store11.vercel.app');
+    const spAction = (parsed.searchParams.get('action') || '').trim().toLowerCase();
+    if (spAction === 'summary' || spAction === 'visit' || spAction === 'ping') {
+      return spAction;
+    }
+    const p = parsed.pathname.toLowerCase();
+    if (p.endsWith('/summary')) return 'summary';
+    if (p.endsWith('/visit')) return 'visit';
+    if (p.endsWith('/ping') || p.includes('/presence')) return 'ping';
+  } catch {
+    // ignore malformed URL
+  }
+  return '';
+}
 
 function readFirebaseConfig(): { projectId: string; firestoreDatabaseId: string } {
   try {
@@ -139,11 +217,9 @@ interface FirestoreDoc {
   fields?: Record<string, { stringValue?: string; timestampValue?: string }>;
 }
 
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handleSummary(req: ReqWithExtras, res: ServerResponse): Promise<void> {
   if (req.method !== 'GET') {
-    res.statusCode = 405;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'Method not allowed.' }));
+    sendJson(res, 405, { error: 'Method not allowed.' });
     return;
   }
 
@@ -154,17 +230,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const fbUser = bearer ? await verifyIdToken(bearer, cfg.projectId) : null;
   if (!fbUser) {
-    res.statusCode = 401;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'Valid Firebase authentication required.' }));
+    sendJson(res, 401, { error: 'Valid Firebase authentication required.' });
     return;
   }
 
   const adminOk = await verifyAdminAccess(fbUser, bearer, cfg);
   if (!adminOk) {
-    res.statusCode = 403;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'Admin role required to view analytics.' }));
+    sendJson(res, 403, { error: 'Admin role required to view analytics.' });
     return;
   }
 
@@ -260,17 +332,83 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const totalVisits = Math.max(visitsDocs.length, uniqueUsers.size, usersCount, 1);
   const todayVisitors = Math.max(todayUsers.size, 1);
 
-  res.statusCode = 200;
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Cache-Control', 'no-store');
-  res.end(
-    JSON.stringify({
+  sendJson(
+    res,
+    200,
+    {
       totalVisitors,
       totalVisits,
       todayVisitors,
       activeUsers: 1,
       referrals,
       updatedAt: new Date().toISOString(),
-    })
+    },
+    'no-store'
   );
+}
+
+async function handleVisit(req: ReqWithExtras, res: ServerResponse): Promise<void> {
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { error: 'Method not allowed.' });
+    return;
+  }
+
+  const body = await readJsonBody(req, 32_768);
+  const rawVisitorId = typeof body.visitorId === 'string' ? body.visitorId.trim() : '';
+  const visitorId = /^[a-zA-Z0-9_-]{4,80}$/.test(rawVisitorId)
+    ? rawVisitorId
+    : `vis_${crypto.randomBytes(8).toString('hex')}`;
+
+  sendJson(
+    res,
+    200,
+    {
+      ok: true,
+      visitorId,
+      totalVisitors: 1,
+      activeUsers: 1,
+    },
+    'no-store'
+  );
+}
+
+async function handlePing(req: ReqWithExtras, res: ServerResponse): Promise<void> {
+  if (req.method !== 'POST' && req.method !== 'GET') {
+    sendJson(res, 405, { error: 'Method not allowed.' });
+    return;
+  }
+
+  const now = Date.now();
+  const cutoff = now - HTTP_PRESENCE_TTL_MS;
+  for (const [sid, ts] of presenceSessions.entries()) {
+    if (ts < cutoff) presenceSessions.delete(sid);
+  }
+
+  const body = req.method === 'POST' ? await readJsonBody(req, 16_384) : {};
+  const rawSid = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
+  const sid = /^[a-zA-Z0-9_-]{4,80}$/.test(rawSid)
+    ? rawSid
+    : `anon_${crypto.randomBytes(6).toString('hex')}`;
+
+  presenceSessions.set(sid, now);
+  const count = Math.max(presenceSessions.size, 1);
+
+  sendJson(res, 200, { sessionId: sid, count }, 'no-store');
+}
+
+export default async function handler(req: ReqWithExtras, res: ServerResponse): Promise<void> {
+  const action = resolveAction(req);
+  if (action === 'summary') {
+    await handleSummary(req, res);
+    return;
+  }
+  if (action === 'visit') {
+    await handleVisit(req, res);
+    return;
+  }
+  if (action === 'ping') {
+    await handlePing(req, res);
+    return;
+  }
+  sendJson(res, 404, { error: 'Unknown analytics action. Use summary, visit, or ping.' });
 }

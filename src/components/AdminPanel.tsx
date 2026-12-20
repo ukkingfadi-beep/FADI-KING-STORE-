@@ -54,6 +54,8 @@ import {
   Store,
   ClipboardList,
   UserCog,
+  UserX,
+  EyeOff,
 } from 'lucide-react';
 import heroBannerImg from '../assets/images/hero_toolkit_banner_1796652854962.jpg';
 import netProbeImg from '../assets/images/tool_network_scanner_1796652854179.jpg';
@@ -105,7 +107,9 @@ import {
   adminDeleteChannelPost,
   adminDeleteNotification,
   adminDeleteProduct,
+  adminDismissElevatedAccess,
   adminFetchActivityLogs,
+  adminFetchAdminIds,
   adminFetchAnalyticsSummaryFromFirestore,
   adminFetchAllBanAppeals,
   adminFetchAllDeposits,
@@ -117,7 +121,6 @@ import {
   adminGrantRole,
   adminPromoteToolManager,
   adminReviewBanAppeal,
-  adminRevokeToolManager,
   adminSaveProduct,
   adminSaveStoreSettings,
   adminSetProductApprovalStatus,
@@ -128,6 +131,7 @@ import {
   adminUpdateNotification,
   BOOTSTRAPPED_ADMIN_EMAIL,
   initializeStarterCatalogOnce,
+  isBootstrappedAdminEmail,
   isOwnerEmail,
   writeAdminActivityLog,
 } from '../lib/firestoreStore';
@@ -301,6 +305,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     fcmVapidConfigured: boolean;
   }>({ fcmServerConfigured: false, fcmVapidConfigured: false });
   const [toolManagers, setToolManagers] = useState<ToolManagerRecord[]>([]);
+  const [delegatedAdminIds, setDelegatedAdminIds] = useState<string[]>([]);
+  const [dismissingUserId, setDismissingUserId] = useState<string | null>(null);
   const [activityLogs, setActivityLogs] = useState<AdminActivityLog[]>([]);
   const [productListFilter, setProductListFilter] = useState<'all' | 'pending' | 'managers'>('all');
 
@@ -397,6 +403,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       fetchedNotifs,
       fetchedAppeals,
       fetchedManagers,
+      fetchedAdminIds,
       fetchedLogs,
     ] = await Promise.all([
       adminFetchAllUsers(),
@@ -407,6 +414,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       adminFetchAllNotifications().catch(() => [] as AppNotification[]),
       adminFetchAllBanAppeals().catch(() => [] as BanAppeal[]),
       adminFetchToolManagers().catch(() => [] as ToolManagerRecord[]),
+      adminFetchAdminIds().catch(() => [] as string[]),
       adminFetchActivityLogs().catch(() => [] as AdminActivityLog[]),
     ]);
     setUsers(fetchedUsers);
@@ -418,6 +426,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setAdminNotifications(fetchedNotifs);
     setBanAppeals(fetchedAppeals);
     setToolManagers(fetchedManagers);
+    setDelegatedAdminIds(fetchedAdminIds);
     setActivityLogs(fetchedLogs);
 
     const defaults: Record<string, string> = {};
@@ -723,6 +732,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const pendingAppealsCount = banAppeals.filter((a) => a.status === 'pending').length;
   const pendingToolsCount = products.filter((p) => p.approval_status === 'pending').length;
   const toolManagerIds = new Set(toolManagers.map((m) => m.uid));
+  const delegatedAdminIdSet = new Set(delegatedAdminIds);
   const vendorSales = allPurchases.filter(
     (p) => Boolean(p.vendor_id) && !isOwnerEmail(p.vendor_email)
   );
@@ -1859,8 +1869,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           )}
                           {p.approval_status === 'rejected' && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-700 dark:text-rose-300 text-[10px] font-bold">
-                              <XCircle className="w-2.5 h-2.5" />
-                              Rejected
+                              <EyeOff className="w-2.5 h-2.5" />
+                              Hidden / Rejected
                             </span>
                           )}
                         </div>
@@ -1899,7 +1909,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           className="h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Approve
+                          {p.approval_status === 'rejected' ? 'Restore' : 'Approve'}
+                        </button>
+                      )}
+                      {p.approval_status === 'approved' && isVendorTool && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminSetProductApprovalStatus({
+                              product: p,
+                              status: 'rejected',
+                              adminUser: user,
+                            });
+                            setFeedback(`Hid "${p.title}" from the storefront (kept safely in Owner Panel).`);
+                            await loadAdminData();
+                          }}
+                          className="h-8 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-600 border border-amber-400/50 text-amber-800 dark:text-amber-200 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                          title="Hide vendor tool from storefront without deleting it"
+                        >
+                          <EyeOff className="w-3.5 h-3.5" />
+                          Hide
                         </button>
                       )}
                       {p.approval_status === 'pending' && (
@@ -2037,7 +2066,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 Tool Manager Activity Log
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Immutable audit trail of tools added, edited, deleted, approved, or rejected.
+                Immutable audit trail of tools added, edited, deleted, approved, rejected, and dismissed admins.
               </p>
             </div>
             <button
@@ -2062,6 +2091,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
                     : log.action === 'deleted' || log.action === 'rejected'
                     ? 'bg-rose-500/20 border-rose-400/50 text-rose-700 dark:text-rose-300'
+                    : log.action === 'dismissed'
+                    ? 'bg-amber-500/25 border-rose-500/60 text-rose-800 dark:text-amber-200'
                     : 'bg-blue-500/20 border-blue-400/50 text-blue-700 dark:text-blue-300';
                 return (
                   <div
@@ -2118,6 +2149,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           purchasesByUser[pur.user_id].push(pur);
         }
 
+        const activeElevatedUsers = users.filter(
+          (u) =>
+            !isBootstrappedAdminEmail(u.email) &&
+            (toolManagerIds.has(u.id) || delegatedAdminIdSet.has(u.id))
+        );
+
+        const handleDismissAdmin = async (target: UserProfile, roleLabel: string) => {
+          setDismissingUserId(target.id);
+          try {
+            await adminDismissElevatedAccess(target, user, roleLabel);
+            setFeedback(
+              `Dismissed ${target.email} (${roleLabel}) back to normal user. Access revoked immediately — past sales and tools are preserved.`
+            );
+            await loadAdminData();
+          } catch (err) {
+            setFeedback(
+              err instanceof Error ? err.message : `Failed to dismiss ${target.email}.`
+            );
+          } finally {
+            setDismissingUserId(null);
+          }
+        };
+
         return (
           <div className="space-y-3.5">
             <div className="fk-card-3d rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2141,6 +2195,66 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
 
+            {activeElevatedUsers.length > 0 && (
+              <div className="fk-card-gold-3d rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h4 className="font-display font-bold text-sm text-slate-900 dark:text-[#F8E2A3] flex items-center gap-1.5">
+                      <UserCog className="w-4 h-4 text-purple-600 dark:text-purple-300" />
+                      Active Tool Managers / Delegated Admins ({activeElevatedUsers.length})
+                    </h4>
+                    <p className="text-[11px] text-slate-600 dark:text-[#CFC6E6]/80">
+                      Dismissing immediately locks them out and reverts them to a normal user while keeping all past sales and tools safe.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {activeElevatedUsers.map((m) => {
+                    const isDelegated = delegatedAdminIdSet.has(m.id);
+                    const roleLabel = isDelegated ? 'Delegated Admin' : 'Tool Manager';
+                    const busy = dismissingUserId === m.id;
+                    return (
+                      <div
+                        key={`mgr_${m.id}`}
+                        className="rounded-xl fk-well-3d px-3 py-2.5 flex items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-bold text-xs text-slate-900 dark:text-white truncate">
+                              {m.email}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                                isDelegated
+                                  ? 'bg-amber-500/90 text-slate-950'
+                                  : 'bg-purple-600 text-white'
+                              }`}
+                            >
+                              {isDelegated ? 'Delegated Admin' : 'Tool Manager'}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            @{m.username}
+                          </div>
+                        </div>
+                        {isBootstrappedAdminEmail(user.email) && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleDismissAdmin(m, roleLabel)}
+                            className="h-8 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors active:scale-95"
+                          >
+                            <UserX className="w-3.5 h-3.5" />
+                            {busy ? 'Dismissing...' : 'Dismiss Admin'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {filteredUsers.length === 0 ? (
               <div className="fk-card-3d rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 No matching users found.
@@ -2150,6 +2264,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 const bal = formatPriceDisplay(u.wallet_balance, liveSettings);
                 const userPurchases = purchasesByUser[u.id] || [];
                 const targetIsOwner = isOwnerEmail(u.email);
+                const targetIsBootstrapped = isBootstrappedAdminEmail(u.email);
+                const isTargetToolManager = toolManagerIds.has(u.id);
+                const isTargetDelegatedAdmin = delegatedAdminIdSet.has(u.id);
+                const isTargetElevated =
+                  !targetIsBootstrapped && (isTargetToolManager || isTargetDelegatedAdmin);
+                const targetRoleLabel = isTargetDelegatedAdmin ? 'Delegated Admin' : 'Tool Manager';
                 return (
                   <div
                     key={u.id}
@@ -2202,10 +2322,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               OWNER
                             </span>
                           )}
-                          {!targetIsOwner && toolManagerIds.has(u.id) && (
+                          {!targetIsBootstrapped && isTargetToolManager && (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-600 text-white text-[10px] font-extrabold">
                               <Store className="w-2.5 h-2.5" />
                               TOOL MANAGER
+                            </span>
+                          )}
+                          {!targetIsBootstrapped && isTargetDelegatedAdmin && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold">
+                              <ShieldCheck className="w-2.5 h-2.5" />
+                              DELEGATED ADMIN
                             </span>
                           )}
                           {u.is_chat_blocked && (
@@ -2318,37 +2444,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             )}
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const isCurrentlyManager = toolManagerIds.has(u.id);
-                              if (isCurrentlyManager) {
-                                await adminRevokeToolManager(u.id);
-                                setFeedback(`Revoked Tool Manager access for ${u.email}.`);
-                              } else {
+                          {isBootstrappedAdminEmail(user.email) && !targetIsBootstrapped && isTargetElevated && (
+                            <button
+                              type="button"
+                              disabled={dismissingUserId === u.id}
+                              onClick={() => void handleDismissAdmin(u, targetRoleLabel)}
+                              className="h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 border border-rose-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95"
+                              title="Immediately revoke admin/manager access and revert to normal user (preserves past sales & tools)"
+                            >
+                              <UserX className="w-3.5 h-3.5" />
+                              {dismissingUserId === u.id ? 'Dismissing...' : 'Dismiss Admin'}
+                            </button>
+                          )}
+
+                          {isBootstrappedAdminEmail(user.email) && !targetIsBootstrapped && !isTargetElevated && (
+                            <button
+                              type="button"
+                              onClick={async () => {
                                 await adminPromoteToolManager(u, user.email);
                                 setFeedback(
                                   `Promoted ${u.email} to Tool Manager (restricted: My Tools, My Sales & Sale Alerts only — no full admin access).`
                                 );
-                              }
-                              await loadAdminData();
-                            }}
-                            className={`h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 ${
-                              toolManagerIds.has(u.id)
-                                ? 'bg-purple-600 hover:bg-purple-700 border-purple-500 text-white'
-                                : 'bg-purple-50 dark:bg-purple-950/60 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-200 hover:bg-purple-600 hover:text-white'
-                            }`}
-                          >
-                            <UserCog className="w-3.5 h-3.5" />
-                            {toolManagerIds.has(u.id) ? 'Revoke Tool Manager' : 'Make Tool Manager'}
-                          </button>
+                                await loadAdminData();
+                              }}
+                              className="h-9 px-3 rounded-xl border border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-200 hover:bg-purple-600 hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95"
+                            >
+                              <UserCog className="w-3.5 h-3.5" />
+                              Make Tool Manager
+                            </button>
+                          )}
 
-                          {isOwnerEmail(user.email) && !toolManagerIds.has(u.id) && (
+                          {isOwnerEmail(user.email) && !targetIsBootstrapped && !isTargetElevated && (
                             <button
                               type="button"
                               onClick={async () => {
                                 await adminGrantRole(u.id, u.email);
                                 setFeedback(`Granted full Admin role to ${u.email}.`);
+                                await loadAdminData();
                               }}
                               className="h-9 px-3 rounded-xl border border-amber-300/40 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 text-[11px] font-semibold"
                               title="Owner-only: grants full Master Admin access"

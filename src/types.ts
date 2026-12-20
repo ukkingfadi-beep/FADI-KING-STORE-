@@ -5,7 +5,7 @@ export type ChatRole = 'owner' | 'admin' | 'user';
 export type IconShape = 'circle' | 'square' | 'rect';
 export type IconFit = 'cover' | 'contain';
 export type ToolApprovalStatus = 'approved' | 'pending' | 'rejected';
-export type AdminActivityAction = 'added' | 'edited' | 'deleted' | 'approved' | 'rejected';
+export type AdminActivityAction = 'added' | 'edited' | 'deleted' | 'approved' | 'rejected' | 'dismissed';
 
 export interface ProductAddedBy {
   userId: string;
