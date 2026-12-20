@@ -1412,22 +1412,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={inputCls}
               />
 
-              {/* Live Preview Box */}
+              {/* Live Storefront Card Medallion Preview */}
               {prodImage && (
                 <div className="space-y-2">
-                  <div
-                    style={{
-                      height: `${prodMediaHeight > 0 ? Math.min(320, Math.max(110, prodMediaHeight)) : 165}px`,
-                    }}
-                    className="relative w-full rounded-xl bg-gradient-to-br from-slate-100 to-slate-200/70 dark:from-slate-900 dark:to-slate-800/80 border border-slate-200 dark:border-slate-700 overflow-hidden transition-all"
-                  >
+                  <div className="relative w-full aspect-[4/3] max-h-[200px] mx-auto rounded-2xl bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.28)_0%,_rgba(88,28,135,0.16)_42%,_rgba(11,6,24,0.92)_80%)] border border-amber-300/25 overflow-hidden flex items-center justify-center p-3">
                     {prodMediaType === 'video' ? (
                       looksLikeImageOnlyUrl(prodImage) ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-slate-500 dark:text-slate-400 gap-1.5">
-                          <Video className="w-7 h-7 text-blue-500" />
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">
-                            Ready for Video
-                          </span>
+                        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-slate-300 gap-1.5">
+                          <Video className="w-7 h-7 text-purple-300" />
+                          <span className="font-semibold text-white">Ready for Video</span>
                           <span>Tap &quot;Video (Gallery)&quot; above or paste an MP4/WebM video URL.</span>
                         </div>
                       ) : (
@@ -1437,20 +1430,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           muted
                           playsInline
                           preload="metadata"
-                          className={`w-full h-full ${
-                            prodMediaSize === 'contain' ? 'object-contain' : 'object-cover'
-                          }`}
+                          className="w-full h-full rounded-xl object-cover"
                         />
                       )
                     ) : (
-                      <ResolvedImage
-                        src={prodImage}
-                        alt="Product preview"
-                        className={`w-full h-full ${
-                          prodMediaSize === 'contain' ? 'object-contain p-2' : 'object-cover'
-                        }`}
-                      />
+                      <div className="relative w-[132px] max-w-[72%] aspect-square shrink-0 rounded-full p-[2.5px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_12px_28px_rgba(0,0,0,0.78),0_0_24px_rgba(168,85,247,0.42)]">
+                        <div className="w-full h-full rounded-full overflow-hidden bg-[#0B0618]">
+                          <ResolvedImage
+                            src={prodImage}
+                            alt="Product preview"
+                            className="w-full h-full object-cover object-center"
+                          />
+                        </div>
+                      </div>
                     )}
+                    <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-black/70 border border-amber-300/35 text-[10px] font-bold text-amber-200">
+                      {prodMediaType === 'video'
+                        ? 'Uniform Card Video Preview (4:3)'
+                        : 'Exact Storefront Circle (1:1 Auto-Crop)'}
+                    </span>
                   </div>
                   {prodMediaType === 'image' && (
                     <div className="flex items-center justify-between gap-2">
@@ -1525,72 +1523,81 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               </div>
 
-              {/* Photo & Video Size Increase / Decrease Buttons + Presets */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                    {prodMediaType === 'video' ? 'Video Size' : 'Photo Size'}:{' '}
-                    <span className="font-mono text-blue-600 dark:text-blue-400">
-                      {prodMediaHeight === 0 ? 'Auto' : `${prodMediaHeight}px`}
-                    </span>
+              {/* Uniform Storefront Card Lock Notice for Images / Size Controls for Modal Video */}
+              {prodMediaType === 'image' ? (
+                <div className="rounded-xl px-3 py-2 bg-purple-500/10 border border-purple-400/25 text-[11px] text-purple-900 dark:text-purple-200/90 flex items-center justify-between gap-2">
+                  <span>
+                    Storefront cards stay locked to a uniform circular 1:1 medallion (auto-cropped with{' '}
+                    <code className="font-mono text-[10px]">object-cover</code>) regardless of image resolution.
                   </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setProdMediaHeight((h) => Math.max(120, (h || 200) - 30))
-                      }
-                      className="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 flex items-center gap-1 active:scale-95"
-                    >
-                      <Minimize2 className="w-3 h-3" />
-                      - Size
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setProdMediaHeight((h) => Math.min(480, (h || 200) + 30))
-                      }
-                      className="h-7 px-2.5 rounded-lg fk-btn-gold-3d text-xs font-bold flex items-center gap-1 active:scale-95"
-                    >
-                      <Maximize2 className="w-3 h-3" />
-                      + Increase Size
-                    </button>
+                </div>
+              ) : (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Detail Modal Video Size:{' '}
+                      <span className="font-mono text-blue-600 dark:text-blue-400">
+                        {prodMediaHeight === 0 ? 'Auto' : `${prodMediaHeight}px`}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProdMediaHeight((h) => Math.max(120, (h || 200) - 30))
+                        }
+                        className="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 flex items-center gap-1 active:scale-95"
+                      >
+                        <Minimize2 className="w-3 h-3" />
+                        - Size
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProdMediaHeight((h) => Math.min(480, (h || 200) + 30))
+                        }
+                        className="h-7 px-2.5 rounded-lg fk-btn-gold-3d text-xs font-bold flex items-center gap-1 active:scale-95"
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        + Increase Size
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-5 gap-1">
-                  {[
-                    { label: 'Auto', val: 0 },
-                    { label: 'Small', val: 140 },
-                    { label: 'Med', val: 210 },
-                    { label: 'Large', val: 280 },
-                    { label: 'XL Video', val: 360 },
-                  ].map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => setProdMediaHeight(preset.val)}
-                      className={`py-1.5 rounded-lg text-[10px] font-bold border transition-colors ${
-                        prodMediaHeight === preset.val
-                          ? 'fk-pill-violet-active'
-                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
+                  <div className="grid grid-cols-5 gap-1">
+                    {[
+                      { label: 'Auto', val: 0 },
+                      { label: 'Small', val: 140 },
+                      { label: 'Med', val: 210 },
+                      { label: 'Large', val: 280 },
+                      { label: 'XL Video', val: 360 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setProdMediaHeight(preset.val)}
+                        className={`py-1.5 rounded-lg text-[10px] font-bold border transition-colors ${
+                          prodMediaHeight === preset.val
+                            ? 'fk-pill-violet-active'
+                            : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
 
-                <input
-                  type="range"
-                  min={120}
-                  max={480}
-                  step={10}
-                  value={prodMediaHeight || 200}
-                  onChange={(e) => setProdMediaHeight(Number(e.target.value))}
-                  className="w-full accent-blue-600"
-                />
-              </div>
+                  <input
+                    type="range"
+                    min={120}
+                    max={480}
+                    step={10}
+                    value={prodMediaHeight || 200}
+                    onChange={(e) => setProdMediaHeight(Number(e.target.value))}
+                    className="w-full accent-blue-600"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1847,13 +1854,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           src={p.image_url}
                           muted
                           preload="metadata"
-                          className="w-16 h-12 rounded-xl object-cover bg-slate-900 shrink-0"
+                          className="w-12 h-12 aspect-square rounded-full object-cover bg-slate-900 border border-amber-300/40 shrink-0"
                         />
                       ) : (
                         <ResolvedImage
                           src={p.image_url}
                           alt={p.title}
-                          className="w-16 h-12 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
+                          className="w-12 h-12 aspect-square rounded-full object-cover object-center bg-[#0B0618] border border-amber-300/50 shrink-0"
                         />
                       )}
                       <div className="min-w-0">

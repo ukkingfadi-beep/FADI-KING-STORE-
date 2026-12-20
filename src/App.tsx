@@ -2166,7 +2166,7 @@ export default function App() {
                     No matching tools found in this category.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
                     {filteredProducts.slice(0, 8).map((prod, idx) => (
                       <ProductCard
                         key={prod.id}
@@ -2404,7 +2404,7 @@ export default function App() {
                   No products match your search or filters.
                 </div>
               ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
                   {filteredProducts.map((prod, idx) => (
                     <ProductCard
                       key={prod.id}

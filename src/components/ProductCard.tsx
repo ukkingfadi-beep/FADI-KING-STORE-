@@ -49,7 +49,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       whileHover={{ y: -3 }}
       whileTap={{ scale: 0.97 }}
       onClick={() => onSelect(product)}
-      className="min-w-0 group relative fk-card-3d fk-card-3d-hover rounded-[22px] p-2.5 sm:p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
+      className="h-full min-w-0 group relative fk-card-3d fk-card-3d-hover rounded-[22px] p-2.5 sm:p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
     >
       {/* Top metallic specular rim line */}
       <div
@@ -85,22 +85,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
       )}
 
-      <div className="min-w-0">
-        {/* Radial-lit Floating 3D Circular Medallion Showcase Stage */}
-        <div
-          style={
-            product.media_height && product.media_height > 0
-              ? { height: `${Math.min(240, Math.max(124, product.media_height))}px` }
-              : undefined
-          }
-          className={`relative w-full rounded-2xl overflow-hidden mb-2.5 flex items-center justify-center bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.28)_0%,_rgba(88,28,135,0.16)_42%,_transparent_76%)] ${
-            product.media_height && product.media_height > 0 ? '' : 'aspect-[4/3]'
-          }`}
-        >
+      <div className="min-w-0 flex flex-col">
+        {/* Locked Uniform Showcase Stage — prevents tall uploads from stretching any card */}
+        <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-2.5 flex items-center justify-center shrink-0 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.28)_0%,_rgba(88,28,135,0.16)_42%,_transparent_76%)]">
           {/* Ambient violet-gold halo behind floating emblem */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute w-[74%] h-[74%] rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.34)_0%,_rgba(168,85,247,0.32)_46%,_transparent_74%)] blur-lg opacity-85 group-hover:opacity-100 transition-opacity duration-300"
+            className="pointer-events-none absolute w-[72%] aspect-square rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.34)_0%,_rgba(168,85,247,0.32)_46%,_transparent_74%)] blur-lg opacity-85 group-hover:opacity-100 transition-opacity duration-300"
           />
 
           {!imgError && displayImageUrl ? (
@@ -113,12 +104,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 playsInline
                 preload="metadata"
                 onError={() => setImgError(true)}
-                className={`relative z-10 w-full h-full rounded-2xl ${
-                  product.media_size === 'contain' ? 'object-contain p-2' : 'object-cover'
-                } group-hover:scale-[1.06] transition-transform duration-300`}
+                className="relative z-10 w-full h-full rounded-2xl object-cover group-hover:scale-[1.06] transition-transform duration-300"
               />
             ) : (
-              <div className="relative z-10 h-[86%] aspect-square max-w-[84%] flex items-center justify-center">
+              <div className="relative z-10 w-[66%] max-w-[148px] aspect-square shrink-0 rounded-full flex items-center justify-center">
                 <div className="w-full h-full rounded-full p-[2.5px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_12px_28px_rgba(0,0,0,0.78),0_0_24px_rgba(168,85,247,0.42),0_0_12px_rgba(245,204,110,0.28)] group-hover:scale-[1.05] transition-transform duration-300">
                   <div className="relative w-full h-full rounded-full overflow-hidden bg-[#0B0618]">
                     <ResolvedImage
@@ -126,10 +115,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                       alt={polished.title}
                       referrerPolicy="no-referrer"
                       onError={() => setImgError(true)}
-                      className={`w-full h-full object-cover ${
+                      className={`w-full h-full object-cover object-center ${
                         polished.usesUnifiedEmblem
-                          ? 'scale-[1.14] group-hover:scale-[1.19]'
-                          : 'scale-[1.08] group-hover:scale-[1.14]'
+                          ? 'scale-[1.12] group-hover:scale-[1.17]'
+                          : 'scale-[1.03] group-hover:scale-[1.08]'
                       } transition-transform duration-300`}
                     />
                     <div
@@ -141,7 +130,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </div>
             )
           ) : (
-            <div className="relative z-10 h-[80%] aspect-square rounded-full p-[2px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_10px_24px_rgba(0,0,0,0.68)]">
+            <div className="relative z-10 w-[66%] max-w-[148px] aspect-square shrink-0 rounded-full p-[2px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_10px_24px_rgba(0,0,0,0.68)]">
               <div className="w-full h-full rounded-full bg-gradient-to-br from-[#2B1B4A] to-[#0B0618] flex flex-col items-center justify-center p-2 text-center">
                 <Shield className="w-7 h-7 text-[#F4CE74] mb-0.5" />
                 <span className="text-[9px] font-bold text-amber-100 line-clamp-1">
@@ -152,13 +141,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </div>
 
-        {/* Clean Title */}
+        {/* Clean Title (clamped to 1 line) */}
         <h3 className="font-display font-bold text-[13px] sm:text-[14px] text-slate-900 dark:text-[#F8F3E6] leading-snug line-clamp-1 tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
           {polished.title}
         </h3>
 
-        {/* Clean Concise 1-Line Summary */}
-        <p className="text-[11px] text-slate-500 dark:text-[#B9AED0] mt-0.5 line-clamp-1 leading-snug">
+        {/* Clean Concise Summary (clamped to max 2 lines) */}
+        <p className="text-[11px] text-slate-500 dark:text-[#B9AED0] mt-0.5 line-clamp-2 leading-snug">
           {polished.subtitle}
         </p>
       </div>

@@ -529,16 +529,25 @@ export const ToolManagerDashboard: React.FC<ToolManagerDashboardProps> = ({
             </div>
 
             {prodImage && (
-              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-amber-300/25 bg-black/40 h-28 flex items-center justify-center">
+              <div className="relative rounded-2xl overflow-hidden border border-amber-300/25 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.26)_0%,_rgba(88,28,135,0.14)_45%,_rgba(11,6,24,0.92)_82%)] aspect-[4/3] max-h-44 mx-auto w-full flex flex-col items-center justify-center p-3">
                 {prodMediaType === 'video' ? (
-                  <ResolvedVideo src={prodImage} muted controls className="w-full h-full object-cover" />
+                  <ResolvedVideo src={prodImage} muted controls className="w-full h-full rounded-xl object-cover" />
                 ) : (
-                  <ResolvedImage
-                    src={prodImage}
-                    alt="Tool preview"
-                    className={`w-full h-full ${prodMediaSize === 'contain' ? 'object-contain' : 'object-cover'}`}
-                  />
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 aspect-square shrink-0 rounded-full p-[2.5px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_10px_24px_rgba(0,0,0,0.75)]">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-[#0B0618]">
+                      <ResolvedImage
+                        src={prodImage}
+                        alt="Tool preview"
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </div>
+                  </div>
                 )}
+                <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-black/70 border border-amber-300/35 text-[9.5px] font-bold text-amber-200">
+                  {prodMediaType === 'video'
+                    ? 'Uniform Card Video (4:3)'
+                    : 'Auto-Cropped Circle (1:1)'}
+                </span>
               </div>
             )}
 
@@ -697,13 +706,13 @@ export const ToolManagerDashboard: React.FC<ToolManagerDashboardProps> = ({
                           src={p.image_url}
                           muted
                           preload="metadata"
-                          className="w-16 h-12 rounded-xl object-cover bg-slate-900 shrink-0"
+                          className="w-12 h-12 aspect-square rounded-full object-cover bg-slate-900 border border-amber-300/40 shrink-0"
                         />
                       ) : (
                         <ResolvedImage
                           src={p.image_url}
                           alt={p.title}
-                          className="w-16 h-12 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
+                          className="w-12 h-12 aspect-square rounded-full object-cover object-center bg-[#0B0618] border border-amber-300/50 shrink-0"
                         />
                       )}
                       <div className="min-w-0">
