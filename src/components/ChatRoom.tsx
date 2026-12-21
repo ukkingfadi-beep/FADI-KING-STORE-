@@ -36,6 +36,8 @@ import {
   ResolvedImage,
   ResolvedVideo,
 } from './ResolvedMedia';
+import vipChatEmpty3d from '../assets/images/vip_chat_empty_3d_1797844750728.jpg';
+import goldSilkBg from '../assets/images/gold_silk_obsidian_bg_1797844748918.jpg';
 
 const QUICK_EMOJIS = ['😀', '😂', '🔥', '🛡️', '💻', '🔑', '✅', '🚀', '⚡', '❤️', '🎉', '🤝'];
 
@@ -252,71 +254,81 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="relative fk-card-gold-3d rounded-3xl overflow-hidden flex flex-col h-[calc(100vh-14.5rem)] min-h-[480px] max-h-[740px]"
+        className="relative fk-chat-shell-gold rounded-[20px] overflow-hidden flex flex-col h-[calc(100dvh-14.5rem)] min-h-[430px] max-h-[690px]"
       >
-        {/* 3D Luxury Dark-Violet Header */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-amber-300/28 flex items-center justify-between gap-3 bg-slate-50/90 dark:bg-gradient-to-r dark:from-[#261642] dark:via-[#160F2A] dark:to-[#22153B]">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-full fk-vip-orb flex items-center justify-center shrink-0">
-              <MessageSquare className="w-4.5 h-4.5 text-[#F8E2A3]" />
+        {/* 4K Molten-Gold Live Chat Header */}
+        <div className="px-3.5 py-2.5 border-b border-[#F8D264]/60 flex items-center justify-between gap-2.5 bg-gradient-to-r from-[#171207] via-[#090B14] to-[#081226] shrink-0 relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-4 -top-6 w-28 h-20 rounded-full bg-[#F5C542]/20 blur-xl"
+          />
+          <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-full p-[1.5px] bg-gradient-to-br from-[#FFF6C8] via-[#F5C542] to-[#9A640A] shadow-[0_0_16px_rgba(245,197,66,0.55)] shrink-0">
+              <div className="w-full h-full rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#C58A16] flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 text-[#140E02] fill-[#140E02]" />
+              </div>
             </div>
             <div className="min-w-0">
-              <h2 className="font-luxury font-bold text-sm sm:text-base fk-gold-text truncate">
-                Live Community Chat
+              <h2 className="font-display font-black text-[15px] tracking-[0.03em] text-white uppercase truncate leading-tight">
+                LIVE{' '}
+                <span className="bg-gradient-to-b from-[#FFF3A8] to-[#D49A24] bg-clip-text text-transparent">
+                  CHAT
+                </span>
               </h2>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#DFD5F2]/75 truncate">
-                Real-time Firestore sync · Text, photos, videos &amp; voice
+              <p className="text-[9.5px] font-semibold text-white/80 truncate mt-0.5">
+                Text • Photos • Videos • Voice
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 fk-pill-dark-3d px-3 py-1 rounded-full tabular-nums">
-              <Users className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-              {Math.max(1, onlineCount)} Live
-            </span>
-          </div>
+          <span className="relative z-10 inline-flex items-center gap-1.5 text-[10px] font-black text-[#140E02] bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#C58A16] border border-[#FFF5C8] px-3 py-1.5 rounded-full tabular-nums shrink-0 shadow-[0_0_16px_rgba(244,190,59,0.5)]">
+            <Users className="w-3.5 h-3.5" />
+            {Math.max(1, onlineCount)} LIVE
+          </span>
         </div>
 
         {/* Pinned Banner */}
         {pinnedMessages.length > 0 && (
-          <div className="px-4 py-2.5 bg-purple-50/90 dark:bg-[#1E1438] border-b border-purple-200 dark:border-amber-300/22 flex items-start gap-2 text-xs text-purple-900 dark:text-[#F8E2A3]">
-            <Pin className="w-3.5 h-3.5 text-amber-500 dark:text-[#F4CE74] shrink-0 mt-0.5" />
+          <div className="px-4 py-2 bg-[#161108] border-b border-[#F5C542]/35 flex items-start gap-2 text-xs text-[#F8E2A3] shrink-0">
+            <Pin className="w-3.5 h-3.5 text-[#F4CE74] shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
               <span className="font-extrabold">Pinned: </span>
-              <span className="text-purple-800 dark:text-[#F5EFE0]">
+              <span className="text-[#F5EFE0]">
                 {pinnedMessages[pinnedMessages.length - 1].message}
               </span>
             </div>
           </div>
         )}
 
-        {/* Recessed 3D Messages Well */}
-        <div className="relative flex-1 overflow-y-auto p-4 space-y-3 fk-well-3d border-x-0 border-y-0">
-          <svg
+        {/* Obsidian & Gold Silk Messages Well */}
+        <div className="relative flex-1 overflow-y-auto overscroll-contain p-3 space-y-2.5 bg-[#05060A]">
+          <img
+            src={goldSilkBg}
+            alt=""
             aria-hidden="true"
-            viewBox="0 0 240 160"
-            className="pointer-events-none hidden dark:block absolute bottom-2 left-2 w-52 h-36 opacity-[0.07] text-amber-200"
-          >
-            <path
-              d="M0 140 H60 L85 115 H150 M30 155 H95 L120 130 H190 M0 110 H45 L70 85 H110"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-            <circle cx="150" cy="115" r="3" fill="currentColor" />
-            <circle cx="190" cy="130" r="3" fill="currentColor" />
-            <circle cx="110" cy="85" r="3" fill="currentColor" />
-          </svg>
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-lighten"
+          />
 
           {messages.length === 0 && (
-            <div className="relative z-10 py-14 text-center space-y-2.5">
-              <div className="w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-300/30 text-amber-500 dark:text-amber-300 flex items-center justify-center mx-auto">
-                <MessageSquare className="w-5 h-5" />
-              </div>
-              <div className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-300/80">
-                No messages yet. Say hello to the community!
-              </div>
+            <div className="relative z-10 h-full min-h-[260px] flex flex-col items-center justify-center text-center px-4 py-6">
+              <motion.img
+                src={vipChatEmpty3d}
+                alt="VIP Live Chat"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 240, damping: 22 }}
+                className="w-44 h-44 xs:w-52 xs:h-52 object-contain mix-blend-lighten drop-shadow-[0_0_24px_rgba(245,197,66,0.38)] animate-hero-float"
+              />
+              <p className="font-display font-black text-sm sm:text-base text-white mt-1 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                No messages yet.
+              </p>
+              <p className="text-xs sm:text-sm font-medium text-white/80 mt-0.5">
+                Say hello to the community!
+              </p>
+              <span
+                aria-hidden="true"
+                className="mt-2.5 w-28 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#F8D264] to-transparent opacity-80"
+              />
             </div>
           )}
 
@@ -379,14 +391,14 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
                 <div className="flex items-end gap-1.5 max-w-[90%] sm:max-w-[75%] relative">
                   <div
-                    className={`px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed break-words space-y-2 ${
+                    className={`px-3 py-2 rounded-2xl text-xs leading-relaxed break-words space-y-1.5 ${
                       resolvedRole === 'owner'
-                        ? 'fk-card-gold-3d text-slate-900 dark:text-[#FFF8E2]'
+                        ? 'fk-rep-card-gold-blue text-[#FFF5D2]'
                         : resolvedRole === 'admin'
-                        ? 'fk-card-violet-3d text-slate-900 dark:text-white'
+                        ? 'fk-rep-card-violet text-white'
                         : isMine
-                        ? 'bg-gradient-to-br from-purple-600 via-violet-700 to-indigo-800 text-white border border-amber-300/40 shadow-[0_8px_20px_-6px_rgba(109,40,217,0.55)]'
-                        : 'fk-card-3d text-slate-900 dark:text-[#F5EFE0]'
+                        ? 'bg-gradient-to-br from-[#2B2007] via-[#171207] to-[#0B1730] text-white border border-[#F5C542]/70 shadow-[0_0_14px_-4px_rgba(245,197,66,0.4)]'
+                        : 'fk-rep-card-cyan text-white/95'
                     }`}
                   >
                     {msg.msg_type === 'image' && msg.media_url && (
@@ -525,23 +537,23 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           <div ref={bottomRef} />
         </div>
 
-        {/* Sculpted 3D Composer Dock */}
-        <div className="p-3 sm:p-4 border-t border-slate-200 dark:border-amber-300/28 bg-slate-50/90 dark:bg-gradient-to-r dark:from-[#1B1230] dark:via-[#120C22] dark:to-[#1B1230] relative">
+        {/* 4K Molten-Gold Circular-Icon Composer Bar */}
+        <div className="p-2 border-t border-[#F8D264]/55 bg-[#060609]/98 relative shrink-0">
           {uploadProgress && (
-            <p className="text-xs font-medium text-amber-600 dark:text-[#F4CE74] mb-2">
+            <p className="text-xs font-medium text-[#F4CE74] mb-1.5 px-1">
               {uploadProgress}
             </p>
           )}
-          {error && <p className="text-xs text-rose-600 dark:text-rose-400 mb-2">{error}</p>}
+          {error && <p className="text-xs text-rose-400 mb-1.5 px-1">{error}</p>}
 
           {emojiOpen && (
-            <div className="mb-2 p-2 rounded-2xl fk-card-3d flex flex-wrap gap-1.5">
+            <div className="mb-2 p-2 rounded-2xl fk-card-gold-3d flex flex-wrap gap-1.5">
               {QUICK_EMOJIS.map((em) => (
                 <button
                   key={em}
                   type="button"
                   onClick={() => setInput((prev) => `${prev}${em}`)}
-                  className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-lg flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-lg hover:bg-white/10 text-lg flex items-center justify-center cursor-pointer"
                 >
                   {em}
                 </button>
@@ -550,38 +562,41 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
           )}
 
           {user?.is_muted && !isAdmin ? (
-            <div className="text-center text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-500/40 rounded-xl py-2.5">
+            <div className="text-center text-xs text-amber-300 bg-amber-950/50 border border-amber-500/40 rounded-xl py-2.5">
               Your chat privileges are currently muted by an administrator.
             </div>
           ) : !user ? (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="w-full min-h-[44px] rounded-xl fk-btn-gold-3d text-sm font-extrabold uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] rounded-full fk-btn-gold-3d text-xs sm:text-sm font-extrabold uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               Sign In with Email to Join Chat
             </button>
           ) : (
-            <form onSubmit={handleSendText} className="flex items-center gap-1.5 sm:gap-2">
+            <form
+              onSubmit={handleSendText}
+              className="fk-chat-composer-gold rounded-full p-1 flex items-center gap-1"
+            >
               <button
                 type="button"
                 onClick={() => setEmojiOpen((v) => !v)}
                 aria-label="Emoji picker"
-                className={`min-h-[42px] min-w-[40px] rounded-xl flex items-center justify-center transition-all shrink-0 cursor-pointer ${
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer border ${
                   emojiOpen
-                    ? 'fk-btn-gold-3d'
-                    : 'fk-pill-dark-3d text-amber-600 dark:text-[#F4CE74]'
+                    ? 'fk-btn-gold-3d border-[#FFF5C8]'
+                    : 'bg-[#120F08] border-[#F8D264]/75 text-[#F8D264] shadow-[0_0_10px_rgba(248,210,100,0.3)] hover:bg-[#1E170A]'
                 }`}
               >
-                <Smile className="w-5 h-5" />
+                <Smile className="w-4.5 h-4.5" />
               </button>
 
               <label
                 title="Send Photo from Gallery"
-                className="min-h-[42px] min-w-[38px] sm:min-w-[40px] rounded-xl fk-pill-dark-3d text-amber-600 dark:text-[#F4CE74] flex items-center justify-center cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-full bg-[#120F08] border border-[#F8D264]/75 text-[#F8D264] flex items-center justify-center cursor-pointer shrink-0 shadow-[0_0_10px_rgba(248,210,100,0.28)] hover:bg-[#1E170A]"
               >
-                <ImagePlus className="w-5 h-5" />
+                <ImagePlus className="w-4.5 h-4.5" />
                 <input
                   type="file"
                   accept="image/*"
@@ -592,9 +607,9 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
 
               <label
                 title="Send Video from Gallery"
-                className="min-h-[42px] min-w-[38px] sm:min-w-[40px] rounded-xl fk-pill-dark-3d text-purple-600 dark:text-[#C084FC] flex items-center justify-center cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-full bg-[#130C22] border border-[#A855F7]/75 text-[#C084FC] flex items-center justify-center cursor-pointer shrink-0 shadow-[0_0_10px_rgba(168,85,247,0.3)] hover:bg-[#1D1234]"
               >
-                <Video className="w-5 h-5" />
+                <Video className="w-4.5 h-4.5" />
                 <input
                   type="file"
                   accept="video/*"
@@ -607,13 +622,13 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 type="button"
                 onClick={toggleVoiceRecording}
                 title={recording ? 'Stop & Send Voice Note' : 'Record Voice Note'}
-                className={`min-h-[42px] min-w-[40px] rounded-xl flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors shrink-0 cursor-pointer border ${
                   recording
-                    ? 'bg-rose-600 border border-rose-400 text-white animate-pulse'
-                    : 'fk-pill-dark-3d text-purple-600 dark:text-[#C084FC]'
+                    ? 'bg-rose-600 border-rose-300 text-white animate-pulse'
+                    : 'bg-[#130C22] border-[#A855F7]/75 text-[#C084FC] shadow-[0_0_10px_rgba(168,85,247,0.3)] hover:bg-[#1D1234]'
                 }`}
               >
-                {recording ? <Square className="w-4 h-4 fill-white" /> : <Mic className="w-5 h-5" />}
+                {recording ? <Square className="w-3.5 h-3.5 fill-white" /> : <Mic className="w-4.5 h-4.5" />}
               </button>
 
               <input
@@ -622,21 +637,23 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
                   uploading
-                    ? 'Uploading media...'
+                    ? 'Uploading...'
                     : recording
-                    ? 'Recording voice note...'
-                    : 'Type a message...'
+                    ? 'Recording...'
+                    : 'Type a message'
                 }
-                className="flex-1 min-w-0 h-10.5 px-3.5 rounded-xl fk-well-3d text-slate-900 dark:text-[#F5EFE0] placeholder:text-slate-400 dark:placeholder:text-purple-200/40 focus:border-amber-300/75 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm"
+                className="flex-1 min-w-0 h-9 px-3 rounded-full bg-[#0A0B10] border border-white/15 text-[#F5EFE0] placeholder:text-white/45 focus:border-[#F8D264]/75 outline-none text-xs sm:text-sm"
               />
 
-              <button
+              <motion.button
                 type="submit"
+                whileTap={{ scale: 0.9 }}
                 disabled={sending || uploading || !input.trim()}
-                className="min-h-[42px] min-w-[44px] px-3 rounded-xl fk-btn-violet-3d disabled:opacity-50 font-semibold text-sm flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                aria-label="Send message"
+                className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFF3A8] via-[#F4BE3B] to-[#C58A16] border border-[#FFF5C8] text-[#140E02] disabled:opacity-55 flex items-center justify-center shrink-0 cursor-pointer shadow-[0_0_16px_rgba(244,190,59,0.55)]"
               >
-                <Send className="w-4 h-4" />
-              </button>
+                <Send className="w-4 h-4 stroke-[2.5]" />
+              </motion.button>
             </form>
           )}
         </div>

@@ -22,6 +22,11 @@ import { formatPriceDisplay } from '../lib/api';
 import { purchaseProductAtomic } from '../lib/firestoreStore';
 import { FullscreenMediaViewer, ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 import { getPolishedProductView } from '../lib/productPolish';
+import {
+  getToolIconKind,
+  hasValidCustomImageUrl,
+  ToolEmblemSvg,
+} from './ToolIcons';
 
 interface ProductModalProps {
   product: Product | null;
@@ -54,6 +59,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [mediaBoostPx, setMediaBoostPx] = useState(0);
   const [isFullScreenModal, setIsFullScreenModal] = useState(false);
   const [mediaLightboxOpen, setMediaLightboxOpen] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     setAccessKey('');
@@ -62,12 +68,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setMediaBoostPx(0);
     setIsFullScreenModal(false);
     setMediaLightboxOpen(false);
+    setImgError(false);
   }, [product?.id]);
 
   if (!product) return null;
 
   const polished = getPolishedProductView(product);
-  const displayImageUrl = polished.usesUnifiedEmblem ? polished.imageUrl : product.image_url;
+  const iconKind = getToolIconKind(product);
+  const rawUploadedUrl = (product.image_url || '').trim();
+  const hasRealUploadedPhoto = hasValidCustomImageUrl(rawUploadedUrl);
+  const displayImageUrl = hasRealUploadedPhoto ? rawUploadedUrl : polished.imageUrl;
+  const useSvgEmblemInModal = imgError || !hasValidCustomImageUrl(displayImageUrl);
   const activePurchase = unlockedPurchase || existingPurchase || null;
   const hasEnoughBalance = user ? user.wallet_balance >= product.price : false;
   const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
@@ -110,7 +121,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   return (
     <>
       <div
-        className={`fixed inset-0 z-50 flex justify-center ${
+        className={`fixed inset-0 z-[65] flex justify-center ${
           isFullScreenModal ? 'items-stretch p-0' : 'items-end sm:items-center p-0 sm:p-4'
         }`}
       >
@@ -125,16 +136,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.97 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative z-10 w-full overflow-y-auto ${
+          className={`relative z-10 w-full overflow-y-auto overscroll-contain ${
             isFullScreenModal
               ? 'h-[100dvh] max-w-none max-h-none rounded-none border-0 fk-canvas'
               : 'sm:max-w-xl rounded-t-3xl sm:rounded-3xl fk-modal-3d max-h-[94dvh]'
           }`}
         >
-          {/* Sticky 3D Luxury Top Header */}
-          <div className="sticky top-0 bg-white/95 dark:bg-[#140D26]/95 backdrop-blur-md px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-amber-300/28 flex items-center justify-between gap-2 z-20">
+          {/* Sticky Obsidian-Gold Header matching Home Replica */}
+          <div className="sticky top-0 bg-[#05060A]/96 backdrop-blur-md px-4 py-2.5 border-b border-[#F5C542]/45 flex items-center justify-between gap-2 z-20">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-gold-badge text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#F5C542] via-[#FFE58A] to-[#D69E2E] text-[#1A1102] text-[9.5px] font-black uppercase tracking-wider shrink-0">
                 <Crown className="w-3 h-3" />
                 {upperBadge}
               </span>
@@ -202,7 +213,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     : 'aspect-[16/9]'
                 }`}
               >
-                {product.media_type === 'video' && !polished.usesUnifiedEmblem ? (
+                {product.media_type === 'video' && hasRealUploadedPhoto ? (
                   <ResolvedVideo
                     src={displayImageUrl}
                     controls
@@ -213,24 +224,27 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     }`}
                   />
                 ) : (
-                  <div className="relative w-full h-full flex items-center justify-center p-4 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.32)_0%,_rgba(68,24,116,0.22)_42%,_rgba(10,6,22,0.92)_82%)]">
+                  <div className="relative w-full h-full flex items-center justify-center p-4 bg-[radial-gradient(circle_at_center,_rgba(14,165,233,0.28)_0%,_rgba(245,197,66,0.12)_42%,_rgba(5,6,10,0.96)_82%)]">
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.32)_0%,_rgba(168,85,247,0.32)_48%,_transparent_76%)] blur-xl"
+                      className="pointer-events-none absolute w-52 h-52 rounded-full bg-[radial-gradient(circle,_rgba(245,197,66,0.34)_0%,_rgba(56,189,248,0.28)_48%,_transparent_76%)] blur-xl"
                     />
-                    <div className="relative z-10 h-[88%] max-w-[82%] aspect-square rounded-full p-[3px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_16px_38px_rgba(0,0,0,0.82),0_0_32px_rgba(168,85,247,0.48),0_0_16px_rgba(245,204,110,0.3)]">
-                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#0B0618]">
-                        <ResolvedImage
-                          src={displayImageUrl}
-                          alt={polished.title}
-                          referrerPolicy="no-referrer"
-                          onClick={() => setMediaLightboxOpen(true)}
-                          className={`w-full h-full cursor-zoom-in object-cover ${
-                            polished.usesUnifiedEmblem
-                              ? 'scale-[1.14] hover:scale-[1.19]'
-                              : 'scale-[1.08] hover:scale-[1.13]'
-                          } transition-transform duration-300`}
-                        />
+                    <div className="relative z-10 h-[88%] max-w-[82%] aspect-square rounded-full p-[3px] bg-gradient-to-br from-[#FFF4C2] via-[#F5C542] to-[#8C5B0A] shadow-[0_14px_34px_rgba(0,0,0,0.9),0_0_28px_rgba(56,189,248,0.4),0_0_16px_rgba(245,197,66,0.36)]">
+                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#05060A] flex items-center justify-center">
+                        {useSvgEmblemInModal ? (
+                          <div className="w-full h-full p-4 flex items-center justify-center">
+                            <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
+                          </div>
+                        ) : (
+                          <ResolvedImage
+                            src={displayImageUrl}
+                            alt={polished.title}
+                            referrerPolicy="no-referrer"
+                            onError={() => setImgError(true)}
+                            onClick={() => setMediaLightboxOpen(true)}
+                            className="w-full h-full cursor-zoom-in object-cover object-center scale-100 hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25"
@@ -264,14 +278,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       </>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setMediaLightboxOpen(true)}
-                    className="h-8 px-3 rounded-xl fk-btn-violet-3d text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    <Maximize2 className="w-3 h-3" />
-                    Full View
-                  </button>
+                  {hasValidCustomImageUrl(displayImageUrl) && !imgError && (
+                    <button
+                      type="button"
+                      onClick={() => setMediaLightboxOpen(true)}
+                      className="h-8 px-3 rounded-xl fk-btn-violet-3d text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                      Full View
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

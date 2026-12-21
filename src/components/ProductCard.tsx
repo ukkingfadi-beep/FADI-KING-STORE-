@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Lock, Star, Shield, PlayCircle, Check } from 'lucide-react';
+import { ArrowRight, Check, Lock, PlayCircle } from 'lucide-react';
 import type { Product, SiteSettings } from '../types';
 import { formatPriceDisplay } from '../lib/api';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 import { getPolishedProductView } from '../lib/productPolish';
+import {
+  getToolIconKind,
+  hasValidCustomImageUrl,
+  ToolEmblemSvg,
+  type ToolIconKind,
+} from './ToolIcons';
 
 interface ProductCardProps {
   product: Product;
@@ -12,6 +18,43 @@ interface ProductCardProps {
   isOwned: boolean;
   onSelect: (product: Product) => void;
   index?: number;
+}
+
+const REPLICA_FRAME_CYCLE = [
+  'fk-rep-card-crimson',
+  'fk-rep-card-gold-blue',
+  'fk-rep-card-cyan',
+  'fk-rep-card-violet',
+] as const;
+
+const REPLICA_RIBBON_CYCLE = [
+  { cls: 'bg-gradient-to-r from-[#DC2626] via-[#EF4444] to-[#B91C1C] text-white', icon: '★' },
+  { cls: 'bg-gradient-to-r from-[#F5C542] via-[#FFE58A] to-[#D69E2E] text-[#1A1102]', icon: '★' },
+  { cls: 'bg-gradient-to-r from-[#EA580C] via-[#EF4444] to-[#B91C1C] text-white', icon: '🔥' },
+  { cls: 'bg-gradient-to-r from-[#9333EA] via-[#A855F7] to-[#6B21A8] text-white', icon: '★' },
+] as const;
+
+function getCardFrameForTool(kind: ToolIconKind, index: number) {
+  switch (kind) {
+    case 'ban_report':
+      return { frameClass: 'fk-rep-card-crimson', ribbonIdx: 0 };
+    case 'vpn_shield':
+    case 'sim_lookup':
+      return { frameClass: 'fk-rep-card-gold-blue', ribbonIdx: 1 };
+    case 'unban_lock':
+    case 'data_recovery':
+    case 'network_proxy':
+    case 'osint_radar':
+      return { frameClass: 'fk-rep-card-cyan', ribbonIdx: 2 };
+    case 'mobile_lock':
+    case 'video_download':
+      return { frameClass: 'fk-rep-card-violet', ribbonIdx: 3 };
+    default:
+      return {
+        frameClass: REPLICA_FRAME_CYCLE[index % REPLICA_FRAME_CYCLE.length],
+        ribbonIdx: index % REPLICA_RIBBON_CYCLE.length,
+      };
+  }
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -23,166 +66,181 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   const [imgError, setImgError] = useState(false);
 
-  const polished = getPolishedProductView(product);
-  const upperBadge = (product.badge || 'NEW').toUpperCase();
-  const isVipRibbon =
-    upperBadge.includes('VIP') ||
-    upperBadge === 'BESTSELLER' ||
-    upperBadge === 'PRO' ||
-    upperBadge === 'TRENDING';
+  const rawImageUrl = (product.image_url || '').trim();
 
-  const ribbonLabel = isVipRibbon ? 'VIP' : `★ ${upperBadge.slice(0, 6)}`;
+  useEffect(() => {
+    setImgError(false);
+  }, [rawImageUrl]);
+
+  const polished = getPolishedProductView(product);
   const priceDisplay = formatPriceDisplay(product.price, settings, product.price_pkr);
-  const displayImageUrl = polished.usesUnifiedEmblem ? polished.imageUrl : product.image_url;
+  const iconKind = getToolIconKind(product);
+  const hasRealPhoto = hasValidCustomImageUrl(rawImageUrl) && !imgError;
+
+  const { frameClass, ribbonIdx } = getCardFrameForTool(iconKind, index);
+  const ribbonStyle = REPLICA_RIBBON_CYCLE[ribbonIdx];
+  const rawBadge = (product.badge || '').trim().toUpperCase();
+  const ribbonText =
+    rawBadge ||
+    (ribbonIdx === 0
+      ? 'BEST SELLER'
+      : ribbonIdx === 1
+      ? 'VIP NEW'
+      : ribbonIdx === 2
+      ? 'HOT'
+      : 'POPULAR');
 
   return (
     <motion.article
-      layout
-      initial={{ opacity: 0, y: 14, scale: 0.97 }}
+      initial={{ opacity: 0, y: 18, scale: 0.96 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.08 }}
+      viewport={{ once: false, amount: 0.08 }}
       transition={{
-        duration: 0.24,
-        delay: Math.min(index * 0.03, 0.18),
-        ease: [0.16, 1, 0.3, 1],
+        type: 'spring',
+        stiffness: 280,
+        damping: 24,
+        delay: Math.min((index % 4) * 0.04, 0.14),
       }}
-      whileHover={{ y: -3 }}
-      whileTap={{ scale: 0.97 }}
+      whileHover={{ y: -3, scale: 1.015 }}
+      whileTap={{ scale: 0.94 }}
       onClick={() => onSelect(product)}
-      className="h-full min-w-0 group relative fk-card-3d fk-card-3d-hover rounded-[22px] p-2.5 sm:p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
+      className={`group relative h-full min-h-[146px] min-w-0 rounded-[16px] ${frameClass} pt-5 pb-2 px-2 overflow-hidden flex flex-col justify-between cursor-pointer transition-shadow duration-200 hover:shadow-[0_14px_30px_-8px_rgba(245,197,66,0.34)]`}
     >
-      {/* Top metallic specular rim line */}
+      {/* Angled Top-Left Tab Ribbon matching approved VIP design */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#FCE8AD]/65 to-transparent opacity-60 group-hover:opacity-100 transition-opacity duration-300"
-      />
-
-      {/* 3D Diagonal Folded Gold Corner Ribbon (VIP / ★ NEW) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[13px] -left-[30px] w-[108px] py-[3px] -rotate-45 fk-ribbon-gold text-[9px] font-extrabold tracking-[0.09em] text-center uppercase z-20"
+        className={`absolute top-0 left-0 px-2.5 py-[3px] rounded-br-[12px] ${ribbonStyle.cls} flex items-center gap-1 shadow-[0_2px_8px_rgba(0,0,0,0.65)] z-20`}
       >
-        {ribbonLabel}
+        <span className="text-[8.5px] leading-none">{ribbonStyle.icon}</span>
+        <span className="text-[8px] font-black tracking-[0.04em] uppercase whitespace-nowrap max-w-[96px] truncate">
+          {ribbonText}
+        </span>
       </div>
 
-      {/* Subtle corner media / key indicators */}
+      {/* Subtle hover shimmer sweep across card surface */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.06] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+      />
+
+      {/* Tiny key / video badge on top-right when applicable */}
       {(product.media_type === 'video' || product.purchase_mode === 'password') && (
-        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1">
+        <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-1">
           {product.media_type === 'video' && (
-            <span className="p-1 rounded-full bg-black/75 border border-purple-300/45 text-purple-200 flex items-center shadow-md">
-              <PlayCircle className="w-3 h-3" />
+            <span className="p-0.5 rounded-full bg-black/80 border border-purple-400/50 text-purple-200 flex items-center">
+              <PlayCircle className="w-2.5 h-2.5" />
             </span>
           )}
           {product.purchase_mode === 'password' && (
             <span
-              title="Access Key Required"
-              className="px-1.5 py-0.5 rounded-full bg-black/80 border border-amber-300/55 text-[#F8DF9D] text-[8.5px] font-extrabold flex items-center gap-0.5 shadow-md"
+              title="Key Required"
+              className="px-1 py-0.5 rounded-full bg-black/85 border border-[#F5C542]/60 text-[#FFF0B5] text-[7px] font-black flex items-center gap-0.5"
             >
-              <Lock className="w-2.5 h-2.5" />
+              <Lock className="w-2 h-2" />
               KEY
             </span>
           )}
         </div>
       )}
 
-      <div className="min-w-0 flex flex-col">
-        {/* Locked Uniform Showcase Stage — prevents tall uploads from stretching any card */}
-        <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-2.5 flex items-center justify-center shrink-0 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.28)_0%,_rgba(88,28,135,0.16)_42%,_transparent_76%)]">
-          {/* Ambient violet-gold halo behind floating emblem */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute w-[72%] aspect-square rounded-full bg-[radial-gradient(circle,_rgba(245,204,110,0.34)_0%,_rgba(168,85,247,0.32)_46%,_transparent_74%)] blur-lg opacity-85 group-hover:opacity-100 transition-opacity duration-300"
-          />
-
-          {!imgError && displayImageUrl ? (
-            product.media_type === 'video' && !polished.usesUnifiedEmblem ? (
-              <ResolvedVideo
-                src={displayImageUrl}
-                muted
-                loop
-                autoPlay
-                playsInline
-                preload="metadata"
-                onError={() => setImgError(true)}
-                className="relative z-10 w-full h-full rounded-2xl object-cover group-hover:scale-[1.06] transition-transform duration-300"
-              />
-            ) : (
-              <div className="relative z-10 w-[66%] max-w-[148px] aspect-square shrink-0 rounded-full flex items-center justify-center">
-                <div className="w-full h-full rounded-full p-[2.5px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_12px_28px_rgba(0,0,0,0.78),0_0_24px_rgba(168,85,247,0.42),0_0_12px_rgba(245,204,110,0.28)] group-hover:scale-[1.05] transition-transform duration-300">
-                  <div className="relative w-full h-full rounded-full overflow-hidden bg-[#0B0618]">
-                    <ResolvedImage
-                      src={displayImageUrl}
-                      alt={polished.title}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgError(true)}
-                      className={`w-full h-full object-cover object-center ${
-                        polished.usesUnifiedEmblem
-                          ? 'scale-[1.12] group-hover:scale-[1.17]'
-                          : 'scale-[1.03] group-hover:scale-[1.08]'
-                      } transition-transform duration-300`}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/20"
-                    />
-                  </div>
-                </div>
-              </div>
-            )
-          ) : (
-            <div className="relative z-10 w-[66%] max-w-[148px] aspect-square shrink-0 rounded-full p-[2px] bg-gradient-to-br from-[#FFF3CA] via-[#D8A43F] to-[#6E4911] shadow-[0_10px_24px_rgba(0,0,0,0.68)]">
-              <div className="w-full h-full rounded-full bg-gradient-to-br from-[#2B1B4A] to-[#0B0618] flex flex-col items-center justify-center p-2 text-center">
-                <Shield className="w-7 h-7 text-[#F4CE74] mb-0.5" />
-                <span className="text-[9px] font-bold text-amber-100 line-clamp-1">
-                  {polished.title}
-                </span>
-              </div>
+      {/* Horizontal Content: Fixed Square/Circular Photo Left + Bold Title/Subtitle Right */}
+      <div className="relative z-10 flex items-center gap-2 flex-1 min-w-0">
+        {hasRealPhoto ? (
+          <motion.div
+            whileHover={{ scale: 1.06, rotate: 2 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+            className="relative w-[62px] h-[62px] xs:w-[66px] xs:h-[66px] aspect-square shrink-0"
+          >
+            <div className="w-full h-full rounded-full p-[2px] bg-gradient-to-br from-[#FFF4C2] via-[#F5C542] to-[#8C5B0A] shadow-[0_0_16px_rgba(56,189,248,0.35),0_6px_14px_rgba(0,0,0,0.85)] overflow-hidden">
+              {product.media_type === 'video' ? (
+                <ResolvedVideo
+                  src={rawImageUrl}
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  onError={() => setImgError(true)}
+                  className="w-full h-full rounded-full object-cover"
+                />
+              ) : (
+                <ResolvedImage
+                  src={rawImageUrl}
+                  alt={polished.title}
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgError(true)}
+                  className="w-full h-full rounded-full object-cover object-center bg-[#06070B]"
+                />
+              )}
             </div>
-          )}
+            {/* Matching category SVG mini badge */}
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#060810] border border-[#F5C542]/80 p-[2px] shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+            >
+              <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            whileHover={{ scale: 1.06, rotate: -2 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+            className="w-[62px] h-[62px] xs:w-[66px] xs:h-[66px] aspect-square shrink-0 rounded-full p-[2px] bg-gradient-to-br from-[#FFF4C2]/80 via-[#F5C542]/55 to-[#0EA5E9]/45 shadow-[0_0_18px_rgba(56,189,248,0.3),0_6px_14px_rgba(0,0,0,0.85)]"
+          >
+            <div className="w-full h-full rounded-full bg-[#060811]/95 flex items-center justify-center p-0.5 overflow-hidden">
+              <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
+            </div>
+          </motion.div>
+        )}
+
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 className="font-display font-black text-[10.5px] xs:text-[11.5px] leading-[1.08] tracking-[0.01em] text-white uppercase line-clamp-2">
+            {polished.title}
+          </h3>
+          <p className="text-[7.5px] xs:text-[8.5px] text-white/80 leading-[1.2] line-clamp-2">
+            {polished.subtitle}
+          </p>
         </div>
-
-        {/* Clean Title (clamped to 1 line) */}
-        <h3 className="font-display font-bold text-[13px] sm:text-[14px] text-slate-900 dark:text-[#F8F3E6] leading-snug line-clamp-1 tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
-          {polished.title}
-        </h3>
-
-        {/* Clean Concise Summary (clamped to max 2 lines) */}
-        <p className="text-[11px] text-slate-500 dark:text-[#B9AED0] mt-0.5 line-clamp-2 leading-snug">
-          {polished.subtitle}
-        </p>
       </div>
 
-      {/* Bottom Row: Embossed Gold Price Pill + Chamfered Gold-Framed 3D Buy / Open Vault Plate */}
-      <div className="flex items-center justify-between gap-1.5 mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-amber-300/18">
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full fk-price-pill-3d font-mono font-extrabold text-[11px] sm:text-[12px] tabular-nums leading-none whitespace-nowrap shrink-0">
+      {/* Bottom Row: Real Bold Gold Price + Shimmering Molten Gold BUY NOW → Pill */}
+      <div className="relative z-10 flex items-center justify-end gap-1.5 pt-1.5">
+        <span className="font-display font-black text-[11.5px] xs:text-[12.5px] text-[#F7CA48] tabular-nums whitespace-nowrap">
           {priceDisplay.primary}
         </span>
 
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.91 }}
           onClick={(e) => {
             e.stopPropagation();
             onSelect(product);
           }}
-          className={`fk-btn-buy-3d shrink-0 ${isOwned ? 'fk-btn-buy-3d-owned' : ''}`}
+          className={`relative overflow-hidden inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full font-black text-[8px] xs:text-[8.5px] tracking-[0.02em] uppercase whitespace-nowrap cursor-pointer shrink-0 ${
+            isOwned
+              ? 'bg-gradient-to-b from-[#6EE7B7] via-[#10B981] to-[#047857] border border-[#D1FAE5] text-[#052E16] shadow-[0_3px_10px_rgba(16,185,129,0.4)]'
+              : 'bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#CA8F18] border border-[#FFF5C8] text-[#140E02] shadow-[0_3px_10px_rgba(244,190,59,0.38)]'
+          }`}
         >
-          <span className="fk-btn-buy-3d-inner px-2.5 sm:px-3.5 py-1.5 text-[9.5px] sm:text-[10.5px] font-extrabold tracking-[0.05em] uppercase whitespace-nowrap">
-            {isOwned ? (
-              <>
-                <Check className="w-3 h-3" />
-                <span>Vault</span>
-              </>
-            ) : (
-              <span>Buy Now</span>
-            )}
-          </span>
-        </button>
+          {!isOwned && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-white/45 blur-[1px] animate-gold-sheen"
+            />
+          )}
+          {isOwned ? (
+            <>
+              <Check className="w-2.5 h-2.5 stroke-[3] shrink-0 relative z-10" />
+              <span className="relative z-10">VAULT</span>
+            </>
+          ) : (
+            <>
+              <span className="relative z-10">BUY NOW</span>
+              <ArrowRight className="w-2.5 h-2.5 stroke-[3] shrink-0 relative z-10" />
+            </>
+          )}
+        </motion.button>
       </div>
-
-      {/* Hidden accessible rating hint for SR */}
-      <span className="sr-only">
-        <Star /> Rated {Number(product.rating || 4.9).toFixed(1)}
-      </span>
     </motion.article>
   );
 };

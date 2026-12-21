@@ -66,30 +66,71 @@ export function playTikSound(): void {
   }
 }
 
+export function unlockAudio(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+
 /**
- * Plays a crisp notification chime when an admin deposit alert or broadcast arrives.
+ * Plays a clear, crisp luxury notification chime + gentle vibration
+ * when an admin message, broadcast, or deposit alert arrives.
  */
 export function playAlertChime(highPriority = false): void {
   if (mutedState) return;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(highPriority ? [120, 55, 140] : [90, 45, 90]);
+    }
+  } catch {
+    // Ignore unsupported vibration API
+  }
+
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const notes = highPriority ? [880, 1174.66, 1567.98] : [659.25, 987.77];
+    const notes = highPriority
+      ? [783.99, 1046.5, 1318.51, 1567.98]
+      : [659.25, 987.77, 1318.51];
 
     notes.forEach((freq, idx) => {
-      const start = now + idx * 0.095;
+      const start = now + idx * 0.085;
       const osc = ctx.createOscillator();
+      const harmonic = ctx.createOscillator();
       const gain = ctx.createGain();
+      const hGain = ctx.createGain();
+
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.08, start);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+
+      harmonic.type = 'triangle';
+      harmonic.frequency.setValueAtTime(freq * 2, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(highPriority ? 0.16 : 0.13, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+
+      hGain.gain.setValueAtTime(0.0001, start);
+      hGain.gain.linearRampToValueAtTime(highPriority ? 0.045 : 0.032, start + 0.012);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+
       osc.connect(gain);
+      harmonic.connect(hGain);
       gain.connect(ctx.destination);
+      hGain.connect(ctx.destination);
+
       osc.start(start);
-      osc.stop(start + 0.24);
+      harmonic.start(start);
+      osc.stop(start + 0.46);
+      harmonic.stop(start + 0.24);
     });
   } catch {
     // Ignore audio context restrictions

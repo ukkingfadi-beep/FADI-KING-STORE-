@@ -26,31 +26,16 @@ interface ProductPolishRule {
 
 const POLISH_RULES: ProductPolishRule[] = [
   {
-    match: (k) => k.includes('mobilelock') || k.includes('mobile lock'),
-    title: 'MobileLock App',
-    subtitle: 'Prank lock tool · Instant APK setup',
+    match: (k) => k.includes('number ban') || k.includes('ban report'),
+    title: 'Number Ban Report',
+    subtitle: 'Report workflow pack · Step-by-step guide',
     description:
-      'Lightweight prank screen-lock utility designed for harmless fun with quick install and a built-in unlock passcode guide.',
-    emblem: mobileLockEmblem,
-    deliveryMeta: 'Android APK · Instant Unlock',
+      'Organized reporting templates and quick-reference guide covering official abuse-submission workflows and status tracking.',
+    deliveryMeta: 'Digital Guide · Instant Unlock',
     setupSteps: [
-      'Unlock from your wallet and open the protected vault link.',
-      'Download the APK and allow unknown app installation once.',
-      'Review the included safe-unlock PIN guide before testing.',
-    ],
-  },
-  {
-    match: (k) => k.includes('sim database') || k.includes('sim data'),
-    title: 'SIM Database',
-    subtitle: 'Carrier & region lookup · Instant web vault',
-    description:
-      'Fast web lookup toolkit for checking network carrier info, prefix regions, and public number records from one clean interface.',
-    emblem: simDatabaseEmblem,
-    deliveryMeta: 'Web Vault · Instant Access',
-    setupSteps: [
-      'Complete unlock to reveal your private web vault link.',
-      'Bookmark the access page on mobile or desktop browser.',
-      'Enter any valid prefix or number to view carrier results.',
+      'Unlock the vault to access the full template bundle.',
+      'Choose the workflow template matching your case type.',
+      'Follow the concise submission checklist step by step.',
     ],
   },
   {
@@ -67,16 +52,44 @@ const POLISH_RULES: ProductPolishRule[] = [
     ],
   },
   {
-    match: (k) => k.includes('number ban') || k.includes('ban report'),
-    title: 'Number Ban Report',
-    subtitle: 'Report workflow pack · Step-by-step guide',
+    match: (k) => k.includes('permanent number unban') || k.includes('number unban') || k.includes('unban'),
+    title: 'Permanent Number Unban',
+    subtitle: 'Account recovery pack · Official appeal guide',
     description:
-      'Organized reporting templates and quick-reference guide covering official abuse-submission workflows and status tracking.',
-    deliveryMeta: 'Digital Guide · Instant Unlock',
+      'Step-by-step appeal letters, review checklist, and authorized account recovery workflow to request account reinstatement.',
+    deliveryMeta: 'Recovery Guide · Instant Unlock',
     setupSteps: [
-      'Unlock the vault to access the full template bundle.',
-      'Choose the workflow template matching your case type.',
-      'Follow the concise submission checklist step by step.',
+      'Unlock the vault to read the complete recovery checklist.',
+      'Customize the appeal message template with your own details.',
+      'Submit through the official platform support review channel.',
+    ],
+  },
+  {
+    match: (k) => k.includes('mobilelock') || k.includes('mobile lock'),
+    title: 'MobileLock App',
+    subtitle: 'Prank lock tool · Instant APK setup',
+    description:
+      'Lightweight prank screen-lock utility designed for harmless fun with quick install and a built-in unlock passcode guide.',
+    emblem: mobileLockEmblem,
+    deliveryMeta: 'Android APK · Instant Unlock',
+    setupSteps: [
+      'Unlock from your wallet and open the protected vault link.',
+      'Download the APK and allow unknown app installation once.',
+      'Review the included safe-unlock PIN guide before testing.',
+    ],
+  },
+  {
+    match: (k) => k.includes('sim database') || k.includes('sim data'),
+    title: 'SIM Database',
+    subtitle: 'Carrier & region lookup · Web utility',
+    description:
+      'Authorized web utility for checking public telecom carrier prefixes, country codes, and mobile format standards.',
+    emblem: simDatabaseEmblem,
+    deliveryMeta: 'Web Vault · Instant Access',
+    setupSteps: [
+      'Complete unlock to reveal your private web vault link.',
+      'Bookmark the access page on mobile or desktop browser.',
+      'Enter any valid carrier prefix to view public format details.',
     ],
   },
   {
@@ -97,7 +110,7 @@ const POLISH_RULES: ProductPolishRule[] = [
     title: 'Video Download',
     subtitle: 'HD media saver · Link & batch APK',
     description:
-      'Clean Android media saver that lets you paste video links and save supported clips in HD without cluttered pop-ups.',
+      'Clean Android media saver that lets you paste supported video links and save personal clips in HD without clutter.',
     emblem: videoDownloadEmblem,
     deliveryMeta: 'Android APK · Instant Unlock',
     setupSteps: [
@@ -111,7 +124,7 @@ const POLISH_RULES: ProductPolishRule[] = [
     title: 'Call Recorder',
     subtitle: 'Clear audio capture · Easy APK setup',
     description:
-      'Reliable Android call audio recorder with organized date folders, clean playback controls, and fast one-tap backup.',
+      'Reliable Android audio recorder with organized date folders, clean playback controls, and fast one-tap backup.',
     emblem: callRecorderEmblem,
     deliveryMeta: 'Android APK · Instant Unlock',
     setupSteps: [
@@ -126,12 +139,10 @@ function cleanRawCopy(text: string): string {
   const trimmed = (text || '').trim().replace(/\s+/g, ' ');
   if (!trimmed) return '';
 
-  // Fix known typo phrase gracefully even on custom items
   if (/only\s+frank\s+ke\s+liye/i.test(trimmed)) {
     return 'Prank lock tool · Instant APK setup';
   }
 
-  // Convert shouting ALL CAPS lines into readable sentence case
   const letters = trimmed.replace(/[^a-zA-Z]/g, '');
   const upperCount = trimmed.replace(/[^A-Z]/g, '').length;
   if (letters.length >= 10 && upperCount / letters.length > 0.78) {
@@ -181,19 +192,17 @@ export function getPolishedProductView(product: Product): PolishedProductView {
   const cleanDesc = cleanRawCopy(product.description);
   const cleanNotice = cleanRawCopy(product.notice_text);
   const fallbackSubtitle =
-    cleanNotice ||
-    cleanDesc ||
-    'Verified digital tool · Instant vault access';
+    cleanNotice || cleanDesc || 'Authorized digital tool · Instant vault access';
 
   return {
     title: toDisplayTitle(product.title),
     subtitle:
-      fallbackSubtitle.length > 52
-        ? `${fallbackSubtitle.slice(0, 49).trimEnd()}...`
+      fallbackSubtitle.length > 56
+        ? `${fallbackSubtitle.slice(0, 53).trimEnd()}...`
         : fallbackSubtitle,
     description:
       cleanDesc ||
-      'Verified toolkit stored inside your private FADI KING STORE vault with instant delivery after checkout.',
+      'Authorized toolkit stored inside your private FADI KING STORE vault with instant delivery after checkout.',
     imageUrl: product.image_url,
     usesUnifiedEmblem: false,
     deliveryMeta:

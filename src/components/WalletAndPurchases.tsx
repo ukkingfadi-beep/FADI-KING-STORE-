@@ -583,11 +583,11 @@ export const WalletView: React.FC<WalletViewProps> = ({
       transition={{ duration: 0.25 }}
       className="space-y-6"
     >
-      {/* Double-Gold Wallet Balance Hero */}
-      <div className="rounded-3xl fk-card-gold-3d p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+      {/* Obsidian-Gold Wallet Balance Hero matching Home Replica */}
+      <div className="rounded-[18px] fk-rep-hero p-4 space-y-3 relative overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full bg-purple-600/22 blur-3xl"
+          className="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-sky-500/22 blur-2xl"
         />
         <div className="relative z-10">
           <div className="flex items-center gap-2.5 flex-wrap">
@@ -634,11 +634,11 @@ export const WalletView: React.FC<WalletViewProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-4">
         {/* Top-Up Request Form */}
         <form
           onSubmit={handleSubmit}
-          className="fk-card-3d rounded-3xl p-5 sm:p-6 space-y-4"
+          className="fk-rep-card-gold-blue rounded-[18px] p-4 space-y-3.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
@@ -965,8 +965,8 @@ export const WalletView: React.FC<WalletViewProps> = ({
         </form>
 
         {/* Deposit History */}
-        <div className="fk-card-3d rounded-3xl p-5 sm:p-6 space-y-4">
-          <h3 className="font-luxury font-bold text-base sm:text-lg fk-gold-text">
+        <div className="fk-rep-card-cyan rounded-[18px] p-4 space-y-3">
+          <h3 className="font-display font-black text-sm uppercase tracking-wide text-white">
             Deposit Verification History
           </h3>
           {depositRequests.length === 0 ? (
@@ -1152,11 +1152,11 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
       transition={{ duration: 0.25 }}
       className="space-y-4"
     >
-      {/* Double-Gold Purchase Vault Summary Header */}
-      <div className="rounded-3xl fk-card-gold-3d p-5 sm:p-6 space-y-4 relative overflow-hidden">
+      {/* Obsidian-Gold Purchase Vault Summary Header matching Home Replica */}
+      <div className="rounded-[18px] fk-rep-hero p-4 space-y-3 relative overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full bg-purple-600/22 blur-3xl"
+          className="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-sky-500/22 blur-2xl"
         />
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1257,7 +1257,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({
           No purchase records match your search or filter.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-3">
           {filteredPurchases.map((pur) => {
             const paid = formatPriceDisplay(pur.price_paid, settings);
             const exactDate = pur.created_at

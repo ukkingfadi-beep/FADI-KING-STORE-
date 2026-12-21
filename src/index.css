@@ -22,7 +22,9 @@
   html, body {
     max-width: 100%;
     overflow-x: clip;
+    overflow-y: auto;
     overscroll-behavior-x: none;
+    -webkit-overflow-scrolling: touch;
   }
 
   body {
@@ -49,14 +51,14 @@
    ===================================================================== */
 
 .dark .fk-canvas {
-  background-color: #07040f;
+  background-color: #090d16;
   background-image:
-    radial-gradient(ellipse 80% 42% at 50% -6%, rgba(124, 58, 237, 0.34) 0%, rgba(76, 29, 149, 0.14) 42%, transparent 74%),
-    radial-gradient(ellipse 55% 40% at 88% 22%, rgba(139, 92, 246, 0.24) 0%, transparent 65%),
-    radial-gradient(ellipse 48% 36% at 8% 42%, rgba(109, 40, 217, 0.22) 0%, transparent 66%),
-    radial-gradient(ellipse 65% 32% at 50% 98%, rgba(223, 175, 79, 0.10) 0%, rgba(88, 28, 135, 0.18) 46%, transparent 78%),
-    linear-gradient(180deg, #0b0618 0%, #090514 48%, #07040e 100%);
-  background-attachment: fixed;
+    radial-gradient(ellipse 90% 42% at 50% -10%, rgba(120, 92, 195, 0.22) 0%, rgba(28, 36, 62, 0.16) 45%, transparent 74%),
+    radial-gradient(ellipse 60% 34% at 90% 18%, rgba(139, 92, 246, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 32% at 10% 38%, rgba(226, 181, 82, 0.08) 0%, transparent 68%),
+    radial-gradient(ellipse 70% 26% at 50% 100%, rgba(226, 181, 82, 0.08) 0%, transparent 74%),
+    linear-gradient(180deg, #0c111d 0%, #090d16 52%, #070a12 100%);
+  background-attachment: scroll;
 }
 
 .fk-canvas {
@@ -81,28 +83,107 @@
 }
 
 .dark .fk-header-3d {
-  background: linear-gradient(180deg, rgba(20, 13, 38, 0.94) 0%, rgba(12, 8, 25, 0.96) 100%);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border-bottom: 1px solid rgba(235, 193, 102, 0.34);
-  box-shadow:
-    inset 0 -1px 0 rgba(255, 228, 152, 0.12),
-    0 8px 28px rgba(0, 0, 0, 0.6),
-    0 2px 18px rgba(109, 40, 217, 0.22);
+  background: rgba(5, 6, 10, 0.94);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-bottom: 1px solid rgba(245, 197, 66, 0.25);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
 }
 
-/* Double-framed metallic gold 3D glass card */
-.dark .fk-card-gold-3d {
+/* Dual Gold-to-Violet Gradient Glass Hero Frame matching screenshot */
+.fk-hero-dual-card {
   border: 1.5px solid transparent;
   background:
-    linear-gradient(150deg, rgba(38, 27, 64, 0.94) 0%, rgba(20, 14, 38, 0.96) 54%, rgba(15, 10, 29, 0.98) 100%) padding-box,
-    linear-gradient(135deg, #f8e2a3 0%, #9b6f23 26%, #fce8ad 52%, #6d4a14 78%, #e5bc62 100%) border-box;
+    linear-gradient(135deg, rgba(30, 32, 46, 0.95) 0%, rgba(19, 23, 36, 0.96) 54%, rgba(28, 23, 48, 0.96) 100%) padding-box,
+    linear-gradient(125deg, rgba(244, 206, 116, 0.72) 0%, rgba(186, 152, 108, 0.45) 36%, rgba(167, 139, 250, 0.7) 72%, rgba(244, 206, 116, 0.65) 100%) border-box;
   box-shadow:
-    inset 0 1px 0 rgba(255, 240, 191, 0.22),
-    inset 0 -14px 28px rgba(6, 3, 14, 0.55),
-    0 16px 38px -12px rgba(0, 0, 0, 0.8),
-    0 0 32px -6px rgba(139, 92, 246, 0.34),
-    0 0 16px -6px rgba(235, 193, 102, 0.22);
+    inset 0 1px 0 rgba(255, 244, 214, 0.16),
+    inset 0 -18px 34px rgba(6, 9, 18, 0.52),
+    0 18px 42px -18px rgba(0, 0, 0, 0.82),
+    0 0 34px -14px rgba(139, 92, 246, 0.34);
+}
+
+/* Screenshot-matched glossy rounded gold pill button */
+.fk-gold-cta-pill {
+  background: linear-gradient(180deg, #fae29f 0%, #e4b652 54%, #c48e29 100%);
+  border: 1px solid rgba(255, 244, 204, 0.72);
+  color: #161108;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 252, 240, 0.75),
+    inset 0 -2px 4px rgba(120, 80, 12, 0.4),
+    0 6px 18px rgba(226, 181, 82, 0.28),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), filter 0.15s ease;
+}
+
+.fk-gold-cta-pill:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.fk-gold-cta-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Glass quick-action tiles (Gold / Violet / Cyan / Coral) */
+.fk-tile-gold {
+  border: 1.25px solid rgba(235, 193, 102, 0.58);
+  background: linear-gradient(180deg, rgba(64, 52, 28, 0.58) 0%, rgba(22, 22, 30, 0.92) 78%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 188, 0.24),
+    0 10px 22px -10px rgba(0, 0, 0, 0.75),
+    0 0 18px -8px rgba(235, 193, 102, 0.4);
+}
+
+.fk-tile-violet {
+  border: 1.25px solid rgba(168, 85, 247, 0.6);
+  background: linear-gradient(180deg, rgba(64, 34, 96, 0.58) 0%, rgba(20, 18, 36, 0.92) 78%);
+  box-shadow:
+    inset 0 1px 0 rgba(233, 213, 255, 0.24),
+    0 10px 22px -10px rgba(0, 0, 0, 0.75),
+    0 0 18px -8px rgba(168, 85, 247, 0.45);
+}
+
+.fk-tile-cyan {
+  border: 1.25px solid rgba(56, 189, 248, 0.58);
+  background: linear-gradient(180deg, rgba(16, 62, 78, 0.58) 0%, rgba(16, 22, 32, 0.92) 78%);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.24),
+    0 10px 22px -10px rgba(0, 0, 0, 0.75),
+    0 0 18px -8px rgba(34, 211, 238, 0.42);
+}
+
+.fk-tile-coral {
+  border: 1.25px solid rgba(251, 146, 130, 0.55);
+  background: linear-gradient(180deg, rgba(72, 38, 42, 0.55) 0%, rgba(22, 20, 28, 0.92) 78%);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 215, 200, 0.22),
+    0 10px 22px -10px rgba(0, 0, 0, 0.75),
+    0 0 18px -8px rgba(251, 113, 133, 0.36);
+}
+
+/* Elevated metallic gold crown medallion in center of bottom dock */
+.fk-dock-gold-orb {
+  background: radial-gradient(circle at 38% 26%, #fff4c8 0%, #ebd082 36%, #c69132 76%, #8e5f13 100%);
+  border: 2px solid #fff0be;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.6),
+    inset 0 -6px 12px rgba(102, 66, 8, 0.45),
+    0 0 0 3px rgba(13, 18, 30, 0.92),
+    0 6px 22px rgba(235, 193, 102, 0.45),
+    0 8px 20px rgba(0, 0, 0, 0.68);
+}
+
+/* Double-framed metallic gold 3D obsidian card matching screenshot */
+.dark .fk-card-gold-3d {
+  border: 1.5px solid rgba(245, 197, 66, 0.72);
+  background:
+    radial-gradient(ellipse 65% 85% at 88% 12%, rgba(245, 197, 66, 0.16), transparent 65%),
+    radial-gradient(ellipse 55% 75% at 10% 90%, rgba(14, 165, 233, 0.12), transparent 65%),
+    linear-gradient(155deg, #161106 0%, #09090f 55%, #070a14 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 196, 0.32),
+    0 12px 30px -12px rgba(0, 0, 0, 0.94),
+    0 0 22px -8px rgba(245, 197, 66, 0.32);
 }
 
 .fk-card-gold-3d {
@@ -111,17 +192,18 @@
   box-shadow: 0 12px 30px -12px rgba(88, 28, 135, 0.2);
 }
 
-/* Standard sculpted 3D obsidian-violet glass card */
+/* Standard sculpted obsidian glass card matching screenshot */
 .dark .fk-card-3d {
-  border: 1px solid rgba(232, 191, 106, 0.26);
-  background: linear-gradient(160deg, rgba(34, 25, 58, 0.90) 0%, rgba(19, 14, 35, 0.95) 55%, rgba(13, 9, 25, 0.97) 100%);
+  border: 1.25px solid rgba(245, 197, 66, 0.4);
+  background:
+    radial-gradient(ellipse 70% 80% at 85% 0%, rgba(56, 189, 248, 0.1), transparent 65%),
+    linear-gradient(160deg, #0f1019 0%, #08090f 58%, #06070c 100%);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 238, 190, 0.16),
-    inset 0 -10px 22px rgba(5, 2, 12, 0.52),
-    0 14px 30px -12px rgba(0, 0, 0, 0.78),
-    0 0 22px -10px rgba(124, 58, 237, 0.34);
+    inset 0 1px 0 rgba(255, 244, 200, 0.16),
+    0 12px 28px -12px rgba(0, 0, 0, 0.92),
+    0 0 18px -10px rgba(245, 197, 66, 0.22);
 }
 
 .fk-card-3d {
@@ -132,26 +214,24 @@
 
 .dark .fk-card-3d:hover,
 .dark .fk-card-3d-hover:hover {
-  border-color: rgba(246, 214, 130, 0.62);
+  border-color: rgba(248, 210, 100, 0.8);
   box-shadow:
-    inset 0 1px 0 rgba(255, 240, 191, 0.28),
-    inset 0 -10px 22px rgba(5, 2, 12, 0.55),
-    0 18px 36px -10px rgba(0, 0, 0, 0.85),
-    0 0 28px -6px rgba(139, 92, 246, 0.44),
-    0 0 16px -6px rgba(235, 193, 102, 0.28);
+    inset 0 1px 0 rgba(255, 246, 204, 0.26),
+    0 16px 34px -10px rgba(0, 0, 0, 0.95),
+    0 0 22px -6px rgba(245, 197, 66, 0.38);
 }
 
-/* Royal violet framed 3D broadcast / showcase card */
+/* Neon violet-gold framed showcase card matching Live Stream tile */
 .dark .fk-card-violet-3d {
-  border: 1.5px solid transparent;
+  border: 1.5px solid rgba(168, 85, 247, 0.78);
   background:
-    linear-gradient(155deg, rgba(46, 24, 78, 0.92) 0%, rgba(22, 14, 42, 0.96) 55%, rgba(14, 9, 28, 0.98) 100%) padding-box,
-    linear-gradient(135deg, #c084fc 0%, #5b21b6 38%, #f4d388 72%, #7c3aed 100%) border-box;
+    radial-gradient(ellipse 68% 82% at 86% 14%, rgba(168, 85, 247, 0.28), transparent 65%),
+    radial-gradient(ellipse 50% 65% at 10% 90%, rgba(56, 189, 248, 0.14), transparent 65%),
+    linear-gradient(155deg, #1b0a33 0%, #090814 58%, #06070d 100%);
   box-shadow:
-    inset 0 1px 0 rgba(216, 180, 254, 0.24),
-    inset 0 -12px 24px rgba(5, 2, 12, 0.56),
-    0 16px 36px -12px rgba(0, 0, 0, 0.82),
-    0 0 30px -8px rgba(147, 51, 234, 0.42);
+    inset 0 1px 0 rgba(233, 213, 255, 0.34),
+    0 14px 32px -12px rgba(0, 0, 0, 0.94),
+    0 0 24px -8px rgba(168, 85, 247, 0.48);
 }
 
 .fk-card-violet-3d {
@@ -159,13 +239,13 @@
   background: linear-gradient(155deg, #faf5ff 0%, #f3e8ff 100%);
 }
 
-/* Recessed 3D inner well for inputs, readouts, balance bars */
+/* Recessed obsidian inner well for inputs, readouts, message feeds */
 .dark .fk-well-3d {
-  background: linear-gradient(180deg, rgba(8, 5, 17, 0.92) 0%, rgba(17, 12, 31, 0.9) 100%);
-  border: 1px solid rgba(232, 191, 106, 0.22);
+  background: #06070b;
+  border: 1px solid rgba(245, 197, 66, 0.32);
   box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.72),
-    0 1px 0 rgba(255, 232, 168, 0.08);
+    inset 0 2px 8px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 240, 192, 0.08);
 }
 
 .fk-well-3d {
@@ -173,12 +253,12 @@
   border: 1px solid rgba(148, 163, 184, 0.35);
 }
 
-/* Dark glass pill (currency, inactive category pills, Rs price pill) */
+/* Dark obsidian gold-rimmed pill matching screenshot */
 .dark .fk-pill-dark-3d {
-  background: linear-gradient(180deg, rgba(39, 31, 61, 0.92) 0%, rgba(19, 14, 34, 0.96) 100%);
-  border: 1px solid rgba(232, 191, 106, 0.34);
+  background: #0b0c12;
+  border: 1px solid rgba(245, 197, 66, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 238, 188, 0.16),
+    inset 0 1px 0 rgba(255, 244, 200, 0.16),
     inset 0 -2px 4px rgba(0, 0, 0, 0.52),
     0 4px 12px rgba(0, 0, 0, 0.42);
 }
@@ -406,16 +486,17 @@
     0 0 26px rgba(168, 85, 247, 0.62);
 }
 
-/* Ornamental gold modal / popover shell */
+/* Ornamental obsidian gold modal / popover shell */
 .dark .fk-modal-3d {
-  border: 1.5px solid transparent;
+  border: 1.5px solid rgba(245, 197, 66, 0.75);
   background:
-    linear-gradient(165deg, rgba(31, 22, 54, 0.97) 0%, rgba(15, 10, 29, 0.98) 56%, rgba(9, 6, 18, 0.99) 100%) padding-box,
-    linear-gradient(145deg, #f8e2a3 0%, #8e631c 30%, #f5d882 60%, #5e3d0e 100%) border-box;
+    radial-gradient(ellipse 65% 40% at 88% 0%, rgba(56, 189, 248, 0.14), transparent 70%),
+    radial-gradient(ellipse 65% 40% at 10% 100%, rgba(168, 85, 247, 0.16), transparent 70%),
+    linear-gradient(165deg, #100e14 0%, #07080d 56%, #05060a 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 242, 198, 0.24),
-    0 28px 68px -12px rgba(0, 0, 0, 0.92),
-    0 0 44px -10px rgba(139, 92, 246, 0.46);
+    inset 0 1px 0 rgba(255, 245, 196, 0.3),
+    0 28px 68px -12px rgba(0, 0, 0, 0.96),
+    0 0 38px -10px rgba(245, 197, 66, 0.36);
 }
 
 .fk-modal-3d {
@@ -432,7 +513,453 @@
     8px 0 24px rgba(0, 0, 0, 0.48);
 }
 
-/* Existing Animations */
+/* Royal Crown Hero Showcase (Deep Obsidian + Molten Gold + Violet/Sapphire Rim) */
+.fk-hero-royal {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(135deg, rgba(11, 9, 18, 0.96) 0%, rgba(7, 6, 13, 0.98) 55%, rgba(15, 11, 28, 0.96) 100%) padding-box,
+    linear-gradient(125deg, #fff1c2 0%, #c89332 24%, #6d4a14 52%, #a855f7 78%, #f8e2a3 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 191, 0.25),
+    0 24px 58px -18px rgba(0, 0, 0, 0.94),
+    0 0 38px -14px rgba(235, 193, 102, 0.35),
+    0 0 46px -18px rgba(139, 92, 246, 0.38);
+}
+
+/* Jewel-Toned Luxury Product Card Frames (Matching Reference) */
+.dark .fk-card-jewel-crimson {
+  border: 1.25px solid transparent;
+  background:
+    linear-gradient(155deg, rgba(46, 14, 22, 0.92) 0%, rgba(16, 10, 16, 0.97) 58%, rgba(11, 8, 12, 0.99) 100%) padding-box,
+    linear-gradient(140deg, rgba(248, 113, 113, 0.85) 0%, rgba(153, 27, 27, 0.45) 46%, rgba(248, 226, 163, 0.72) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(254, 202, 202, 0.2),
+    0 14px 32px -12px rgba(0, 0, 0, 0.85),
+    0 0 22px -10px rgba(239, 68, 68, 0.45);
+}
+
+.dark .fk-card-jewel-sapphire {
+  border: 1.25px solid transparent;
+  background:
+    linear-gradient(155deg, rgba(12, 28, 56, 0.92) 0%, rgba(9, 14, 28, 0.97) 58%, rgba(8, 10, 18, 0.99) 100%) padding-box,
+    linear-gradient(140deg, rgba(56, 189, 248, 0.9) 0%, rgba(29, 78, 216, 0.48) 46%, rgba(248, 226, 163, 0.7) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.24),
+    0 14px 32px -12px rgba(0, 0, 0, 0.85),
+    0 0 24px -10px rgba(56, 189, 248, 0.48);
+}
+
+.dark .fk-card-jewel-violet {
+  border: 1.25px solid transparent;
+  background:
+    linear-gradient(155deg, rgba(38, 16, 62, 0.92) 0%, rgba(16, 10, 28, 0.97) 58%, rgba(10, 7, 18, 0.99) 100%) padding-box,
+    linear-gradient(140deg, rgba(192, 132, 252, 0.9) 0%, rgba(109, 40, 217, 0.48) 46%, rgba(248, 226, 163, 0.72) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(233, 213, 255, 0.22),
+    0 14px 32px -12px rgba(0, 0, 0, 0.85),
+    0 0 24px -10px rgba(168, 85, 247, 0.5);
+}
+
+.dark .fk-card-jewel-emerald {
+  border: 1.25px solid transparent;
+  background:
+    linear-gradient(155deg, rgba(10, 42, 30, 0.92) 0%, rgba(9, 18, 16, 0.97) 58%, rgba(8, 12, 12, 0.99) 100%) padding-box,
+    linear-gradient(140deg, rgba(52, 211, 153, 0.88) 0%, rgba(5, 150, 105, 0.45) 46%, rgba(248, 226, 163, 0.7) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.22),
+    0 14px 32px -12px rgba(0, 0, 0, 0.85),
+    0 0 24px -10px rgba(16, 185, 129, 0.46);
+}
+
+.dark .fk-card-jewel-gold {
+  border: 1.25px solid transparent;
+  background:
+    linear-gradient(155deg, rgba(36, 26, 18, 0.92) 0%, rgba(16, 12, 22, 0.97) 58%, rgba(10, 8, 16, 0.99) 100%) padding-box,
+    linear-gradient(140deg, rgba(252, 232, 173, 0.86) 0%, rgba(181, 128, 32, 0.45) 50%, rgba(168, 85, 247, 0.62) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 188, 0.2),
+    0 14px 32px -12px rgba(0, 0, 0, 0.85),
+    0 0 22px -10px rgba(235, 193, 102, 0.36);
+}
+
+.fk-card-jewel-crimson,
+.fk-card-jewel-sapphire,
+.fk-card-jewel-violet,
+.fk-card-jewel-emerald,
+.fk-card-jewel-gold {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(160deg, #ffffff 0%, #f8f6fc 100%);
+  box-shadow: 0 8px 22px -10px rgba(15, 23, 42, 0.12);
+}
+
+/* Jewel ribbon variants */
+.fk-ribbon-crimson {
+  background: linear-gradient(90deg, #991b1b 0%, #ef4444 45%, #dc2626 75%, #7f1d1d 100%);
+  color: #fff7ed;
+  border-top: 1px solid rgba(254, 202, 202, 0.65);
+  border-bottom: 1px solid rgba(69, 10, 10, 0.7);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.62);
+}
+
+.fk-ribbon-sapphire {
+  background: linear-gradient(90deg, #b45309 0%, #fde68a 42%, #e0a938 72%, #92400e 100%);
+  color: #161004;
+  border-top: 1px solid rgba(255, 248, 220, 0.75);
+  border-bottom: 1px solid rgba(90, 58, 10, 0.65);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.62);
+}
+
+.fk-ribbon-violet {
+  background: linear-gradient(90deg, #c2410c 0%, #fb923c 44%, #ea580c 76%, #7c2d12 100%);
+  color: #fff7ed;
+  border-top: 1px solid rgba(254, 215, 170, 0.7);
+  border-bottom: 1px solid rgba(67, 20, 7, 0.7);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.62);
+}
+
+.fk-ribbon-emerald {
+  background: linear-gradient(90deg, #5b21b6 0%, #a855f7 46%, #7c3aed 76%, #3b0764 100%);
+  color: #faf5ff;
+  border-top: 1px solid rgba(233, 213, 255, 0.7);
+  border-bottom: 1px solid rgba(30, 10, 62, 0.7);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.62);
+}
+
+/* Shimmering Golden Pill BUY NOW button */
+.fk-btn-gold-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #fff0be 0%, #ebbf59 48%, #c38c25 100%);
+  border: 1px solid rgba(255, 248, 224, 0.85);
+  color: #160e03;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 253, 244, 0.85),
+    inset 0 -2px 3px rgba(108, 72, 12, 0.45),
+    0 4px 14px rgba(226, 181, 82, 0.36),
+    0 3px 8px rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+}
+
+.fk-btn-gold-pill:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.fk-btn-gold-pill:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.fk-btn-emerald-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #10b981 0%, #059669 52%, #065f46 100%);
+  border: 1px solid rgba(167, 243, 208, 0.68);
+  color: #ecfdf5;
+  box-shadow:
+    inset 0 1px 0 rgba(209, 250, 229, 0.45),
+    0 4px 14px rgba(16, 185, 129, 0.32),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+}
+
+/* 5-Card Glowing Shortcut Row (Deep black glass with luminous neon rims) */
+.dark .fk-shortcut-card {
+  border: 1.25px solid rgba(244, 206, 116, 0.62);
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(244, 206, 116, 0.14) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(24, 20, 14, 0.94) 0%, rgba(8, 7, 12, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 191, 0.22),
+    0 10px 24px -10px rgba(0, 0, 0, 0.85),
+    0 0 18px -8px rgba(244, 206, 116, 0.48);
+}
+
+.dark .fk-shortcut-card-blue {
+  border: 1.25px solid rgba(56, 189, 248, 0.65);
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(14, 22, 34, 0.94) 0%, rgba(8, 9, 14, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.24),
+    0 10px 24px -10px rgba(0, 0, 0, 0.85),
+    0 0 18px -8px rgba(56, 189, 248, 0.46);
+}
+
+.dark .fk-shortcut-card-violet {
+  border: 1.25px solid rgba(192, 132, 252, 0.68);
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(168, 85, 247, 0.18) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(24, 15, 36, 0.94) 0%, rgba(9, 7, 14, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(233, 213, 255, 0.24),
+    0 10px 24px -10px rgba(0, 0, 0, 0.85),
+    0 0 18px -8px rgba(168, 85, 247, 0.48);
+}
+
+.dark .fk-shortcut-card-emerald {
+  border: 1.25px solid rgba(52, 211, 153, 0.62);
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(11, 26, 20, 0.94) 0%, rgba(8, 10, 12, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.22),
+    0 10px 24px -10px rgba(0, 0, 0, 0.85),
+    0 0 18px -8px rgba(16, 185, 129, 0.42);
+}
+
+.fk-shortcut-card,
+.fk-shortcut-card-blue,
+.fk-shortcut-card-violet,
+.fk-shortcut-card-emerald {
+  border: 1px solid rgba(198, 145, 50, 0.35);
+  background: #ffffff;
+  box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.12);
+}
+
+/* Elevated Center Golden Crown Dock Orb */
+.fk-dock-crown-orb {
+  background: radial-gradient(circle at 38% 24%, #fff7d4 0%, #f1cc6d 32%, #be8420 74%, #6a450b 100%);
+  border: 2.5px solid #fff2c4;
+  box-shadow:
+    inset 0 2px 8px rgba(255, 255, 255, 0.68),
+    inset 0 -8px 14px rgba(82, 50, 6, 0.55),
+    0 0 0 3px rgba(8, 6, 14, 0.95),
+    0 0 0 4.5px rgba(244, 206, 116, 0.58),
+    0 8px 26px rgba(0, 0, 0, 0.82),
+    0 0 28px rgba(244, 206, 116, 0.55);
+}
+
+/* Strict 4K Molten-Gold Silk & Obsidian Canvas matching VIP screenshots */
+.dark .fk-canvas {
+  background-color: #05060a;
+  background-image:
+    radial-gradient(ellipse 65% 28% at 14% 2%, rgba(245, 197, 66, 0.2), transparent 68%),
+    radial-gradient(ellipse 55% 24% at 88% 4%, rgba(245, 197, 66, 0.16), transparent 65%),
+    radial-gradient(ellipse 50% 34% at 96% 24%, rgba(14, 165, 233, 0.16), transparent 62%),
+    radial-gradient(ellipse 46% 28% at 6% 36%, rgba(147, 51, 234, 0.14), transparent 64%),
+    radial-gradient(ellipse 58% 28% at 12% 96%, rgba(245, 197, 66, 0.24), transparent 68%),
+    radial-gradient(ellipse 58% 28% at 88% 96%, rgba(245, 197, 66, 0.24), transparent 68%),
+    url('./assets/images/gold_silk_obsidian_bg_1797844748918.jpg'),
+    linear-gradient(180deg, #05060a 0%, #07080f 50%, #05060a 100%);
+  background-size: auto, auto, auto, auto, auto, auto, cover, auto;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: scroll;
+}
+
+/* Replica Hero Card: dark obsidian + electric blue right aura + sharp gold rim */
+.fk-rep-hero {
+  background:
+    radial-gradient(ellipse 58% 95% at 82% 52%, rgba(14, 165, 233, 0.3), rgba(29, 78, 216, 0.18) 45%, transparent 74%),
+    radial-gradient(ellipse 52% 80% at 10% 10%, rgba(245, 197, 66, 0.22), transparent 65%),
+    linear-gradient(135deg, #1b1507 0%, #0c0d14 48%, #071127 100%);
+  border: 1.5px solid rgba(245, 197, 66, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 196, 0.45),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.28),
+    0 12px 28px -12px rgba(0, 0, 0, 0.92),
+    0 0 22px -6px rgba(245, 197, 66, 0.32),
+    0 0 28px -10px rgba(14, 165, 233, 0.35);
+}
+
+/* Replica 4 Glowing Quick-Access Tiles */
+.fk-rep-tile-gold {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(245, 197, 66, 0.38), rgba(28, 20, 6, 0.94) 72%);
+  border: 1.5px solid #f5c542;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 196, 0.52),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.55),
+    0 0 14px -2px rgba(245, 197, 66, 0.48);
+}
+
+.fk-rep-tile-purple {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(168, 85, 247, 0.48), rgba(28, 8, 56, 0.95) 72%);
+  border: 1.5px solid #a855f7;
+  box-shadow:
+    inset 0 1px 0 rgba(233, 213, 255, 0.46),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.55),
+    0 0 14px -2px rgba(168, 85, 247, 0.55);
+}
+
+.fk-rep-tile-cyan {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(56, 189, 248, 0.46), rgba(6, 26, 46, 0.95) 72%);
+  border: 1.5px solid #38bdf8;
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.5),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.55),
+    0 0 14px -2px rgba(56, 189, 248, 0.52);
+}
+
+.fk-rep-tile-crimson {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(244, 63, 94, 0.44), rgba(44, 8, 16, 0.95) 72%);
+  border: 1.5px solid #f43f5e;
+  box-shadow:
+    inset 0 1px 0 rgba(254, 205, 211, 0.45),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.55),
+    0 0 14px -2px rgba(244, 63, 94, 0.5);
+}
+
+/* Replica 2x2 Product Cards */
+.fk-rep-card-crimson {
+  background:
+    radial-gradient(circle at 26% 52%, rgba(59, 130, 246, 0.24), transparent 58%),
+    radial-gradient(circle at 82% 10%, rgba(239, 68, 68, 0.2), transparent 55%),
+    linear-gradient(155deg, #1b0d1b 0%, #090b16 58%, #10081f 100%);
+  border: 1.4px solid rgba(239, 68, 68, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 202, 202, 0.25),
+    0 8px 22px -10px rgba(0, 0, 0, 0.92),
+    0 0 16px -6px rgba(59, 130, 246, 0.38);
+}
+
+.fk-rep-card-gold-blue {
+  background:
+    radial-gradient(circle at 28% 52%, rgba(14, 165, 233, 0.28), transparent 58%),
+    radial-gradient(circle at 86% 8%, rgba(245, 197, 66, 0.2), transparent 55%),
+    linear-gradient(155deg, #1b1708 0%, #081226 58%, #070b18 100%);
+  border: 1.4px solid rgba(245, 197, 66, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 138, 0.28),
+    0 8px 22px -10px rgba(0, 0, 0, 0.92),
+    0 0 16px -6px rgba(245, 197, 66, 0.35);
+}
+
+.fk-rep-card-cyan {
+  background:
+    radial-gradient(circle at 28% 54%, rgba(56, 189, 248, 0.26), transparent 58%),
+    radial-gradient(circle at 12% 10%, rgba(249, 115, 22, 0.2), transparent 52%),
+    linear-gradient(155deg, #1c1009 0%, #071222 55%, #060a14 100%);
+  border: 1.4px solid rgba(56, 189, 248, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.26),
+    0 8px 22px -10px rgba(0, 0, 0, 0.92),
+    0 0 16px -6px rgba(56, 189, 248, 0.36);
+}
+
+.fk-rep-card-violet {
+  background:
+    radial-gradient(circle at 28% 54%, rgba(99, 102, 241, 0.3), transparent 58%),
+    radial-gradient(circle at 14% 12%, rgba(168, 85, 247, 0.25), transparent 52%),
+    linear-gradient(155deg, #190c2b 0%, #080d22 58%, #070814 100%);
+  border: 1.4px solid rgba(168, 85, 247, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(221, 214, 254, 0.28),
+    0 8px 22px -10px rgba(0, 0, 0, 0.92),
+    0 0 16px -6px rgba(139, 92, 246, 0.42);
+}
+
+/* Replica Bottom Dock Active Gold Dome Arch & Molten Gold VIP Shop Orb */
+.fk-rep-dock-home-active {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(248, 210, 100, 0.2), rgba(16, 12, 4, 0.9) 75%);
+  border: 1.5px solid #f8d264;
+  border-bottom: none;
+  box-shadow:
+    inset 0 1px 8px rgba(255, 245, 196, 0.35),
+    0 -4px 16px rgba(248, 210, 100, 0.38);
+}
+
+.fk-rep-vip-orb {
+  background: radial-gradient(circle at 38% 24%, #fffbe0 0%, #ffe169 30%, #f5b31a 68%, #9a6006 100%);
+  border: 2.5px solid #fff7c2;
+  box-shadow:
+    inset 0 2px 10px rgba(255, 255, 255, 0.75),
+    inset 0 -8px 14px rgba(120, 68, 4, 0.55),
+    0 0 0 3px rgba(5, 6, 10, 0.95),
+    0 0 0 4.5px rgba(248, 210, 100, 0.65),
+    0 0 28px rgba(250, 204, 21, 0.72),
+    0 10px 24px rgba(0, 0, 0, 0.85);
+}
+
+.fk-rep-vip-pill {
+  background: linear-gradient(180deg, #1b1404 0%, #090704 100%);
+  border: 1.4px solid #f8d264;
+  box-shadow:
+    0 0 14px rgba(248, 210, 100, 0.45),
+    inset 0 1px 0 rgba(255, 245, 196, 0.35);
+}
+
+.fk-dock-tab-gold {
+  background: linear-gradient(180deg, rgba(14, 13, 18, 0.72) 0%, rgba(7, 7, 11, 0.92) 100%);
+  border: 1px solid rgba(245, 197, 66, 0.24);
+  border-bottom: none;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 196, 0.12);
+}
+
+.fk-acc-tile-gold {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(245, 197, 66, 0.28), rgba(14, 12, 8, 0.96) 72%);
+  border: 1.5px solid rgba(248, 210, 100, 0.85);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 246, 196, 0.45),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.65),
+    0 0 16px -4px rgba(245, 197, 66, 0.48);
+}
+
+.fk-acc-row-gold {
+  background:
+    linear-gradient(90deg, rgba(36, 26, 8, 0.65) 0%, rgba(10, 10, 15, 0.94) 36%, rgba(8, 10, 18, 0.95) 100%);
+  border: 1.4px solid rgba(248, 210, 100, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 196, 0.45),
+    inset 0 -1px 0 rgba(245, 197, 66, 0.22),
+    0 6px 20px -10px rgba(0, 0, 0, 0.9),
+    0 0 14px -6px rgba(245, 197, 66, 0.42);
+}
+
+.fk-acc-row-gold:hover {
+  border-color: rgba(255, 238, 160, 0.96);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 215, 0.58),
+    0 8px 22px -8px rgba(0, 0, 0, 0.94),
+    0 0 18px -4px rgba(245, 197, 66, 0.58);
+}
+
+.fk-chat-shell-gold {
+  background: #05060a;
+  border: 1.5px solid rgba(248, 210, 100, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 196, 0.42),
+    0 12px 34px -10px rgba(0, 0, 0, 0.95),
+    0 0 26px -8px rgba(245, 197, 66, 0.48);
+}
+
+.fk-chat-composer-gold {
+  background: linear-gradient(180deg, rgba(16, 13, 8, 0.96) 0%, rgba(5, 6, 10, 0.99) 100%);
+  border: 1.25px solid rgba(248, 210, 100, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 196, 0.22),
+    0 0 16px -6px rgba(245, 197, 66, 0.4);
+}
+
+.fk-rep-frame-desktop {
+  box-shadow:
+    0 0 0 1px rgba(245, 197, 66, 0.2),
+    0 0 80px -20px rgba(245, 197, 66, 0.14),
+    0 24px 64px rgba(0, 0, 0, 0.95);
+}
+
+@keyframes gold-particle-drift {
+  0% { transform: translateY(0px) translateX(0px) scale(0.9); opacity: 0.25; }
+  50% { transform: translateY(-18px) translateX(6px) scale(1.15); opacity: 0.85; }
+  100% { transform: translateY(-34px) translateX(-4px) scale(0.85); opacity: 0.15; }
+}
+
+.animate-gold-particle {
+  animation: gold-particle-drift 6.5s ease-in-out infinite;
+}
+
 @keyframes marquee {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
@@ -494,6 +1021,80 @@
   animation: hero-float 4.8s ease-in-out infinite;
 }
 
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  12% { transform: rotate(18deg) scale(1.1); }
+  24% { transform: rotate(-16deg) scale(1.1); }
+  36% { transform: rotate(13deg) scale(1.06); }
+  48% { transform: rotate(-10deg) scale(1.04); }
+  60% { transform: rotate(6deg) scale(1.02); }
+  72% { transform: rotate(-3deg) scale(1); }
+}
+
+.animate-bell-ring {
+  transform-origin: 50% 10%;
+  animation: bell-ring 0.95s ease-in-out;
+}
+
+.animate-bell-ring-loop {
+  transform-origin: 50% 10%;
+  animation: bell-ring 1.6s ease-in-out infinite;
+}
+
+@keyframes notif-glow-pulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 245, 196, 0.38),
+      0 18px 46px -8px rgba(0, 0, 0, 0.92),
+      0 0 26px -4px rgba(245, 197, 66, 0.45),
+      0 0 42px -8px rgba(168, 85, 247, 0.42);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 220, 0.56),
+      0 20px 52px -6px rgba(0, 0, 0, 0.95),
+      0 0 38px -2px rgba(245, 197, 66, 0.72),
+      0 0 56px -6px rgba(56, 189, 248, 0.45);
+  }
+}
+
+.fk-notif-blur-banner {
+  background: linear-gradient(135deg, rgba(16, 13, 28, 0.82) 0%, rgba(8, 10, 18, 0.88) 55%, rgba(20, 14, 6, 0.85) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1.5px solid rgba(245, 197, 66, 0.78);
+  animation: notif-glow-pulse 2s ease-in-out infinite;
+}
+
+@keyframes hero-progress-fill {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+.animate-hero-progress {
+  transform-origin: left center;
+  animation: hero-progress-fill 6s linear forwards;
+}
+
+@keyframes orb-halo-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-orb-halo-spin {
+  animation: orb-halo-spin 12s linear infinite;
+}
+
+@keyframes toast-countdown {
+  0% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+
+.animate-toast-countdown {
+  transform-origin: left center;
+  animation: toast-countdown 9s linear forwards;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -508,7 +1109,14 @@
   .animate-brand-color-sweep,
   .animate-splash-ambient,
   .animate-gold-sheen,
-  .animate-hero-float {
+  .animate-hero-float,
+  .animate-gold-particle,
+  .animate-bell-ring,
+  .animate-bell-ring-loop,
+  .animate-hero-progress,
+  .animate-orb-halo-spin,
+  .animate-toast-countdown,
+  .fk-notif-blur-banner {
     animation: none;
   }
 }

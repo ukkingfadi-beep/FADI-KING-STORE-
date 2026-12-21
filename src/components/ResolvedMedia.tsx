@@ -112,9 +112,15 @@ export const ResolvedVideo: React.FC<
 
 export const ResolvedImage: React.FC<
   React.ImgHTMLAttributes<HTMLImageElement> & { rawSrc?: string }
-> = ({ rawSrc, src, className = '', ...rest }) => {
+> = ({ rawSrc, src, className = '', onError, ...rest }) => {
   const target = rawSrc ?? src;
   const { resolvedUrl, resolving } = useResolvedMediaUrl(target);
+
+  useEffect(() => {
+    if (!resolving && target && !resolvedUrl && onError) {
+      onError({} as React.SyntheticEvent<HTMLImageElement>);
+    }
+  }, [resolving, target, resolvedUrl, onError]);
 
   if (resolving) {
     return (
@@ -128,7 +134,7 @@ export const ResolvedImage: React.FC<
     return null;
   }
 
-  return <img src={resolvedUrl} className={className} {...rest} />;
+  return <img src={resolvedUrl} className={className} onError={onError} {...rest} />;
 };
 
 export const ResolvedAudio: React.FC<

@@ -42,8 +42,9 @@ import {
   formatTimeAgo,
   isValidOwnerContactNumber,
 } from '../lib/api';
-import { ResolvedAudio, useResolvedMediaUrl } from './ResolvedMedia';
+import { ResolvedAudio, ResolvedImage, useResolvedMediaUrl } from './ResolvedMedia';
 import { PWAInstallButton } from './PWAInstallPrompt';
+import { ReplicaGoldCrown } from './ReplicaHomeView';
 
 export type ActiveTab =
   | 'home'
@@ -78,6 +79,7 @@ interface HeaderAndNavProps {
   onOpenLiveScreen: () => void;
   onOpenAuth: () => void;
   onLogout: () => void;
+  bellPulseKey?: number;
   onMarkNotificationsRead: () => void;
   onDeleteNotification?: (notif: AppNotification) => void;
   onClearAllNotifications?: () => void;
@@ -106,14 +108,22 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   onOpenLiveScreen,
   onOpenAuth,
   onLogout,
+  bellPulseKey = 0,
   onMarkNotificationsRead,
+  onDeleteNotification,
+  onClearAllNotifications,
 }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
+  const [headerAvatarFailed, setHeaderAvatarFailed] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { resolvedUrl: resolvedAudioUrl } = useResolvedMediaUrl(settings.audio_url);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  useEffect(() => {
+    setHeaderAvatarFailed(false);
+  }, [user?.avatar_url]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -122,6 +132,18 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
     el.pause();
     el.load();
   }, [resolvedAudioUrl]);
+
+  useEffect(() => {
+    if (!notifOpen && !drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setNotifOpen(false);
+        onSetDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [notifOpen, drawerOpen, onSetDrawerOpen]);
 
   const toggleAudio = () => {
     const el = audioRef.current;
@@ -137,7 +159,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
   const handleToggleNotif = () => {
     const next = !notifOpen;
     setNotifOpen(next);
-    if (next && unreadCount > 0 && user) {
+    if (next && unreadCount > 0) {
       onMarkNotificationsRead();
     }
   };
@@ -172,9 +194,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         <audio ref={audioRef} src={resolvedAudioUrl} loop preload="metadata" />
       )}
 
-      {/* Top Scrolling Announcement Bar */}
-      {announcements.length > 0 && (
-        <div className="bg-[#06030D] text-amber-100/90 h-7 overflow-hidden flex items-center border-b border-amber-300/20 text-[11px]">
+      {/* Top Scrolling Announcement Bar (Hidden on replica storefront screens so every screen stays identical) */}
+      {announcements.length > 0 && activeTab === 'admin' && (
+        <div className="bg-[#05060A] text-amber-100/90 h-7 overflow-hidden flex items-center border-b border-amber-300/25 text-[11px]">
           <div className="animate-marquee flex items-center gap-12 whitespace-nowrap px-4">
             {[...announcements, ...announcements].map((ann, idx) => (
               <span key={`${ann.id}-${idx}`} className="inline-flex items-center gap-2 font-medium">
@@ -197,215 +219,330 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         </div>
       )}
 
-      {/* Sticky 3D Luxury Obsidian-Violet & Metallic Gold Header */}
-      <header className="sticky top-0 z-30 w-full bg-white/95 dark:bg-transparent fk-header-3d transition-colors overflow-x-clip">
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
-          {/* Left: Hamburger + Royal Crest Logo + Metallic Gold Wordmark */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+      {/* Sticky Header: Strict Screenshot Replica on EVERY Storefront Tab (Home, Shop, Channel, Chat, Wallet, Purchases, Account) */}
+      {activeTab !== 'admin' ? (
+        <header className="sticky top-0 z-30 w-full max-w-[440px] mx-auto bg-[#05060A]/94 backdrop-blur-xl px-3 pt-2 pb-1.5 border-b border-[#F5C542]/18">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            {/* Left: Crisp White Hamburger */}
             <button
               type="button"
               onClick={() => onSetDrawerOpen(true)}
               aria-label="Open menu"
-              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-slate-700 dark:text-[#EAD6A4] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all shrink-0"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-white hover:bg-white/10 active:scale-95 transition-all shrink-0 cursor-pointer"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-6 h-6 stroke-[2.2]" />
             </button>
 
+            {/* Center: Gold Crown stacked above FADI KING STORE + tagline */}
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
-              className="flex items-center text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
+              className="flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.98] transition-transform min-w-0 flex-1"
             >
-              <div className="flex flex-col items-start">
-                <span className="font-luxury font-bold text-[12px] sm:text-lg tracking-[0.04em] leading-tight whitespace-nowrap drop-shadow-[0_2px_8px_rgba(235,193,102,0.22)]">
-                  <span className="fk-gold-text">
-                    {brandLeading}
+              <ReplicaGoldCrown className="w-10 h-6 -mb-0.5 drop-shadow-[0_0_10px_rgba(248,210,100,0.65)]" />
+              <span className="font-display font-black text-[18px] xs:text-[20px] leading-[1.02] tracking-[0.03em] whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+                <span className="bg-gradient-to-b from-[#FFF3A8] via-[#F7C648] to-[#C88B16] bg-clip-text text-transparent">
+                  {brandLeading}
+                </span>
+                {brandLastWord && (
+                  <>
+                    {' '}
+                    <span className="text-white">{brandLastWord}</span>
+                  </>
+                )}
+              </span>
+              <span className="text-[7.5px] font-bold tracking-[0.06em] text-white uppercase whitespace-nowrap mt-0.5">
+                {brandTagline}
+              </span>
+            </button>
+
+            {/* Right: Bell with Ringing Blur-Glow + Real Unread Badge (hidden when 0) + Circular Gold-Ringed FK Crown Avatar */}
+            <div className="flex items-center gap-2 shrink-0">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.88 }}
+                onClick={handleToggleNotif}
+                aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+                className={`relative flex h-9 w-8 items-center justify-center text-white hover:bg-white/10 rounded-xl transition-all cursor-pointer ${
+                  unreadCount > 0 || bellPulseKey > 0
+                    ? 'shadow-[0_0_16px_rgba(245,197,66,0.4)]'
+                    : ''
+                }`}
+              >
+                {unreadCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-[#F5C542]/18 blur-[6px]"
+                  />
+                )}
+                <Bell
+                  key={`bell_${bellPulseKey}`}
+                  className={`relative z-10 w-6 h-6 stroke-[2.1] ${
+                    bellPulseKey > 0
+                      ? 'text-[#FFE58A] animate-bell-ring'
+                      : unreadCount > 0
+                      ? 'text-[#FFE58A] animate-bell-ring-loop'
+                      : 'text-white'
+                  }`}
+                />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[17px] h-[17px] px-1 rounded-full bg-[#EF4444] border border-[#05060A] text-white text-[9.5px] font-black flex items-center justify-center tabular-nums shadow-[0_0_10px_rgba(239,68,68,0.85)]">
+                    {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
-                  {brandLastWord && (
+                )}
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={() => (user ? onSelectTab('account') : onOpenAuth())}
+                aria-label={user ? `${user.username} Profile` : 'VIP Profile'}
+                className="relative w-10 h-10 rounded-full p-[1.8px] bg-gradient-to-br from-[#FFF5C0] via-[#F5C542] to-[#9A640A] shadow-[0_0_16px_rgba(245,197,66,0.58)] cursor-pointer shrink-0"
+              >
+                <span className="w-full h-full rounded-full bg-[#09080A] flex flex-col items-center justify-center overflow-hidden">
+                  {user && user.avatar_url && !headerAvatarFailed ? (
+                    <ResolvedImage
+                      src={user.avatar_url}
+                      alt={user.username}
+                      referrerPolicy="no-referrer"
+                      onError={() => setHeaderAvatarFailed(true)}
+                      className="w-full h-full object-cover object-center"
+                    />
+                  ) : (
                     <>
-                      {' '}
-                      <span className="bg-gradient-to-r from-purple-700 to-fuchsia-600 dark:from-[#F8E4A8] dark:via-[#E8C168] dark:to-[#C69132] bg-clip-text text-transparent">
-                        {brandLastWord}
+                      <ReplicaGoldCrown className="w-5 h-3 -mb-0.5" />
+                      <span className="font-display font-black text-[10px] leading-none tracking-[0.04em] bg-gradient-to-b from-[#FFF3A8] to-[#D49A24] bg-clip-text text-transparent">
+                        FK
                       </span>
                     </>
                   )}
                 </span>
-                <span className="text-[5.8px] sm:text-[9px] font-semibold tracking-[0.06em] sm:tracking-[0.14em] text-slate-500 dark:text-[#D8C597]/85 uppercase whitespace-nowrap mt-0.5">
-                  {brandTagline}
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {/* Desktop Inline Nav */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-[#D4C8E8]">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`relative whitespace-nowrap shrink-0 py-1.5 transition-colors active:scale-95 ${
-                  activeTab === item.id
-                    ? 'text-purple-700 dark:text-[#F7DC94] font-semibold'
-                    : 'hover:text-slate-900 dark:hover:text-amber-100'
-                }`}
-              >
-                {item.label}
-                {activeTab === item.id && (
-                  <motion.span
-                    layoutId="desktopNavUnderline"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute left-0 right-0 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-[#FCE8AD] via-[#A855F7] to-[#FCE8AD] shadow-[0_0_10px_rgba(245,204,110,0.7)]"
+                {user && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22C55E] border-2 border-[#05060A] shadow-[0_0_8px_rgba(34,197,94,0.95)]"
                   />
                 )}
-              </button>
-            ))}
-          </nav>
-
-          {/* Right Action Cluster (3D Currency Medallion Pill, Bell, Search, Cart, Gold-Ringed Avatar) */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
-            {/* Currency Pill with Gold Medallion Icon */}
-            <button
-              type="button"
-              onClick={() =>
-                onSelectCurrencyMode(settings.currency_mode === 'PKR' ? 'USD' : 'PKR')
-              }
-              title="Switch Display Currency (USD / PKR)"
-              className="h-7 sm:h-8 px-2 sm:px-3 rounded-full fk-pill-dark-3d text-[9.5px] sm:text-[11px] font-bold text-slate-800 dark:text-[#F5EFE0] hover:border-amber-300/80 flex items-center gap-1.5 active:scale-95 transition-all whitespace-nowrap shrink-0"
-            >
-              <span>{settings.currency_mode === 'PKR' ? 'PKR Rs' : 'USD $'}</span>
-              <span
-                aria-hidden="true"
-                className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-br from-[#FFF1C2] via-[#E2B552] to-[#9B6C1B] text-[#1A1104] flex items-center justify-center shadow-[0_0_6px_rgba(235,193,102,0.55)] shrink-0"
-              >
-                <Crown className="w-2.5 h-2.5" />
-              </span>
-            </button>
-
-            {/* Desktop Audio / Sound / Dark Mode Controls */}
-            <button
-              type="button"
-              onClick={onToggleSoundMute}
-              title={soundMuted ? 'Unmute Sound & Message Tones' : 'Mute Sound & Message Tones'}
-              aria-label={soundMuted ? 'Unmute sound' : 'Mute sound'}
-              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-[#E5D3A3] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-90 transition-all"
-            >
-              {soundMuted ? (
-                <VolumeX className="w-4 h-4 text-slate-400" />
-              ) : (
-                <Volume2 className="w-4 h-4 text-amber-600 dark:text-[#F4CE74]" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleDarkMode}
-              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label="Toggle dark mode"
-              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-[#F4CE74] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-90 transition-all"
-            >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            {settings.audio_url && (
+              </motion.button>
+            </div>
+          </div>
+        </header>
+      ) : (
+        <header
+          className={`sticky top-0 z-30 w-full ${
+            activeTab === 'admin' ? '' : 'max-w-[440px] mx-auto'
+          } bg-white/95 dark:bg-transparent fk-header-3d transition-colors overflow-x-clip`}
+        >
+          <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+            {/* Left: Hamburger + Metallic Gold Wordmark */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
               <button
                 type="button"
-                onClick={toggleAudio}
-                title={settings.audio_title || 'Background Audio'}
-                aria-label="Toggle store audio"
-                className={`hidden sm:flex h-9 w-9 rounded-xl text-xs font-semibold items-center justify-center transition-all active:scale-95 ${
-                  audioPlaying
-                    ? 'fk-btn-gold-3d'
-                    : 'fk-pill-dark-3d text-slate-700 dark:text-[#F4CE74]'
-                }`}
+                onClick={() => onSetDrawerOpen(true)}
+                aria-label="Open menu"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-slate-700 dark:text-[#EAD6A4] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all shrink-0"
               >
-                {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <Menu className="w-5 h-5" />
               </button>
-            )}
 
-            <div className="hidden md:flex">
-              <PWAInstallButton compact />
+              <button
+                type="button"
+                onClick={onOpenHiddenAdmin}
+                className="flex items-center text-left cursor-pointer active:scale-[0.98] transition-transform shrink-0"
+              >
+                <div className="flex flex-col items-start">
+                  <span className="font-luxury font-bold text-[12px] sm:text-lg tracking-[0.04em] leading-tight whitespace-nowrap drop-shadow-[0_2px_8px_rgba(235,193,102,0.22)]">
+                    <span className="fk-gold-text">{brandLeading}</span>
+                    {brandLastWord && (
+                      <>
+                        {' '}
+                        <span className="text-slate-900 dark:text-white">{brandLastWord}</span>
+                      </>
+                    )}
+                  </span>
+                  <span className="text-[5.8px] sm:text-[9px] font-semibold tracking-[0.06em] sm:tracking-[0.14em] text-slate-500 dark:text-[#D8C597]/85 uppercase whitespace-nowrap mt-0.5">
+                    {brandTagline}
+                  </span>
+                </div>
+              </button>
             </div>
 
-            {/* Notification Bell with 3D Metallic Gold Count Badge */}
-            <button
-              type="button"
-              onClick={handleToggleNotif}
-              aria-label="Notifications"
-              className="h-7.5 w-7.5 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F2C96B] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0 drop-shadow-[0_0_8px_rgba(242,201,107,0.3)]"
-            >
-              <Bell className="w-4.5 h-4.5 fill-current/25" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full fk-pill-gold-badge text-[9px] font-extrabold flex items-center justify-center tabular-nums">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
+            {/* Desktop Inline Nav (Only on wide Admin view) */}
+            {activeTab === 'admin' && (
+              <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-[#D4C8E8]">
+                {navItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelectTab(item.id)}
+                    className="relative whitespace-nowrap shrink-0 py-1.5 transition-colors active:scale-95 hover:text-slate-900 dark:hover:text-amber-100"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            )}
 
-            {/* Top Search Button */}
-            <button
-              type="button"
-              onClick={onToggleSearch}
-              aria-label="Search tools"
-              className={`flex h-7.5 w-7.5 sm:h-9 sm:w-9 items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
-                searchOpen
-                  ? 'fk-pill-violet-active'
-                  : 'text-slate-700 dark:text-[#E9C97B] hover:bg-slate-100 dark:hover:bg-white/5'
-              }`}
-            >
-              <Search className="w-4 h-4" />
-            </button>
-
-            {/* Golden Shopping Cart / Vault Bag */}
-            <button
-              type="button"
-              onClick={() => onSelectTab('purchases')}
-              aria-label="My Purchases"
-              className="hidden xs:flex h-7.5 w-7.5 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-amber-600 dark:text-[#F2C96B] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
-            >
-              <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-              {purchasesCount > 0 && (
-                <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full fk-pill-gold-badge text-[8.5px] font-extrabold flex items-center justify-center tabular-nums">
-                  {purchasesCount}
+            {/* Right Action Cluster */}
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
+              <button
+                type="button"
+                onClick={() =>
+                  onSelectCurrencyMode(settings.currency_mode === 'PKR' ? 'USD' : 'PKR')
+                }
+                title="Switch Display Currency (USD / PKR)"
+                className="h-7 sm:h-8 px-2 sm:px-3 rounded-full fk-pill-dark-3d text-[9.5px] sm:text-[11px] font-bold text-slate-800 dark:text-[#F5EFE0] hover:border-amber-300/80 flex items-center gap-1.5 active:scale-95 transition-all whitespace-nowrap shrink-0"
+              >
+                <span>{settings.currency_mode === 'PKR' ? 'PKR Rs' : 'USD $'}</span>
+                <span
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-br from-[#FFF1C2] via-[#E2B552] to-[#9B6C1B] text-[#1A1104] flex items-center justify-center shadow-[0_0_6px_rgba(235,193,102,0.55)] shrink-0"
+                >
+                  <Crown className="w-2.5 h-2.5" />
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleNotif}
+                aria-label="Notifications"
+                className="h-7.5 w-7.5 sm:h-9 sm:w-9 flex items-center justify-center rounded-xl text-amber-600 dark:text-[#F2C96B] hover:bg-slate-100 dark:hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
+              >
+                <Bell className="w-4.5 h-4.5" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full bg-[#EF4444] text-white text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleSearch}
+                aria-label="Search tools"
+                className={`flex h-7.5 w-7.5 sm:h-9 sm:w-9 items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
+                  searchOpen
+                    ? 'fk-pill-violet-active'
+                    : 'text-slate-700 dark:text-[#E9C97B] hover:bg-slate-100 dark:hover:bg-white/5'
+                }`}
+              >
+                <Search className="w-4 h-4" />
+              </button>
+
+              {activeTab === 'admin' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onToggleSoundMute}
+                    aria-label={soundMuted ? 'Unmute sound' : 'Mute sound'}
+                    className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 dark:text-[#E5D3A3] hover:bg-white/5"
+                  >
+                    {soundMuted ? (
+                      <VolumeX className="w-4 h-4 text-slate-400" />
+                    ) : (
+                      <Volume2 className="w-4 h-4 text-[#F4CE74]" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onToggleDarkMode}
+                    aria-label="Toggle dark mode"
+                    className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-[#F4CE74] hover:bg-white/5"
+                  >
+                    {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  </button>
+                  {settings.audio_url && (
+                    <button
+                      type="button"
+                      onClick={toggleAudio}
+                      aria-label="Toggle store audio"
+                      className={`hidden sm:flex h-9 w-9 rounded-xl items-center justify-center ${
+                        audioPlaying ? 'fk-btn-gold-3d' : 'fk-pill-dark-3d text-[#F4CE74]'
+                      }`}
+                    >
+                      {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    </button>
+                  )}
+                  <div className="hidden md:flex">
+                    <PWAInstallButton compact />
+                  </div>
+                </>
               )}
-            </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectTab('purchases')}
+                aria-label="My Purchases"
+                className="hidden xs:flex h-7.5 w-7.5 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-amber-600 dark:text-[#F2C96B] hover:bg-white/5 active:scale-95 transition-all relative shrink-0"
+              >
+                <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                {purchasesCount > 0 && (
+                  <span className="absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-1 rounded-full fk-pill-gold-badge text-[8.5px] font-extrabold flex items-center justify-center tabular-nums">
+                    {purchasesCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Compact Viewport-Anchored 3D Gold-Framed Alert Center Popup */}
       <AnimatePresence>
         {notifOpen && (
-          <div className="fixed inset-0 z-50">
+          <div className="fixed inset-0 z-[60]">
             <div
-              className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-black/65 backdrop-blur-md"
               onClick={() => setNotifOpen(false)}
             />
             <motion.div
-              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              initial={{ opacity: 0, y: -12, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.96 }}
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed left-3 right-3 top-15 sm:left-auto sm:right-6 sm:top-17 sm:w-88 z-50 fk-modal-3d rounded-2xl overflow-hidden flex flex-col max-h-[68vh]"
+              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              className={`fixed top-16 z-[60] fk-modal-3d rounded-2xl overflow-hidden flex flex-col max-h-[68dvh] backdrop-blur-2xl ${
+                activeTab === 'admin'
+                  ? 'left-3 right-3 sm:left-auto sm:right-6 sm:w-88'
+                  : 'left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto sm:w-[416px]'
+              }`}
             >
-              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-amber-300/25 gap-2 shrink-0 bg-slate-50/80 dark:bg-gradient-to-r dark:from-[#261942] dark:to-[#140E26]">
+              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-[#F5C542]/40 gap-2 shrink-0 bg-slate-50/80 dark:bg-gradient-to-r dark:from-[#1B1406] dark:via-[#08090F] dark:to-[#071127]">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Bell className="w-4 h-4 text-amber-500 dark:text-[#F5D078] shrink-0" />
+                  <Bell className={`w-4 h-4 text-amber-500 dark:text-[#F5D078] shrink-0 ${unreadCount > 0 ? 'animate-bell-ring' : ''}`} />
                   <span className="font-luxury font-bold text-xs sm:text-sm fk-gold-text truncate">
                     Alerts ({notifications.length})
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen(false)}
-                  aria-label="Close alerts"
-                  className="text-slate-400 hover:text-slate-700 dark:text-amber-200/80 dark:hover:text-white p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-white/10"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={onToggleSoundMute}
+                    title={soundMuted ? 'Unmute alert sound' : 'Mute alert sound'}
+                    aria-label={soundMuted ? 'Unmute alert sound' : 'Mute alert sound'}
+                    className="p-1.5 rounded-lg text-amber-200/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    {soundMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-400" /> : <Volume2 className="w-3.5 h-3.5 text-[#F5C542]" />}
+                  </button>
+                  {notifications.length > 0 && onClearAllNotifications && (
+                    <button
+                      type="button"
+                      onClick={() => onClearAllNotifications()}
+                      className="px-2 py-1 rounded-lg text-[10px] font-bold text-amber-200/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(false)}
+                    aria-label="Close alerts"
+                    className="text-slate-400 hover:text-slate-700 dark:text-amber-200/80 dark:hover:text-white p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-amber-300/12">
+              <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-slate-100 dark:divide-amber-300/12">
                 {notifications.length === 0 ? (
                   <div className="p-6 text-center space-y-3">
                     <div className="w-11 h-11 mx-auto rounded-2xl fk-well-3d border border-amber-300/35 flex items-center justify-center text-[#F4CE74] shadow-[0_0_20px_rgba(168,85,247,0.28)]">
@@ -416,7 +553,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         All caught up
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-[#CFC6E6]/80 leading-relaxed max-w-[230px] mx-auto">
-                        Welcome to {settings.site_name || 'FADI KING STORE'}. Order unlocks, deposit approvals, and VIP alerts appear here instantly.
+                        No unread alerts right now. Order unlocks, deposit approvals, and VIP drops appear here instantly.
                       </p>
                     </div>
                     <button
@@ -441,12 +578,32 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-xs text-slate-900 dark:text-[#F7E9C4] leading-snug">
-                          {n.title}
-                        </span>
-                        <span className="text-[10px] text-slate-400 dark:text-amber-200/60 shrink-0 pt-0.5">
-                          {formatTimeAgo(n.created_at)}
-                        </span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {!n.is_read && (
+                            <span
+                              aria-hidden="true"
+                              className="w-2 h-2 rounded-full bg-[#F5C542] shadow-[0_0_6px_rgba(245,197,66,0.9)] shrink-0"
+                            />
+                          )}
+                          <span className="font-bold text-xs text-slate-900 dark:text-[#F7E9C4] leading-snug truncate">
+                            {n.title}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="text-[10px] text-slate-400 dark:text-amber-200/60 pt-0.5">
+                            {formatTimeAgo(n.created_at)}
+                          </span>
+                          {onDeleteNotification && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteNotification(n)}
+                              aria-label="Dismiss notification"
+                              className="p-0.5 rounded text-slate-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       {n.body && (
                         <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words">
@@ -470,7 +627,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
       {/* Animated Slide-Out 3D Luxury Navigation Drawer */}
       <AnimatePresence>
         {drawerOpen && (
-          <div className="fixed inset-0 z-50 flex">
+          <div className="fixed inset-0 z-[60] flex">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -484,9 +641,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative w-76 max-w-[85vw] bg-white dark:bg-gradient-to-b dark:from-[#1B1231] dark:via-[#100B1E] dark:to-[#080511] h-full shadow-[20px_0_50px_rgba(0,0,0,0.85)] flex flex-col z-10 border-r border-slate-100 dark:border-amber-300/35"
+              className="relative w-76 max-w-[85vw] bg-white dark:bg-[#05060A] h-full shadow-[20px_0_50px_rgba(0,0,0,0.94)] flex flex-col z-10 border-r border-slate-100 dark:border-[#F5C542]/45"
             >
-              <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-amber-300/20 flex items-center justify-between bg-slate-50/70 dark:bg-gradient-to-r dark:from-[#261844] dark:to-[#130C24]">
+              <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-[#F5C542]/28 flex items-center justify-between bg-slate-50/70 dark:bg-gradient-to-r dark:from-[#1B1406] dark:via-[#08090F] dark:to-[#071127]">
                 <button
                   type="button"
                   onClick={() => {
@@ -603,7 +760,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 )}
               </div>
 
-              <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+              <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-1.5">
                 {[
                   { id: 'home' as ActiveTab, label: 'Storefront Home', icon: Home },
                   { id: 'catalog' as ActiveTab, label: 'VIP Shop & Apps', icon: ShoppingBag },
@@ -745,111 +902,138 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         )}
       </AnimatePresence>
 
-      {/* 3D Curved Gold-Rimmed Mobile Bottom Navigation Bar with Elevated VIP Shop Orb */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)]">
-        {/* Background Dock Bar with Metallic Gold Top Rim */}
-        <div className="relative bg-white/95 dark:bg-gradient-to-b dark:from-[#1B1330]/96 dark:to-[#090613]/99 backdrop-blur-2xl border-t border-amber-300/45 shadow-[0_-10px_30px_rgba(0,0,0,0.72),0_-2px_18px_rgba(124,58,237,0.22)]">
-          {/* Sculpted Gold Arch Line flanking center orb */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none hidden dark:block absolute inset-x-0 -top-px h-px bg-gradient-to-r from-amber-300/10 via-[#FCE8AD] to-amber-300/10"
-          />
-
-          <div className="grid grid-cols-5 items-center h-[64px] px-1">
-            {[
-              { id: 'home' as ActiveTab, label: 'Home', icon: Home },
-              { id: 'channel' as ActiveTab, label: 'Live Channel', icon: Radio },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectTab(item.id)}
-                  className={`relative flex flex-col items-center justify-center min-h-[48px] active:scale-90 transition-all ${
-                    active
-                      ? 'text-purple-700 dark:text-[#F6D98B]'
-                      : 'text-slate-500 dark:text-[#A9A0C2]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="mobileBottomTabBar"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute top-0 w-10 h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-[#FCE8AD] to-transparent shadow-[0_0_12px_rgba(245,204,110,0.85)]"
-                    />
-                  )}
-                  <Icon
-                    className={`w-5 h-5 ${
-                      active ? 'drop-shadow-[0_0_8px_rgba(245,204,110,0.65)]' : ''
-                    }`}
-                  />
-                  <span className="text-[9.5px] font-semibold mt-0.5 truncate max-w-full px-0.5">
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-
-            {/* Elevated 3D Double-Gold-Ringed Glowing Violet VIP SHOP Orb */}
-            <div className="flex flex-col items-center justify-center -mt-6 relative z-10">
+      {/* 4K Molten-Gold VIP Bottom Navigation Dock */}
+      {activeTab !== 'admin' && (
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 pb-[env(safe-area-inset-bottom)]">
+          <div className="relative bg-[#050508]/95 backdrop-blur-2xl border-t border-[#F5C542]/45 shadow-[0_-10px_30px_rgba(0,0,0,0.94)]">
+            <div className="grid grid-cols-5 items-end gap-1 h-[64px] px-1.5 pb-0.5">
+              {/* Home */}
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.07 }}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => onSelectTab('catalog')}
-                aria-label="Browse VIP Shop"
-                className="w-[62px] h-[62px] rounded-full fk-vip-orb flex flex-col items-center justify-center text-[#FCE8AD]"
+                whileTap={{ scale: 0.9 }}
+                onClick={() => onSelectTab('home')}
+                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
+                  activeTab === 'home' ? 'text-[#F8D264]' : 'fk-dock-tab-gold text-white/85 hover:text-white'
+                }`}
               >
-                <ShoppingBag className="w-5 h-5 drop-shadow-[0_2px_8px_rgba(248,223,157,0.75)]" />
-                <span className="text-[7.5px] font-extrabold tracking-[0.06em] uppercase text-[#FCE8AD] leading-none mt-1">
-                  VIP SHOP
+                {activeTab === 'home' && (
+                  <motion.span
+                    layoutId="dockActiveArch"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                  />
+                )}
+                <Home className={`relative z-10 w-5 h-5 ${activeTab === 'home' ? 'fill-[#F8D264] text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
+                <span className={`relative z-10 text-[9.5px] font-bold mt-0.5 leading-none ${activeTab === 'home' ? 'text-[#FFE899]' : 'text-white/90'}`}>
+                  Home
+                </span>
+              </motion.button>
+
+              {/* Live Channel */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                onClick={() => onSelectTab('channel')}
+                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
+                  activeTab === 'channel' ? 'text-[#F8D264]' : 'fk-dock-tab-gold text-white/90 hover:text-white'
+                }`}
+              >
+                {activeTab === 'channel' && (
+                  <motion.span
+                    layoutId="dockActiveArch"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                  />
+                )}
+                <Radio className={`relative z-10 w-5 h-5 ${activeTab === 'channel' ? 'text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
+                <span className={`relative z-10 text-[8.5px] font-semibold mt-0.5 whitespace-nowrap leading-none ${activeTab === 'channel' ? 'text-[#FFE899]' : ''}`}>
+                  Live Channel
+                </span>
+              </motion.button>
+
+              {/* Elevated Molten Gold VIP SHOP Orb with Crown SVG */}
+              <div className="flex flex-col items-center justify-end h-[64px] relative z-10">
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.07, y: -2 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => onSelectTab('catalog')}
+                  aria-label="Browse VIP Shop"
+                  className="absolute -top-6 flex flex-col items-center cursor-pointer"
+                >
+                  <div className="w-[62px] h-[62px] rounded-full fk-rep-vip-orb flex items-center justify-center">
+                    <svg viewBox="0 0 48 48" fill="none" className="w-9 h-9" aria-hidden="true">
+                      <path
+                        d="M17 16L15 9L21 13L24 7L27 13L33 9L31 16H17Z"
+                        fill="#140E02"
+                      />
+                      <path
+                        d="M7 15H12L15.5 31H34.5L38 19H14"
+                        stroke="#140E02"
+                        strokeWidth="3.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path d="M15.5 29L13.5 19H37L34 29H15.5Z" fill="#140E02" />
+                      <circle cx="19" cy="37" r="3.4" fill="#140E02" />
+                      <circle cx="32" cy="37" r="3.4" fill="#140E02" />
+                    </svg>
+                  </div>
+                  <span className="fk-rep-vip-pill -mt-2.5 px-2.5 py-[2px] rounded-full text-[8.5px] font-black tracking-[0.04em] uppercase text-[#FFF0B5] whitespace-nowrap leading-none">
+                    VIP SHOP
+                  </span>
+                </motion.button>
+              </div>
+
+              {/* Chats */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                onClick={() => onSelectTab('chat')}
+                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
+                  activeTab === 'chat' ? 'text-[#F8D264]' : 'fk-dock-tab-gold text-white/90 hover:text-white'
+                }`}
+              >
+                {activeTab === 'chat' && (
+                  <motion.span
+                    layoutId="dockActiveArch"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                  />
+                )}
+                <MessageSquare className={`relative z-10 w-5 h-5 ${activeTab === 'chat' ? 'text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
+                <span className={`relative z-10 text-[9.5px] font-semibold mt-0.5 leading-none ${activeTab === 'chat' ? 'text-[#FFE899]' : ''}`}>
+                  Chats
+                </span>
+              </motion.button>
+
+              {/* Account */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                onClick={() => onSelectTab('account')}
+                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
+                  activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
+                    ? 'text-[#F8D264]'
+                    : 'fk-dock-tab-gold text-white/90 hover:text-white'
+                }`}
+              >
+                {(activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases') && (
+                  <motion.span
+                    layoutId="dockActiveArch"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                  />
+                )}
+                <User className={`relative z-10 w-5 h-5 ${activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases' ? 'fill-[#F8D264] text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
+                <span className={`relative z-10 text-[9.5px] font-semibold mt-0.5 leading-none ${activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases' ? 'text-[#FFE899]' : ''}`}>
+                  Account
                 </span>
               </motion.button>
             </div>
-
-            {[
-              { id: 'chat' as ActiveTab, label: 'Chats', icon: MessageSquare },
-              {
-                id: 'account' as ActiveTab,
-                label: 'Account',
-                icon: User,
-                matchExtra: activeTab === 'wallet' || activeTab === 'purchases',
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id || Boolean(item.matchExtra);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectTab(item.id)}
-                  className={`relative flex flex-col items-center justify-center min-h-[48px] active:scale-90 transition-all ${
-                    active
-                      ? 'text-purple-700 dark:text-[#F6D98B]'
-                      : 'text-slate-500 dark:text-[#A9A0C2]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="mobileBottomTabBar"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute top-0 w-10 h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-[#FCE8AD] to-transparent shadow-[0_0_12px_rgba(245,204,110,0.85)]"
-                    />
-                  )}
-                  <Icon
-                    className={`w-5 h-5 ${
-                      active ? 'drop-shadow-[0_0_8px_rgba(245,204,110,0.65)]' : ''
-                    }`}
-                  />
-                  <span className="text-[9.5px] font-semibold mt-0.5">{item.label}</span>
-                </button>
-              );
-            })}
           </div>
-        </div>
-      </nav>
+        </nav>
+      )}
     </>
   );
 };
