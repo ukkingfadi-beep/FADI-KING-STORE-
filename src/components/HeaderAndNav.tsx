@@ -219,29 +219,34 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         </div>
       )}
 
-      {/* Sticky Header: Strict Screenshot Replica on EVERY Storefront Tab (Home, Shop, Channel, Chat, Wallet, Purchases, Account) */}
+      {/* Sticky Header: Executive 4K VIP Bar on Every Storefront Tab */}
       {activeTab !== 'admin' ? (
-        <header className="sticky top-0 z-30 w-full max-w-[440px] mx-auto bg-[#05060A]/94 backdrop-blur-xl px-3 pt-2 pb-1.5 border-b border-[#F5C542]/18">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            {/* Left: Crisp White Hamburger */}
+        <header className="sticky top-0 z-30 w-full max-w-[440px] mx-auto bg-[#040406]/94 backdrop-blur-md border-b border-[#F5C542]/30 shadow-[0_6px_20px_rgba(0,0,0,0.68)] transform-gpu">
+          {/* Ultra-thin molten-gold bottom hairline gleam */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-8 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#FFF0AA]/75 to-transparent"
+          />
+          <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 h-[58px] px-3 min-w-0">
+            {/* Left: Crisp Gold-Rimmed Executive Hamburger Button */}
             <button
               type="button"
               onClick={() => onSetDrawerOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-white hover:bg-white/10 active:scale-95 transition-all shrink-0 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.04] border border-[#F5C542]/28 text-white hover:bg-[#F5C542]/12 hover:border-[#F5C542]/55 active:scale-94 transition-[transform,background-color,border-color] duration-150 shrink-0 cursor-pointer"
             >
-              <Menu className="w-6 h-6 stroke-[2.2]" />
+              <Menu className="w-[18px] h-[18px] stroke-[2.25]" />
             </button>
 
-            {/* Center: Gold Crown stacked above FADI KING STORE + tagline */}
+            {/* Center: Sharp Balanced Executive Crown + Wordmark + Tagline */}
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
-              className="flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.98] transition-transform min-w-0 flex-1"
+              className="flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.98] transition-transform min-w-0 px-1"
             >
-              <ReplicaGoldCrown className="w-10 h-6 -mb-0.5 drop-shadow-[0_0_10px_rgba(248,210,100,0.65)]" />
-              <span className="font-display font-black text-[18px] xs:text-[20px] leading-[1.02] tracking-[0.03em] whitespace-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-                <span className="bg-gradient-to-b from-[#FFF3A8] via-[#F7C648] to-[#C88B16] bg-clip-text text-transparent">
+              <ReplicaGoldCrown className="w-[30px] h-[18px] -mb-[1px]" />
+              <span className="font-display font-black text-[15.5px] xs:text-[17.5px] leading-[1.06] tracking-[0.04em] whitespace-nowrap truncate max-w-full">
+                <span className="bg-gradient-to-b from-[#FFF6C8] via-[#F7C648] to-[#C88B16] bg-clip-text text-transparent">
                   {brandLeading}
                 </span>
                 {brandLastWord && (
@@ -251,33 +256,26 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   </>
                 )}
               </span>
-              <span className="text-[7.5px] font-bold tracking-[0.06em] text-white uppercase whitespace-nowrap mt-0.5">
+              <span className="text-[7px] font-bold tracking-[0.09em] text-[#E6D5A8]/85 uppercase whitespace-nowrap truncate max-w-full mt-[1px]">
                 {brandTagline}
               </span>
             </button>
 
-            {/* Right: Bell with Ringing Blur-Glow + Real Unread Badge (hidden when 0) + Circular Gold-Ringed FK Crown Avatar */}
-            <div className="flex items-center gap-2 shrink-0">
-              <motion.button
+            {/* Right: Crisp Notification Bell (real unread count only) + Real Profile Avatar */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
                 type="button"
-                whileTap={{ scale: 0.88 }}
                 onClick={handleToggleNotif}
                 aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
-                className={`relative flex h-9 w-8 items-center justify-center text-white hover:bg-white/10 rounded-xl transition-all cursor-pointer ${
+                className={`relative flex h-9 w-9 items-center justify-center rounded-xl border active:scale-92 transition-[transform,background-color,border-color] duration-150 cursor-pointer ${
                   unreadCount > 0 || bellPulseKey > 0
-                    ? 'shadow-[0_0_16px_rgba(245,197,66,0.4)]'
-                    : ''
+                    ? 'bg-[#F5C542]/12 border-[#F5C542]/55 text-[#FFE58A]'
+                    : 'bg-white/[0.04] border-[#F5C542]/22 text-white hover:bg-white/10'
                 }`}
               >
-                {unreadCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-[#F5C542]/18 blur-[6px]"
-                  />
-                )}
                 <Bell
                   key={`bell_${bellPulseKey}`}
-                  className={`relative z-10 w-6 h-6 stroke-[2.1] ${
+                  className={`w-[18px] h-[18px] stroke-[2.15] ${
                     bellPulseKey > 0
                       ? 'text-[#FFE58A] animate-bell-ring'
                       : unreadCount > 0
@@ -286,32 +284,33 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   }`}
                 />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[17px] h-[17px] px-1 rounded-full bg-[#EF4444] border border-[#05060A] text-white text-[9.5px] font-black flex items-center justify-center tabular-nums shadow-[0_0_10px_rgba(239,68,68,0.85)]">
+                  <span className="absolute -top-1 -right-1 z-20 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EF4444] border border-[#040406] text-white text-[9px] font-black flex items-center justify-center tabular-nums shadow-[0_2px_8px_rgba(239,68,68,0.75)]">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
-              </motion.button>
+              </button>
 
-              <motion.button
+              <button
                 type="button"
-                whileTap={{ scale: 0.92 }}
                 onClick={() => (user ? onSelectTab('account') : onOpenAuth())}
                 aria-label={user ? `${user.username} Profile` : 'VIP Profile'}
-                className="relative w-10 h-10 rounded-full p-[1.8px] bg-gradient-to-br from-[#FFF5C0] via-[#F5C542] to-[#9A640A] shadow-[0_0_16px_rgba(245,197,66,0.58)] cursor-pointer shrink-0"
+                className="relative w-9 h-9 rounded-full p-[1.5px] bg-gradient-to-br from-[#FFF5C0] via-[#F5C542] to-[#9A640A] shadow-[0_0_12px_rgba(245,197,66,0.4)] active:scale-92 transition-transform cursor-pointer shrink-0"
               >
                 <span className="w-full h-full rounded-full bg-[#09080A] flex flex-col items-center justify-center overflow-hidden">
                   {user && user.avatar_url && !headerAvatarFailed ? (
                     <ResolvedImage
                       src={user.avatar_url}
                       alt={user.username}
+                      loading="eager"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => setHeaderAvatarFailed(true)}
                       className="w-full h-full object-cover object-center"
                     />
                   ) : (
                     <>
-                      <ReplicaGoldCrown className="w-5 h-3 -mb-0.5" />
-                      <span className="font-display font-black text-[10px] leading-none tracking-[0.04em] bg-gradient-to-b from-[#FFF3A8] to-[#D49A24] bg-clip-text text-transparent">
+                      <ReplicaGoldCrown className="w-[18px] h-[11px] -mb-0.5" />
+                      <span className="font-display font-black text-[8.5px] leading-none tracking-[0.04em] bg-gradient-to-b from-[#FFF3A8] to-[#D49A24] bg-clip-text text-transparent">
                         FK
                       </span>
                     </>
@@ -320,10 +319,10 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 {user && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22C55E] border-2 border-[#05060A] shadow-[0_0_8px_rgba(34,197,94,0.95)]"
+                    className="absolute -bottom-[1px] -right-[1px] w-2.5 h-2.5 rounded-full bg-[#22C55E] border-[1.5px] border-[#040406]"
                   />
                 )}
-              </motion.button>
+              </button>
             </div>
           </div>
         </header>
@@ -492,7 +491,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         {notifOpen && (
           <div className="fixed inset-0 z-[60]">
             <div
-              className="fixed inset-0 bg-black/65 backdrop-blur-md"
+              className="fixed inset-0 bg-black/65 backdrop-blur-sm"
               onClick={() => setNotifOpen(false)}
             />
             <motion.div
@@ -500,7 +499,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className={`fixed top-16 z-[60] fk-modal-3d rounded-2xl overflow-hidden flex flex-col max-h-[68dvh] backdrop-blur-2xl ${
+              className={`fixed top-16 z-[60] fk-modal-3d rounded-2xl overflow-hidden flex flex-col max-h-[68dvh] backdrop-blur-md ${
                 activeTab === 'admin'
                   ? 'left-3 right-3 sm:left-auto sm:right-6 sm:w-88'
                   : 'left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto sm:w-[416px]'
@@ -902,29 +901,74 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         )}
       </AnimatePresence>
 
-      {/* 4K Molten-Gold VIP Bottom Navigation Dock */}
+      {/* Floating Molten-Gold Rounded-Pill Bottom Navigation Dock matching Screenshot */}
       {activeTab !== 'admin' && (
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 pb-[env(safe-area-inset-bottom)]">
-          <div className="relative bg-[#050508]/95 backdrop-blur-2xl border-t border-[#F5C542]/45 shadow-[0_-10px_30px_rgba(0,0,0,0.94)]">
-            <div className="grid grid-cols-5 items-end gap-1 h-[64px] px-1.5 pb-0.5">
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 px-2 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-3 pointer-events-none overflow-visible">
+          {/* Ambient golden light backdrop ribbons beneath floating dock */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#030305] via-[#040405]/94 to-transparent"
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 440 88"
+            fill="none"
+            className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-[88px] opacity-85"
+          >
+            <defs>
+              <linearGradient id="dockArcG1" x1="0" y1="0" x2="440" y2="88" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#F5C542" stopOpacity="0.65" />
+                <stop offset="32%" stopColor="#FFE891" stopOpacity="0.18" />
+                <stop offset="68%" stopColor="#FFE891" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#F5C542" stopOpacity="0.65" />
+              </linearGradient>
+            </defs>
+            <path d="M-12 18 C 72 48, 128 74, 220 74 C 312 74, 368 48, 452 18" stroke="url(#dockArcG1)" strokeWidth="2.4" />
+            <path d="M-12 74 C 78 44, 134 26, 220 26 C 306 26, 362 44, 452 74" stroke="url(#dockArcG1)" strokeWidth="1.6" />
+          </svg>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-0 w-[86%] h-10 bg-[radial-gradient(ellipse_at_center,rgba(245,184,46,0.26)_0%,transparent_72%)]"
+          />
+
+          <div className="pointer-events-auto relative fk-dock-float-pill rounded-[22px] h-[64px]">
+            {/* Top & bottom subtle laser-gold gleam lines */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-[1px] left-6 right-6 h-[1.5px] bg-gradient-to-r from-transparent via-[#FFF4BD] to-transparent opacity-85"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-[1px] left-8 right-8 h-[1.5px] bg-gradient-to-r from-transparent via-[#FFE484] to-transparent opacity-80"
+            />
+
+            <div className="grid grid-cols-5 items-center h-full px-1">
               {/* Home */}
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('home')}
-                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
-                  activeTab === 'home' ? 'text-[#F8D264]' : 'fk-dock-tab-gold text-white/85 hover:text-white'
-                }`}
+                className="relative flex flex-col items-center justify-center h-[58px] cursor-pointer"
               >
                 {activeTab === 'home' && (
                   <motion.span
                     layoutId="dockActiveArch"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-x-[1px] inset-y-[1px] rounded-[18px] fk-dock-active-box"
                   />
                 )}
-                <Home className={`relative z-10 w-5 h-5 ${activeTab === 'home' ? 'fill-[#F8D264] text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
-                <span className={`relative z-10 text-[9.5px] font-bold mt-0.5 leading-none ${activeTab === 'home' ? 'text-[#FFE899]' : 'text-white/90'}`}>
+                <Home
+                  className={`relative z-10 w-[23px] h-[23px] transition-colors ${
+                    activeTab === 'home'
+                      ? 'fill-[#FFD95A] text-[#FFD95A] drop-shadow-[0_0_8px_rgba(255,217,90,0.85)]'
+                      : 'text-white stroke-[2.2]'
+                  }`}
+                />
+                <span
+                  className={`relative z-10 text-[9.5px] font-bold mt-1 leading-none whitespace-nowrap ${
+                    activeTab === 'home' ? 'text-[#FFE891]' : 'text-white'
+                  }`}
+                >
                   Home
                 </span>
               </motion.button>
@@ -932,77 +976,100 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               {/* Live Channel */}
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('channel')}
-                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
-                  activeTab === 'channel' ? 'text-[#F8D264]' : 'fk-dock-tab-gold text-white/90 hover:text-white'
-                }`}
+                className="relative flex flex-col items-center justify-center h-[58px] cursor-pointer"
               >
                 {activeTab === 'channel' && (
                   <motion.span
                     layoutId="dockActiveArch"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-x-[1px] inset-y-[1px] rounded-[18px] fk-dock-active-box"
                   />
                 )}
-                <Radio className={`relative z-10 w-5 h-5 ${activeTab === 'channel' ? 'text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
-                <span className={`relative z-10 text-[8.5px] font-semibold mt-0.5 whitespace-nowrap leading-none ${activeTab === 'channel' ? 'text-[#FFE899]' : ''}`}>
+                <Radio
+                  className={`relative z-10 w-[23px] h-[23px] transition-colors ${
+                    activeTab === 'channel'
+                      ? 'text-[#FFD95A] drop-shadow-[0_0_8px_rgba(255,217,90,0.85)]'
+                      : 'text-white stroke-[2.2]'
+                  }`}
+                />
+                <span
+                  className={`relative z-10 text-[8.5px] font-semibold mt-1 leading-none whitespace-nowrap ${
+                    activeTab === 'channel' ? 'text-[#FFE891]' : 'text-white'
+                  }`}
+                >
                   Live Channel
                 </span>
               </motion.button>
 
-              {/* Elevated Molten Gold VIP SHOP Orb with Crown SVG */}
-              <div className="flex flex-col items-center justify-end h-[64px] relative z-10">
+              {/* Center Elevated Glowing Golden VIP SHOP Orb with Outer Crest Ring */}
+              <div className="flex flex-col items-center justify-center h-full relative z-20">
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.07, y: -2 }}
-                  whileTap={{ scale: 0.9 }}
+                  whileTap={{ scale: 0.92 }}
                   onClick={() => onSelectTab('catalog')}
                   aria-label="Browse VIP Shop"
                   className="absolute -top-6 flex flex-col items-center cursor-pointer"
                 >
-                  <div className="w-[62px] h-[62px] rounded-full fk-rep-vip-orb flex items-center justify-center">
-                    <svg viewBox="0 0 48 48" fill="none" className="w-9 h-9" aria-hidden="true">
-                      <path
-                        d="M17 16L15 9L21 13L24 7L27 13L33 9L31 16H17Z"
-                        fill="#140E02"
-                      />
-                      <path
-                        d="M7 15H12L15.5 31H34.5L38 19H14"
-                        stroke="#140E02"
-                        strokeWidth="3.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path d="M15.5 29L13.5 19H37L34 29H15.5Z" fill="#140E02" />
-                      <circle cx="19" cy="37" r="3.4" fill="#140E02" />
-                      <circle cx="32" cy="37" r="3.4" fill="#140E02" />
-                    </svg>
+                  <div className="relative w-[70px] h-[70px] rounded-full fk-dock-vip-halo flex items-center justify-center">
+                    <div className="w-[58px] h-[58px] rounded-full fk-rep-vip-orb flex items-center justify-center">
+                      <svg viewBox="0 0 48 48" fill="none" className="w-8.5 h-8.5 -mt-0.5" aria-hidden="true">
+                        <path
+                          d="M17 16L15 9L21 13L24 7L27 13L33 9L31 16H17Z"
+                          fill="#140E02"
+                        />
+                        <path
+                          d="M7 15H12L15.5 31H34.5L38 19H14"
+                          stroke="#140E02"
+                          strokeWidth="3.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path d="M15.5 29L13.5 19H37L34 29H15.5Z" fill="#140E02" />
+                        <circle cx="19" cy="37" r="3.4" fill="#140E02" />
+                        <circle cx="32" cy="37" r="3.4" fill="#140E02" />
+                      </svg>
+                    </div>
                   </div>
-                  <span className="fk-rep-vip-pill -mt-2.5 px-2.5 py-[2px] rounded-full text-[8.5px] font-black tracking-[0.04em] uppercase text-[#FFF0B5] whitespace-nowrap leading-none">
+                  <span className="fk-rep-vip-pill -mt-3.5 px-3 py-[3px] rounded-full text-[8.5px] font-black tracking-[0.04em] uppercase text-[#FFF0B5] whitespace-nowrap leading-none relative z-10">
                     VIP SHOP
                   </span>
+                  {/* Subtle downward golden diamond tip beneath pill */}
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 -mt-0.5 rotate-45 bg-[#FFD95A] shadow-[0_0_8px_rgba(255,217,90,0.9)]"
+                  />
                 </motion.button>
               </div>
 
               {/* Chats */}
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('chat')}
-                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
-                  activeTab === 'chat' ? 'text-[#F8D264]' : 'fk-dock-tab-gold text-white/90 hover:text-white'
-                }`}
+                className="relative flex flex-col items-center justify-center h-[58px] cursor-pointer"
               >
                 {activeTab === 'chat' && (
                   <motion.span
                     layoutId="dockActiveArch"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-x-[1px] inset-y-[1px] rounded-[18px] fk-dock-active-box"
                   />
                 )}
-                <MessageSquare className={`relative z-10 w-5 h-5 ${activeTab === 'chat' ? 'text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
-                <span className={`relative z-10 text-[9.5px] font-semibold mt-0.5 leading-none ${activeTab === 'chat' ? 'text-[#FFE899]' : ''}`}>
+                <MessageSquare
+                  className={`relative z-10 w-[22px] h-[22px] transition-colors ${
+                    activeTab === 'chat'
+                      ? 'fill-[#FFD95A] text-[#FFD95A] drop-shadow-[0_0_8px_rgba(255,217,90,0.85)]'
+                      : 'text-white stroke-[2.2]'
+                  }`}
+                />
+                <span
+                  className={`relative z-10 text-[9.5px] font-semibold mt-1 leading-none whitespace-nowrap ${
+                    activeTab === 'chat' ? 'text-[#FFE891]' : 'text-white'
+                  }`}
+                >
                   Chats
                 </span>
               </motion.button>
@@ -1010,23 +1077,31 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               {/* Account */}
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('account')}
-                className={`relative flex flex-col items-center justify-center h-[54px] rounded-t-[16px] transition-colors cursor-pointer ${
-                  activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
-                    ? 'text-[#F8D264]'
-                    : 'fk-dock-tab-gold text-white/90 hover:text-white'
-                }`}
+                className="relative flex flex-col items-center justify-center h-[58px] cursor-pointer"
               >
                 {(activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases') && (
                   <motion.span
                     layoutId="dockActiveArch"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 rounded-t-[16px] fk-rep-dock-home-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-x-[1px] inset-y-[1px] rounded-[18px] fk-dock-active-box"
                   />
                 )}
-                <User className={`relative z-10 w-5 h-5 ${activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases' ? 'fill-[#F8D264] text-[#F8D264] drop-shadow-[0_0_8px_rgba(248,210,100,0.85)]' : ''}`} />
-                <span className={`relative z-10 text-[9.5px] font-semibold mt-0.5 leading-none ${activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases' ? 'text-[#FFE899]' : ''}`}>
+                <User
+                  className={`relative z-10 w-[23px] h-[23px] transition-colors ${
+                    activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
+                      ? 'fill-[#FFD95A] text-[#FFD95A] drop-shadow-[0_0_8px_rgba(255,217,90,0.85)]'
+                      : 'text-white stroke-[2.2]'
+                  }`}
+                />
+                <span
+                  className={`relative z-10 text-[9.5px] font-semibold mt-1 leading-none whitespace-nowrap ${
+                    activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
+                      ? 'text-[#FFE891]'
+                      : 'text-white'
+                  }`}
+                >
                   Account
                 </span>
               </motion.button>

@@ -51,20 +51,18 @@
    ===================================================================== */
 
 .dark .fk-canvas {
-  background-color: #090d16;
+  background-color: #030305;
   background-image:
-    radial-gradient(ellipse 90% 42% at 50% -10%, rgba(120, 92, 195, 0.22) 0%, rgba(28, 36, 62, 0.16) 45%, transparent 74%),
-    radial-gradient(ellipse 60% 34% at 90% 18%, rgba(139, 92, 246, 0.14) 0%, transparent 65%),
-    radial-gradient(ellipse 60% 32% at 10% 38%, rgba(226, 181, 82, 0.08) 0%, transparent 68%),
-    radial-gradient(ellipse 70% 26% at 50% 100%, rgba(226, 181, 82, 0.08) 0%, transparent 74%),
-    linear-gradient(180deg, #0c111d 0%, #090d16 52%, #070a12 100%);
+    radial-gradient(ellipse 75% 18% at 50% 0%, rgba(245, 197, 66, 0.18) 0%, rgba(160, 112, 16, 0.08) 42%, transparent 72%),
+    radial-gradient(ellipse 75% 16% at 50% 100%, rgba(245, 197, 66, 0.18) 0%, rgba(160, 112, 16, 0.07) 44%, transparent 74%),
+    linear-gradient(180deg, #070604 0%, #030305 18%, #020203 82%, #070604 100%);
   background-attachment: scroll;
 }
 
 .fk-canvas {
-  background-color: #f4f1fa;
+  background-color: #060608;
   background-image:
-    radial-gradient(ellipse 75% 35% at 50% 0%, rgba(139, 92, 246, 0.1), transparent 70%);
+    radial-gradient(ellipse 75% 20% at 50% 0%, rgba(245, 197, 66, 0.12), transparent 70%);
 }
 
 /* Metallic gold embossed text (readable bronze-gold in light mode, luminous gold in dark mode) */
@@ -84,8 +82,8 @@
 
 .dark .fk-header-3d {
   background: rgba(5, 6, 10, 0.94);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(245, 197, 66, 0.25);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
 }
@@ -198,8 +196,6 @@
   background:
     radial-gradient(ellipse 70% 80% at 85% 0%, rgba(56, 189, 248, 0.1), transparent 65%),
     linear-gradient(160deg, #0f1019 0%, #08090f 58%, #06070c 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow:
     inset 0 1px 0 rgba(255, 244, 200, 0.16),
     0 12px 28px -12px rgba(0, 0, 0, 0.92),
@@ -736,21 +732,14 @@
     0 0 28px rgba(244, 206, 116, 0.55);
 }
 
-/* Strict 4K Molten-Gold Silk & Obsidian Canvas matching VIP screenshots */
+/* Pure Luxury Obsidian Black & Warm Molten-Gold Canvas (Zero muddy blue/purple tint) */
 .dark .fk-canvas {
-  background-color: #05060a;
+  background-color: #030305;
   background-image:
-    radial-gradient(ellipse 65% 28% at 14% 2%, rgba(245, 197, 66, 0.2), transparent 68%),
-    radial-gradient(ellipse 55% 24% at 88% 4%, rgba(245, 197, 66, 0.16), transparent 65%),
-    radial-gradient(ellipse 50% 34% at 96% 24%, rgba(14, 165, 233, 0.16), transparent 62%),
-    radial-gradient(ellipse 46% 28% at 6% 36%, rgba(147, 51, 234, 0.14), transparent 64%),
-    radial-gradient(ellipse 58% 28% at 12% 96%, rgba(245, 197, 66, 0.24), transparent 68%),
-    radial-gradient(ellipse 58% 28% at 88% 96%, rgba(245, 197, 66, 0.24), transparent 68%),
-    url('./assets/images/gold_silk_obsidian_bg_1797844748918.jpg'),
-    linear-gradient(180deg, #05060a 0%, #07080f 50%, #05060a 100%);
-  background-size: auto, auto, auto, auto, auto, auto, cover, auto;
-  background-position: center top;
-  background-repeat: no-repeat;
+    radial-gradient(ellipse 80% 16% at 50% 0%, rgba(248, 210, 100, 0.22) 0%, rgba(145, 98, 12, 0.08) 45%, transparent 75%),
+    radial-gradient(ellipse 60% 12% at 12% 100%, rgba(248, 210, 100, 0.22) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 12% at 88% 100%, rgba(248, 210, 100, 0.22) 0%, transparent 68%),
+    linear-gradient(180deg, #080603 0%, #030305 16%, #020203 84%, #080603 100%);
   background-attachment: scroll;
 }
 
@@ -890,11 +879,39 @@
     inset 0 1px 0 rgba(255, 245, 196, 0.35);
 }
 
+/* Floating Molten-Gold Rounded Pill Bottom Dock matching Screenshot */
+.fk-dock-float-pill {
+  background: linear-gradient(180deg, rgba(16, 13, 8, 0.96) 0%, rgba(5, 5, 7, 0.98) 52%, rgba(12, 9, 4, 0.98) 100%);
+  border: 1.5px solid rgba(250, 212, 102, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 210, 0.7),
+    inset 0 -1px 0 rgba(255, 218, 105, 0.45),
+    0 0 22px -2px rgba(245, 190, 50, 0.42),
+    0 12px 32px rgba(0, 0, 0, 0.94);
+}
+
+.fk-dock-active-box {
+  background:
+    radial-gradient(ellipse 95% 65% at 50% 96%, rgba(248, 196, 56, 0.42) 0%, rgba(110, 72, 10, 0.16) 52%, rgba(8, 7, 5, 0.92) 100%);
+  border: 1.7px solid #fff0aa;
+  box-shadow:
+    inset 0 1px 6px rgba(255, 246, 196, 0.52),
+    inset 0 -6px 14px rgba(245, 180, 32, 0.35),
+    0 0 18px rgba(248, 200, 64, 0.65),
+    0 0 6px rgba(255, 244, 196, 0.55);
+}
+
+.fk-dock-vip-halo {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 232, 128, 0.55) 0%, rgba(245, 178, 24, 0.24) 48%, transparent 72%);
+  border: 1.5px solid rgba(255, 232, 130, 0.78);
+  box-shadow:
+    0 0 24px rgba(250, 198, 42, 0.65),
+    inset 0 0 12px rgba(255, 244, 180, 0.38);
+}
+
 .fk-dock-tab-gold {
-  background: linear-gradient(180deg, rgba(14, 13, 18, 0.72) 0%, rgba(7, 7, 11, 0.92) 100%);
-  border: 1px solid rgba(245, 197, 66, 0.24);
-  border-bottom: none;
-  box-shadow: inset 0 1px 0 rgba(255, 245, 196, 0.12);
+  background: transparent;
+  border: none;
 }
 
 .fk-acc-tile-gold {
@@ -1059,11 +1076,11 @@
 }
 
 .fk-notif-blur-banner {
-  background: linear-gradient(135deg, rgba(16, 13, 28, 0.82) 0%, rgba(8, 10, 18, 0.88) 55%, rgba(20, 14, 6, 0.85) 100%);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  background: linear-gradient(135deg, rgba(16, 13, 28, 0.88) 0%, rgba(8, 10, 18, 0.92) 55%, rgba(20, 14, 6, 0.9) 100%);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   border: 1.5px solid rgba(245, 197, 66, 0.78);
-  animation: notif-glow-pulse 2s ease-in-out infinite;
+  animation: notif-glow-pulse 2.2s ease-in-out infinite;
 }
 
 @keyframes hero-progress-fill {

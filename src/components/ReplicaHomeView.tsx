@@ -22,7 +22,7 @@ import { getPolishedProductView } from '../lib/productPolish';
 import { ProductCard } from './ProductCard';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 import { getToolIconKind, hasValidCustomImageUrl, ToolEmblemSvg } from './ToolIcons';
-import vipHeroMascot from '../assets/images/vip_hero_mascot_1797844749686.jpg';
+import vipHeroMascotCutout from '../assets/images/vip_hero_mascot_cutout.png';
 
 /* ============================================================================
    ULTRA-SHARP 4K RETINA INLINE SVGs MATCHING THE APPROVED VIP DESIGN
@@ -257,35 +257,34 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
         onPointerUp={handleHeroPointerUp}
         className="relative rounded-[18px] overflow-hidden fk-rep-hero px-2 pt-2.5 pb-5 min-h-[198px] flex items-center select-none touch-pan-y"
       >
-        {/* Dynamic ambient aura transitioning smoothly with each product */}
+        {/* Dynamic ambient aura transitioning smoothly with each product (zero GPU blur cost) */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute -right-6 -top-8 w-48 h-48 rounded-full blur-2xl transition-colors duration-700 ${heroAccentAura}`}
+          className={`pointer-events-none absolute -right-6 -top-8 w-48 h-48 rounded-full opacity-55 transition-colors duration-500 ${heroAccentAura}`}
+          style={{
+            WebkitMaskImage: 'radial-gradient(circle, black 0%, transparent 72%)',
+            maskImage: 'radial-gradient(circle, black 0%, transparent 72%)',
+          }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-6 -top-4 w-36 h-44 rounded-full bg-amber-400/20 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-2 right-1 w-28 h-2 bg-gradient-to-r from-transparent via-[#F8D264]/80 to-[#FEF08A] -rotate-[22deg] blur-[1px]"
+          className="pointer-events-none absolute -left-4 -top-2 w-36 h-44 rounded-full bg-[radial-gradient(circle,rgba(245,197,66,0.22)_0%,transparent_72%)]"
         />
 
-        {/* Crowned VIP Mascot Character on the Left (blends seamlessly on obsidian) */}
+        {/* Crowned VIP Mascot Character on the Left (100% transparent alpha cutout, zero box) */}
         <motion.div
-          initial={{ opacity: 0, x: -14 }}
+          initial={{ opacity: 0, x: -12 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 bottom-0 top-0 w-[104px] xs:w-[116px] z-[5] overflow-hidden"
+          className="pointer-events-none absolute left-0 bottom-0 top-1 w-[108px] xs:w-[118px] z-[5] flex items-end justify-start"
         >
           <img
-            src={vipHeroMascot}
+            src={vipHeroMascotCutout}
             alt=""
-            className="w-full h-full object-cover object-[50%_18%] mix-blend-lighten scale-110"
+            decoding="async"
+            className="w-full h-full object-contain object-bottom bg-transparent border-0"
           />
-          <div className="absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-[#090A10] via-[#090A10]/65 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-[#08090F] to-transparent" />
         </motion.div>
 
         {/* Subtle Left/Right Manual Carousel Arrows */}
@@ -414,10 +413,10 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
               aria-label={`View ${heroPolished?.title || 'VIP Tool'}`}
               className="relative w-[92px] h-[92px] xs:w-[104px] xs:h-[104px] aspect-square shrink-0 mr-0.5 cursor-pointer animate-hero-float"
             >
-              {/* Spinning conic gold-cyan outer ring */}
+              {/* Spinning conic gold-cyan outer ring (sharp GPU-only transform, zero blur cost) */}
               <div
                 aria-hidden="true"
-                className="absolute -inset-[4px] rounded-full bg-[conic-gradient(from_0deg,_#F5C542_0deg,_transparent_110deg,_#38BDF8_195deg,_transparent_290deg,_#F5C542_360deg)] opacity-80 blur-[1px] animate-orb-halo-spin"
+                className="absolute -inset-[3px] rounded-full bg-[conic-gradient(from_0deg,_#F5C542_0deg,_transparent_110deg,_#38BDF8_195deg,_transparent_290deg,_#F5C542_360deg)] opacity-85 animate-orb-halo-spin transform-gpu"
               />
               <div className="relative w-full h-full rounded-full p-[2.5px] bg-gradient-to-br from-[#FFF6CC] via-[#F5C542] to-[#9A640A] shadow-[0_0_24px_rgba(56,189,248,0.48),0_12px_24px_rgba(0,0,0,0.92)] overflow-hidden">
                 <div className="w-full h-full rounded-full overflow-hidden bg-[#060811] flex items-center justify-center">
@@ -493,10 +492,10 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
 
       {/* 3. FOUR GLOWING QUICK-ACCESS TILES */}
       <motion.section
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 10 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.15 }}
-        transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+        viewport={{ once: true, amount: 0.1 }}
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         className="grid grid-cols-4 gap-2"
       >
         <motion.button
@@ -576,10 +575,10 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
 
       {/* 4. REAL CATEGORY FILTER PILLS WITH SPRING SLIDING HIGHLIGHT */}
       <motion.section
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 10 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.15 }}
-        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        viewport={{ once: true, amount: 0.1 }}
+        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         className="rounded-full bg-[#09090E]/95 border border-[#E5B84B]/42 p-1 flex items-center gap-1 overflow-x-auto no-scrollbar"
       >
         <button
@@ -635,10 +634,10 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
       {/* 5. ALL REAL FIRESTORE PRODUCTS WITH REAL PHOTOS & SCROLL ANIMATIONS */}
       <section className="space-y-2">
         <motion.div
-          initial={{ opacity: 0, x: -10 }}
+          initial={{ opacity: 0, x: -8 }}
           whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: false, amount: 0.2 }}
-          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
           className="flex items-center justify-between px-0.5"
         >
           <h3 className="font-display font-black text-[11px] tracking-[0.06em] uppercase text-[#FFF0B8] flex items-center gap-1.5">
@@ -706,10 +705,10 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
 
       {/* 6. EXACT TWO FOOTER STRIPS WITH SCROLL REVEAL */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.2 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         className="space-y-2 pt-1"
       >
         <motion.button

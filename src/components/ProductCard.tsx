@@ -57,7 +57,7 @@ function getCardFrameForTool(kind: ToolIconKind, index: number) {
   }
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+const ProductCardComponent: React.FC<ProductCardProps> = ({
   product,
   settings,
   isOwned,
@@ -92,19 +92,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 18, scale: 0.96 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: false, amount: 0.08 }}
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.04 }}
       transition={{
-        type: 'spring',
-        stiffness: 280,
-        damping: 24,
-        delay: Math.min((index % 4) * 0.04, 0.14),
+        duration: 0.24,
+        ease: [0.16, 1, 0.3, 1],
+        delay: Math.min((index % 4) * 0.03, 0.09),
       }}
-      whileHover={{ y: -3, scale: 1.015 }}
-      whileTap={{ scale: 0.94 }}
+      whileTap={{ scale: 0.96 }}
       onClick={() => onSelect(product)}
-      className={`group relative h-full min-h-[146px] min-w-0 rounded-[16px] ${frameClass} pt-5 pb-2 px-2 overflow-hidden flex flex-col justify-between cursor-pointer transition-shadow duration-200 hover:shadow-[0_14px_30px_-8px_rgba(245,197,66,0.34)]`}
+      className={`group relative h-full min-h-[146px] min-w-0 rounded-[16px] ${frameClass} pt-5 pb-2 px-2 overflow-hidden flex flex-col justify-between cursor-pointer transform-gpu transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-8px_rgba(245,197,66,0.3)] [contain:layout_paint]`}
     >
       {/* Angled Top-Left Tab Ribbon matching approved VIP design */}
       <div
@@ -115,12 +113,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {ribbonText}
         </span>
       </div>
-
-      {/* Subtle hover shimmer sweep across card surface */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.06] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-      />
 
       {/* Tiny key / video badge on top-right when applicable */}
       {(product.media_type === 'video' || product.purchase_mode === 'password') && (
@@ -145,12 +137,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Horizontal Content: Fixed Square/Circular Photo Left + Bold Title/Subtitle Right */}
       <div className="relative z-10 flex items-center gap-2 flex-1 min-w-0">
         {hasRealPhoto ? (
-          <motion.div
-            whileHover={{ scale: 1.06, rotate: 2 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-            className="relative w-[62px] h-[62px] xs:w-[66px] xs:h-[66px] aspect-square shrink-0"
-          >
-            <div className="w-full h-full rounded-full p-[2px] bg-gradient-to-br from-[#FFF4C2] via-[#F5C542] to-[#8C5B0A] shadow-[0_0_16px_rgba(56,189,248,0.35),0_6px_14px_rgba(0,0,0,0.85)] overflow-hidden">
+          <div className="relative w-[62px] h-[62px] xs:w-[66px] xs:h-[66px] aspect-square shrink-0 transition-transform duration-150 group-hover:scale-105">
+            <div className="w-full h-full rounded-full p-[2px] bg-gradient-to-br from-[#FFF4C2] via-[#F5C542] to-[#8C5B0A] shadow-[0_4px_12px_rgba(0,0,0,0.85)] overflow-hidden">
               {product.media_type === 'video' ? (
                 <ResolvedVideo
                   src={rawImageUrl}
@@ -166,6 +154,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <ResolvedImage
                   src={rawImageUrl}
                   alt={polished.title}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                   className="w-full h-full rounded-full object-cover object-center bg-[#06070B]"
@@ -175,21 +165,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {/* Matching category SVG mini badge */}
             <div
               aria-hidden="true"
-              className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#060810] border border-[#F5C542]/80 p-[2px] shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+              className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#060810] border border-[#F5C542]/80 p-[2px] shadow-[0_2px_6px_rgba(0,0,0,0.85)]"
             >
               <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
             </div>
-          </motion.div>
+          </div>
         ) : (
-          <motion.div
-            whileHover={{ scale: 1.06, rotate: -2 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-            className="w-[62px] h-[62px] xs:w-[66px] xs:h-[66px] aspect-square shrink-0 rounded-full p-[2px] bg-gradient-to-br from-[#FFF4C2]/80 via-[#F5C542]/55 to-[#0EA5E9]/45 shadow-[0_0_18px_rgba(56,189,248,0.3),0_6px_14px_rgba(0,0,0,0.85)]"
-          >
+          <div className="w-[62px] h-[62px] xs:w-[66px] xs:h-[66px] aspect-square shrink-0 rounded-full p-[2px] bg-gradient-to-br from-[#FFF4C2]/80 via-[#F5C542]/55 to-[#0EA5E9]/45 shadow-[0_4px_12px_rgba(0,0,0,0.85)] transition-transform duration-150 group-hover:scale-105">
             <div className="w-full h-full rounded-full bg-[#060811]/95 flex items-center justify-center p-0.5 overflow-hidden">
               <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
             </div>
-          </motion.div>
+          </div>
         )}
 
         <div className="min-w-0 flex-1 space-y-1">
@@ -202,45 +188,39 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
       </div>
 
-      {/* Bottom Row: Real Bold Gold Price + Shimmering Molten Gold BUY NOW → Pill */}
+      {/* Bottom Row: Real Bold Gold Price + Molten Gold BUY NOW → Pill */}
       <div className="relative z-10 flex items-center justify-end gap-1.5 pt-1.5">
         <span className="font-display font-black text-[11.5px] xs:text-[12.5px] text-[#F7CA48] tabular-nums whitespace-nowrap">
           {priceDisplay.primary}
         </span>
 
-        <motion.button
+        <button
           type="button"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.91 }}
           onClick={(e) => {
             e.stopPropagation();
             onSelect(product);
           }}
-          className={`relative overflow-hidden inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full font-black text-[8px] xs:text-[8.5px] tracking-[0.02em] uppercase whitespace-nowrap cursor-pointer shrink-0 ${
+          className={`relative inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full font-black text-[8px] xs:text-[8.5px] tracking-[0.02em] uppercase whitespace-nowrap cursor-pointer shrink-0 transform-gpu transition-[transform,filter] duration-150 hover:brightness-110 active:scale-92 ${
             isOwned
-              ? 'bg-gradient-to-b from-[#6EE7B7] via-[#10B981] to-[#047857] border border-[#D1FAE5] text-[#052E16] shadow-[0_3px_10px_rgba(16,185,129,0.4)]'
-              : 'bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#CA8F18] border border-[#FFF5C8] text-[#140E02] shadow-[0_3px_10px_rgba(244,190,59,0.38)]'
+              ? 'bg-gradient-to-b from-[#6EE7B7] via-[#10B981] to-[#047857] border border-[#D1FAE5] text-[#052E16] shadow-[0_2px_8px_rgba(16,185,129,0.35)]'
+              : 'bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#CA8F18] border border-[#FFF5C8] text-[#140E02] shadow-[0_2px_8px_rgba(244,190,59,0.32)]'
           }`}
         >
-          {!isOwned && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-white/45 blur-[1px] animate-gold-sheen"
-            />
-          )}
           {isOwned ? (
             <>
-              <Check className="w-2.5 h-2.5 stroke-[3] shrink-0 relative z-10" />
-              <span className="relative z-10">VAULT</span>
+              <Check className="w-2.5 h-2.5 stroke-[3] shrink-0" />
+              <span>VAULT</span>
             </>
           ) : (
             <>
-              <span className="relative z-10">BUY NOW</span>
-              <ArrowRight className="w-2.5 h-2.5 stroke-[3] shrink-0 relative z-10" />
+              <span>BUY NOW</span>
+              <ArrowRight className="w-2.5 h-2.5 stroke-[3] shrink-0" />
             </>
           )}
-        </motion.button>
+        </button>
       </div>
     </motion.article>
   );
 };
+
+export const ProductCard = React.memo(ProductCardComponent);

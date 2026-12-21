@@ -36,7 +36,7 @@ import {
   ResolvedImage,
   ResolvedVideo,
 } from './ResolvedMedia';
-import vipChatEmpty3d from '../assets/images/vip_chat_empty_3d_1797844750728.jpg';
+import vipChatEmptyAlpha from '../assets/images/vip_chat_empty_alpha.png';
 import goldSilkBg from '../assets/images/gold_silk_obsidian_bg_1797844748918.jpg';
 
 const QUICK_EMOJIS = ['😀', '😂', '🔥', '🛡️', '💻', '🔑', '✅', '🚀', '⚡', '❤️', '🎉', '🤝'];
@@ -260,7 +260,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
         <div className="px-3.5 py-2.5 border-b border-[#F8D264]/60 flex items-center justify-between gap-2.5 bg-gradient-to-r from-[#171207] via-[#090B14] to-[#081226] shrink-0 relative overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -left-4 -top-6 w-28 h-20 rounded-full bg-[#F5C542]/20 blur-xl"
+            className="pointer-events-none absolute -left-4 -top-6 w-28 h-20 rounded-full bg-[radial-gradient(circle,rgba(245,197,66,0.22)_0%,transparent_70%)]"
           />
           <div className="relative z-10 flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-full p-[1.5px] bg-gradient-to-br from-[#FFF6C8] via-[#F5C542] to-[#9A640A] shadow-[0_0_16px_rgba(245,197,66,0.55)] shrink-0">
@@ -306,18 +306,25 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
             src={goldSilkBg}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-lighten"
+            loading="lazy"
+            decoding="async"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-42"
           />
 
           {messages.length === 0 && (
             <div className="relative z-10 h-full min-h-[260px] flex flex-col items-center justify-center text-center px-4 py-6">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(245,197,66,0.22)_0%,transparent_68%)]"
+              />
               <motion.img
-                src={vipChatEmpty3d}
+                src={vipChatEmptyAlpha}
                 alt="VIP Live Chat"
-                initial={{ opacity: 0, scale: 0.9 }}
+                decoding="async"
+                initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-                className="w-44 h-44 xs:w-52 xs:h-52 object-contain mix-blend-lighten drop-shadow-[0_0_24px_rgba(245,197,66,0.38)] animate-hero-float"
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="relative z-10 w-44 h-40 xs:w-52 xs:h-44 object-contain animate-hero-float transform-gpu"
               />
               <p className="font-display font-black text-sm sm:text-base text-white mt-1 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                 No messages yet.

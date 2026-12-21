@@ -167,7 +167,7 @@ import {
   RoyalCrownCrest,
 } from './components/LuxuryPrimitives';
 import heroRoyalCrownStage from './assets/images/hero_royal_crown_stage_1797809293726.jpg';
-import royalGoldCrown3d from './assets/images/royal_gold_crown_3d_1797844750113.jpg';
+import royalGoldCrownAlpha from './assets/images/royal_gold_crown_alpha.png';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -1657,7 +1657,7 @@ export default function App() {
             alt=""
             className="w-full h-full object-cover opacity-20 dark:opacity-15"
           />
-          <div className="absolute inset-0 bg-white/75 dark:bg-[#07040F]/84 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-[#030305]/86 backdrop-blur-[2px]" />
         </div>
       )}
 
@@ -2143,17 +2143,18 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-3"
             >
-              {/* Top Hero Profile Card with Floating 3D Sapphire-Gold Crown */}
+              {/* Top Hero Profile Card with Seamless Transparent 3D Sapphire-Gold Crown */}
               <div className="fk-rep-hero rounded-[20px] p-3.5 sm:p-4 relative overflow-hidden">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -right-6 top-1/2 -translate-y-1/2 w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-blue-500/22 blur-2xl"
+                  className="pointer-events-none absolute -right-4 top-1/2 -translate-y-1/2 w-40 h-40 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.22)_0%,rgba(245,197,66,0.1)_42%,transparent_72%)]"
                 />
                 <img
-                  src={royalGoldCrown3d}
+                  src={royalGoldCrownAlpha}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute -right-3 top-3 w-32 h-32 sm:w-36 sm:h-36 object-contain mix-blend-lighten opacity-95 drop-shadow-[0_0_22px_rgba(245,197,66,0.45)] animate-hero-float"
+                  decoding="async"
+                  className="pointer-events-none absolute -right-2 top-3 w-32 h-28 sm:w-36 sm:h-32 object-contain border-0 bg-transparent animate-hero-float transform-gpu"
                 />
 
                 {user && walletDisplay ? (

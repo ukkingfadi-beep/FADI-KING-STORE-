@@ -134,7 +134,16 @@ export const ResolvedImage: React.FC<
     return null;
   }
 
-  return <img src={resolvedUrl} className={className} onError={onError} {...rest} />;
+  return (
+    <img
+      src={resolvedUrl}
+      loading="lazy"
+      decoding="async"
+      className={className}
+      onError={onError}
+      {...rest}
+    />
+  );
 };
 
 export const ResolvedAudio: React.FC<
