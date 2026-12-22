@@ -32,38 +32,10 @@ export function setSoundMuted(next: boolean): void {
 }
 
 /**
- * Synthesizes a subtle, low-volume tactile "tik-tik" click tone via Web Audio API.
+ * Tactile click/tap sound disabled per user preference.
  */
 export function playTikSound(): void {
-  if (mutedState) return;
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1650, now);
-    osc.frequency.exponentialRampToValueAtTime(720, now + 0.018);
-
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(600, now);
-
-    gain.gain.setValueAtTime(0.04, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.025);
-  } catch {
-    // Ignore audio context restrictions
-  }
+  // Intentionally disabled — no touch/click sound
 }
 
 export function unlockAudio(): void {

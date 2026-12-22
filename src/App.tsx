@@ -127,7 +127,6 @@ import {
   isSoundMuted,
   playAlertChime,
   playChatMessageTone,
-  playTikSound,
   setSoundMuted,
   unlockAudio,
 } from './lib/sound';
@@ -149,7 +148,6 @@ import { ToolManagerDashboard } from './components/ToolManagerDashboard';
 import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
-import { WelcomeVoiceButton } from './components/WelcomeVoiceButton';
 import { getPolishedBannerCopy } from './lib/productPolish';
 import { LiveScreenModal } from './components/LiveScreenModal';
 import { BannedAccountScreen } from './components/BannedAccountScreen';
@@ -713,25 +711,16 @@ export default function App() {
     setSoundMutedState((prev) => {
       const next = !prev;
       setSoundMuted(next);
-      if (!next) {
-        setTimeout(() => playTikSound(), 10);
-      }
       return next;
     });
   };
 
-  // Global subtle "tik-tik" click tone + Web Audio unlock on first gesture
+  // Unlock Web Audio on first gesture for notification alert chimes (no click/tap sound)
   useEffect(() => {
-    const onPointerDown = (ev: PointerEvent) => {
+    const onPointerDown = () => {
       unlockAudio();
-      const target = ev.target as HTMLElement | null;
-      if (!target) return;
-      const interactive = target.closest('button, a, select, label, [role="button"], article');
-      if (interactive) {
-        playTikSound();
-      }
     };
-    document.addEventListener('pointerdown', onPointerDown, { passive: true });
+    document.addEventListener('pointerdown', onPointerDown, { passive: true, once: true });
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, []);
 
@@ -3025,15 +3014,6 @@ export default function App() {
 
         <OfflineIndicator />
         <BottomAppDownloadToast visible={!showSplash && activeTab !== 'home'} />
-        <WelcomeVoiceButton
-          readyToPlay={!showSplash}
-          soundMuted={soundMuted}
-          hidden={activeTab === 'admin'}
-          onSetSoundMuted={(next) => {
-            setSoundMuted(next);
-            setSoundMutedState(next);
-          }}
-        />
 
         {/* Product Detail & Content-Locked Checkout Modal */}
         <ProductModal

@@ -644,66 +644,85 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative w-76 max-w-[85vw] bg-white dark:bg-[#05060A] h-full shadow-[20px_0_50px_rgba(0,0,0,0.94)] flex flex-col z-10 border-r border-slate-100 dark:border-[#F5C542]/45"
+              className="relative w-[308px] max-w-[86vw] bg-[#06040D] h-full shadow-[20px_0_55px_rgba(0,0,0,0.96),4px_0_24px_rgba(168,85,247,0.22)] flex flex-col z-10 border-r-[1.5px] border-[#F8D264]/75 overflow-hidden"
             >
-              <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-[#F5C542]/28 flex items-center justify-between bg-slate-50/70 dark:bg-gradient-to-r dark:from-[#1B1406] dark:via-[#08090F] dark:to-[#071127]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSetDrawerOpen(false);
-                    onOpenHiddenAdmin();
-                  }}
-                  className="flex items-center gap-2.5 text-left active:scale-95 transition-transform min-w-0"
-                >
-                  {storeLogoUrl && (
-                    <div className="w-9 h-9 rounded-xl p-[1.5px] bg-gradient-to-br from-[#FFF1C2] via-[#C69132] to-[#724D12] shadow-[0_0_12px_rgba(235,193,102,0.38)] shrink-0">
-                      <img
-                        src={storeLogoUrl}
-                        alt={brandName}
-                        className="w-full h-full rounded-[10px] object-cover"
-                      />
-                    </div>
-                  )}
-                  <span className="font-luxury font-bold text-sm fk-gold-text truncate">
-                    {brandName}
-                  </span>
-                </button>
+              {/* Top & Bottom Silk Wave Ambient Glows */}
+              <svg
+                viewBox="0 0 310 110"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 inset-x-0 w-full h-24 opacity-90 z-0"
+              >
+                <defs>
+                  <linearGradient id="drwTopWave" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#4C1D95" stopOpacity="0.15" />
+                    <stop offset="55%" stopColor="#9333EA" stopOpacity="0.7" />
+                    <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.35" />
+                  </linearGradient>
+                </defs>
+                <path d="M0 0 H310 V52 C245 78, 175 18, 0 88 Z" fill="url(#drwTopWave)" />
+                <path d="M0 86 C140 24, 232 82, 310 42" stroke="#FDE047" strokeWidth="1.6" strokeOpacity="0.75" />
+              </svg>
+
+              <svg
+                viewBox="0 0 310 90"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-20 opacity-90 z-0"
+              >
+                <defs>
+                  <linearGradient id="drwBotWave" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#6D28D9" stopOpacity="0.82" />
+                    <stop offset="52%" stopColor="#9333EA" stopOpacity="0.78" />
+                    <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.52" />
+                  </linearGradient>
+                </defs>
+                <path d="M0 90 V42 C72 16, 178 72, 310 22 V90 Z" fill="url(#drwBotWave)" />
+                <path d="M0 54 C96 18, 200 68, 310 18" stroke="#FDE047" strokeWidth="1.8" strokeOpacity="0.85" />
+              </svg>
+
+              {/* Compact Drawer Close Row (no duplicate top logo/name) */}
+              <div className="relative z-10 px-3.5 pt-2.5 pb-1 flex items-center justify-end">
                 <button
                   type="button"
                   onClick={() => onSetDrawerOpen(false)}
-                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-500 dark:text-amber-200 hover:bg-slate-100 dark:hover:bg-white/10"
+                  aria-label="Close navigation menu"
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-[#0C0916]/85 border border-[#F8D264]/45 text-[#FEF08A] hover:bg-white/10 active:scale-90 transition-transform cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               {settings.audio_url && (
-                <div className="px-4 py-3 bg-purple-50/70 dark:bg-purple-500/15 border-b border-purple-200/60 dark:border-amber-300/20 flex items-center justify-between gap-2">
+                <div className="relative z-10 mx-3.5 mb-2 px-3 py-2 rounded-xl bg-[#1A0D33]/85 border border-[#C084FC]/45 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-[#F4CE74] block">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#FFE066] block">
                       Store Audio
                     </span>
-                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate block">
+                    <span className="text-[11px] font-semibold text-white truncate block">
                       {settings.audio_title || 'Background Track'}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={toggleAudio}
-                    className="px-3 py-1.5 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center gap-1 shrink-0"
+                    className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[#FFF099] via-[#F5C542] to-[#E59E16] text-[#1A1102] text-[11px] font-black flex items-center gap-1 shrink-0 cursor-pointer"
                   >
-                    {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    {audioPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                     {audioPlaying ? 'Pause' : 'Play'}
                   </button>
                 </div>
               )}
 
-              <div className="p-4 border-b border-slate-100 dark:border-amber-300/15">
+              {/* Profile & Wallet Card */}
+              <div className="relative z-10 px-3.5 pb-3">
                 {user && walletDisplay ? (
-                  <div className="fk-card-3d rounded-2xl p-3.5 space-y-2.5">
+                  <div className="rounded-2xl bg-[#0A0814]/92 border border-[#F8D264]/50 p-3 space-y-2.5 shadow-[0_6px_22px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)]">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-9 h-9 rounded-full p-[1.5px] bg-gradient-to-br from-[#FFF1C2] via-[#C69132] to-[#724D12] shrink-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-full p-[2px] bg-gradient-to-br from-[#FFF9C4] via-[#F5C542] to-[#B45309] shrink-0 shadow-[0_0_10px_rgba(248,210,100,0.35)]">
                           {user.avatar_url ? (
                             <img
                               src={user.avatar_url}
@@ -711,16 +730,16 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                               className="w-full h-full rounded-full object-cover"
                             />
                           ) : (
-                            <span className="w-full h-full rounded-full bg-gradient-to-br from-purple-700 to-indigo-950 text-[#F7DC94] text-xs font-extrabold flex items-center justify-center">
+                            <span className="w-full h-full rounded-full bg-gradient-to-br from-purple-700 to-indigo-950 text-[#FFE066] text-xs font-black flex items-center justify-center">
                               {user.username.slice(0, 1).toUpperCase()}
                             </span>
                           )}
                         </div>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[120px]">
+                        <span className="text-[12.5px] font-extrabold text-white truncate max-w-[112px]">
                           @{user.username}
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full fk-price-pill-3d text-[11px] font-mono font-extrabold tabular-nums shrink-0">
+                      <span className="px-2.5 py-1 rounded-full bg-[#06040D] border border-[#F8D264]/60 text-[11.5px] font-mono font-black text-[#FFE066] tabular-nums shrink-0 shadow-[0_0_10px_rgba(248,210,100,0.18)]">
                         {walletDisplay.primary}
                       </span>
                     </div>
@@ -731,8 +750,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                           onSelectTab('wallet');
                           onSetDrawerOpen(false);
                         }}
-                        className="flex-1 py-2 px-3 rounded-xl fk-btn-violet-3d text-xs font-bold"
+                        className="flex-1 h-9 px-3 rounded-xl bg-gradient-to-b from-[#FFF3A1] via-[#F5C542] to-[#D98A0C] text-[#1A1102] text-[12.5px] font-black flex items-center justify-center gap-1.5 shadow-[0_0_16px_rgba(248,210,100,0.42)] active:scale-95 transition-transform cursor-pointer"
                       >
+                        <Wallet className="w-4 h-4" />
                         Add Funds
                       </button>
                       <button
@@ -741,9 +761,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                           onLogout();
                           onSetDrawerOpen(false);
                         }}
-                        className="py-2 px-3 rounded-xl fk-pill-dark-3d text-slate-700 dark:text-[#F5EFE0] text-xs font-semibold flex items-center gap-1"
+                        className="h-9 px-3.5 rounded-xl bg-[#0B0815] border border-[#F8D264]/55 text-white text-[12px] font-bold flex items-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
                       >
-                        <LogOut className="w-3.5 h-3.5" />
+                        <LogOut className="w-3.5 h-3.5 text-[#FFE066]" />
                         Out
                       </button>
                     </div>
@@ -755,7 +775,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                       onOpenAuth();
                       onSetDrawerOpen(false);
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl fk-btn-gold-3d text-sm font-extrabold flex items-center justify-center gap-2"
+                    className="w-full h-11 px-4 rounded-xl bg-gradient-to-b from-[#FFF3A1] via-[#F5C542] to-[#D98A0C] text-[#1A1102] text-sm font-black flex items-center justify-center gap-2 shadow-[0_0_18px_rgba(248,210,100,0.45)] cursor-pointer"
                   >
                     <LogIn className="w-4 h-4" />
                     Continue with Email
@@ -763,7 +783,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 )}
               </div>
 
-              <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-1.5">
+              {/* Navigation Items */}
+              <div className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-3.5 py-1 space-y-0.5">
                 {[
                   { id: 'home' as ActiveTab, label: 'Storefront Home', icon: Home },
                   { id: 'catalog' as ActiveTab, label: 'VIP Shop & Apps', icon: ShoppingBag },
@@ -772,9 +793,10 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   { id: 'wallet' as ActiveTab, label: 'Fast Wallet & Top-Up', icon: Wallet },
                   { id: 'purchases' as ActiveTab, label: 'My Purchases Vault', icon: PackageCheck },
                   { id: 'account' as ActiveTab, label: 'VIP Account Settings', icon: User },
-                ].map((item) => {
+                ].map((item, idx, arr) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
+                  const isLast = idx === arr.length - 1;
                   return (
                     <button
                       key={item.id}
@@ -783,17 +805,27 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         onSelectTab(item.id);
                         onSetDrawerOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 text-[13px] font-bold transition-all active:scale-[0.98] cursor-pointer ${
                         active
-                          ? 'fk-pill-violet-active'
-                          : 'text-slate-700 dark:text-[#E7DCF7] hover:bg-slate-50 dark:hover:bg-white/6 border border-transparent hover:border-amber-300/20'
+                          ? 'rounded-full bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-[#4C1D95] border border-[#F8D264]/85 text-white shadow-[0_0_20px_rgba(147,51,234,0.6),0_4px_12px_rgba(248,210,100,0.22)] my-1'
+                          : `text-white/95 hover:text-[#FEF08A] hover:bg-white/5 ${
+                              !isLast ? 'border-b border-white/10' : ''
+                            }`
                       }`}
                     >
-                      <span className="flex items-center gap-3">
-                        <Icon className={`w-4 h-4 ${active ? 'text-[#F8DF9D]' : 'text-amber-600/80 dark:text-amber-300/75'}`} />
-                        {item.label}
+                      <span className="flex items-center gap-3 min-w-0">
+                        <Icon
+                          className={`w-[18px] h-[18px] shrink-0 ${
+                            active ? 'text-[#FFE066]' : 'text-[#F5C542]'
+                          }`}
+                        />
+                        <span className="truncate">{item.label}</span>
                       </span>
-                      <ChevronRight className={`w-4 h-4 ${active ? 'text-amber-200' : 'text-slate-400'}`} />
+                      <ChevronRight
+                        className={`w-4 h-4 shrink-0 ${
+                          active ? 'text-[#FEF08A]' : 'text-white/80'
+                        }`}
+                      />
                     </button>
                   );
                 })}
@@ -804,18 +836,18 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     onSetDrawerOpen(false);
                     onOpenLiveScreen();
                   }}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left font-semibold fk-card-violet-3d text-purple-800 dark:text-purple-100 transition-transform active:scale-[0.98]"
+                  className="w-full mt-1.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left font-bold bg-[#1D0F38]/85 border border-[#C084FC]/45 text-white transition-transform active:scale-[0.98] cursor-pointer"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Monitor className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-200" />
+                    <Monitor className="w-[18px] h-[18px] shrink-0 text-[#C084FC]" />
                     <span className="min-w-0">
-                      <span className="block text-sm leading-tight">Live Stream Tutorial</span>
-                      <span className="block text-[10px] font-medium text-purple-600 dark:text-purple-200/85 truncate">
+                      <span className="block text-[12.5px] leading-tight">Live Stream Tutorial</span>
+                      <span className="block text-[9.5px] font-medium text-purple-200/80 truncate">
                         Deposit aur App Buy Karne Ka Tarika
                       </span>
                     </span>
                   </span>
-                  <ChevronRight className="w-4 h-4 text-purple-300 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[#C084FC] shrink-0" />
                 </button>
 
                 {isAdmin && (
@@ -829,50 +861,50 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                         onOpenHiddenAdmin();
                       }
                     }}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-800 dark:text-[#F7DC94] fk-card-gold-3d transition-transform active:scale-[0.98]"
+                    className="w-full mt-1.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-black text-[#FFE066] bg-[#1C1406]/85 border border-[#F8D264]/45 transition-transform active:scale-[0.98] cursor-pointer"
                   >
                     <span className="flex items-center gap-3">
-                      <BarChart3 className="w-4 h-4" />
+                      <BarChart3 className="w-[18px] h-[18px]" />
                       Analytics
                     </span>
-                    <ChevronRight className="w-4 h-4 text-amber-300" />
+                    <ChevronRight className="w-4 h-4 text-[#FFE066]" />
                   </button>
                 )}
               </div>
 
-              {/* Quick Controls Footer in Drawer */}
-              <div className="p-3 border-t border-slate-100 dark:border-amber-300/20 space-y-2 bg-slate-50/70 dark:bg-[#0B0716]/95">
+              {/* Stacked Gold Footer Controls */}
+              <div className="relative z-10 px-3.5 pt-2.5 pb-4 space-y-2">
                 {isValidOwnerContactNumber(settings.owner_contact_number) ? (
                   <a
                     href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2.5 px-3 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center justify-center gap-1.5"
+                    className="w-full h-10 px-3 rounded-xl bg-gradient-to-b from-[#FFF3A1] via-[#F5C542] to-[#D98A0C] text-[#1A1102] text-[12px] font-black flex items-center justify-center gap-2 shadow-[0_0_16px_rgba(248,210,100,0.42)] active:scale-[0.98] transition-transform"
                   >
-                    <Headphones className="w-3.5 h-3.5" />
-                    Support 24/7 ({settings.owner_contact_number})
+                    <Headphones className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Support 24/7 ({settings.owner_contact_number})</span>
                   </a>
                 ) : (
                   <button
                     type="button"
                     disabled
-                    className="w-full py-2 px-3 rounded-xl fk-well-3d text-slate-400 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
+                    className="w-full h-10 px-3 rounded-xl bg-[#0D0B14] border border-[#F8D264]/25 text-white/45 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     Support 24/7 (Not Set)
                   </button>
                 )}
 
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl fk-well-3d">
+                <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-full bg-[#090710]/95 border border-[#F8D264]/50">
                   {(['USD', 'PKR', 'BOTH'] as CurrencyMode[]).map((mode) => (
                     <button
                       key={mode}
                       type="button"
                       onClick={() => onSelectCurrencyMode(mode)}
-                      className={`py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                      className={`h-8 rounded-full text-[11.5px] font-black transition-all cursor-pointer ${
                         settings.currency_mode === mode
-                          ? 'fk-btn-gold-3d'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-gradient-to-b from-[#FFF3A1] via-[#F5C542] to-[#D98A0C] text-[#1A1102] shadow-[0_0_12px_rgba(248,210,100,0.45)]'
+                          : 'text-white/90 hover:text-[#FEF08A]'
                       }`}
                     >
                       {mode}
@@ -880,23 +912,26 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                   ))}
                 </div>
 
-                <PWAInstallButton />
-                <div className="flex items-center gap-2">
+                <div className="[&_a]:!rounded-xl [&_a]:!bg-gradient-to-b [&_a]:!from-[#FFF3A1] [&_a]:!via-[#F5C542] [&_a]:!to-[#D98A0C] [&_a]:!text-[#1A1102] [&_a]:!font-black [&_a]:!h-10 [&_a]:!py-0 [&_a]:!shadow-[0_0_16px_rgba(248,210,100,0.42)]">
+                  <PWAInstallButton />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={onToggleDarkMode}
-                    className="flex-1 py-2 px-3 rounded-xl fk-pill-dark-3d text-xs font-semibold text-slate-700 dark:text-[#F5EFE0] flex items-center justify-center gap-1.5"
+                    className="h-9 px-3 rounded-full bg-[#090710]/92 border border-[#F8D264]/55 text-[12px] font-bold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
                   >
-                    {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Moon className="w-3.5 h-3.5" />}
+                    {darkMode ? <Sun className="w-3.5 h-3.5 text-[#FFE066]" /> : <Moon className="w-3.5 h-3.5 text-[#FFE066]" />}
                     {darkMode ? 'Light' : 'Night'}
                   </button>
                   <button
                     type="button"
                     onClick={onToggleSoundMute}
-                    className="flex-1 py-2 px-3 rounded-xl fk-pill-dark-3d text-xs font-semibold text-slate-700 dark:text-[#F5EFE0] flex items-center justify-center gap-1.5"
+                    className="h-9 px-3 rounded-full bg-[#090710]/92 border border-[#F8D264]/55 text-[12px] font-bold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
                   >
-                    {soundMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-400" /> : <Volume2 className="w-3.5 h-3.5 text-amber-300" />}
-                    {soundMuted ? 'Muted' : 'Click FX'}
+                    {soundMuted ? <VolumeX className="w-3.5 h-3.5 text-white/75" /> : <Volume2 className="w-3.5 h-3.5 text-[#FFE066]" />}
+                    {soundMuted ? 'Muted' : 'Sound'}
                   </button>
                 </div>
               </div>

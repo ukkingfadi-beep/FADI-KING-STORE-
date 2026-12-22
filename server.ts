@@ -45,10 +45,6 @@ import {
   validateReceiptFields,
   verifyVerificationToken,
 } from './server/receiptScanCore.ts';
-import {
-  getOrSynthesizeWelcomeVoice,
-  getWelcomeVoicePublicStatus,
-} from './server/welcomeVoiceCore.ts';
 
 seedInitialData();
 
@@ -3122,42 +3118,6 @@ app.post('/api/og/refresh', async (_req, res) => {
   invalidateOgMetaCache();
   const meta = await fetchLiveOgMeta(canManualRefreshNow());
   res.json({ ok: true, meta });
-});
-
-app.get('/api/welcome-voice', async (req, res) => {
-  try {
-    const action = typeof req.query.action === 'string' ? req.query.action.trim().toLowerCase() : '';
-    if (action === 'status') {
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({ ok: true, ...getWelcomeVoicePublicStatus() });
-      return;
-    }
-
-    const result = await getOrSynthesizeWelcomeVoice();
-    if (!result.ok) {
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(result.status).json({
-        ok: false,
-        configured: result.configured,
-        errorCode: result.errorCode,
-        error: result.error,
-      });
-      return;
-    }
-
-    res.setHeader('Content-Type', result.contentType);
-    res.setHeader('Content-Length', String(result.buffer.length));
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=21600');
-    res.setHeader('X-Voice-Cache', result.fromCache ? 'HIT' : 'MISS');
-    res.status(200).send(result.buffer);
-  } catch (err) {
-    console.error('[express /api/welcome-voice] error:', err);
-    res.status(500).json({
-      ok: false,
-      configured: false,
-      error: 'Temporary welcome voice error.',
-    });
-  }
 });
 
 // Guarantee any error on /api/* (including malformed JSON or oversized payload) returns valid JSON
