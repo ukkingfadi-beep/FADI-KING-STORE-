@@ -168,6 +168,7 @@ import {
 } from './components/LuxuryPrimitives';
 import heroRoyalCrownStage from './assets/images/hero_royal_crown_stage_1797809293726.jpg';
 import royalGoldCrownAlpha from './assets/images/royal_gold_crown_alpha.png';
+import neonVipEnergyBg from './assets/images/neon_vip_energy_bg.jpg';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -1645,6 +1646,22 @@ export default function App() {
           />
         )}
       </AnimatePresence>
+
+      {/* 8K Neon Electric Ribbon Backdrop (Visible on storefront views when no custom wallpaper overrides) */}
+      {!settings.wallpaper_url && activeTab !== 'admin' && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-0 pointer-events-none overflow-hidden"
+        >
+          <img
+            src={neonVipEnergyBg}
+            alt=""
+            decoding="async"
+            className="w-full h-full object-cover object-center opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#030308]/45 to-[#030308]/30" />
+        </div>
+      )}
 
       {/* Custom Uploaded Wallpaper Layer */}
       {settings.wallpaper_url && (
