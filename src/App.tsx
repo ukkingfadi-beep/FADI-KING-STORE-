@@ -149,6 +149,7 @@ import { ToolManagerDashboard } from './components/ToolManagerDashboard';
 import { BottomAppDownloadToast, OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { ResolvedAudio, ResolvedImage, ResolvedVideo } from './components/ResolvedMedia';
 import { InfinitySplashScreen } from './components/InfinitySplashScreen';
+import { WelcomeVoiceButton } from './components/WelcomeVoiceButton';
 import { getPolishedBannerCopy } from './lib/productPolish';
 import { LiveScreenModal } from './components/LiveScreenModal';
 import { BannedAccountScreen } from './components/BannedAccountScreen';
@@ -168,7 +169,7 @@ import {
 } from './components/LuxuryPrimitives';
 import heroRoyalCrownStage from './assets/images/hero_royal_crown_stage_1797809293726.jpg';
 import royalGoldCrownAlpha from './assets/images/royal_gold_crown_alpha.png';
-import neonVipEnergyBg from './assets/images/neon_vip_energy_bg.jpg';
+import neonVipEnergyBg from './assets/images/neon_vip_highcolor_bg.jpg';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Smartphone,
@@ -1657,9 +1658,9 @@ export default function App() {
             src={neonVipEnergyBg}
             alt=""
             decoding="async"
-            className="w-full h-full object-cover object-center opacity-80"
+            className="w-full h-full object-cover object-center opacity-95"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#030308]/45 to-[#030308]/30" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#020206]/30 to-transparent" />
         </div>
       )}
 
@@ -3024,6 +3025,15 @@ export default function App() {
 
         <OfflineIndicator />
         <BottomAppDownloadToast visible={!showSplash && activeTab !== 'home'} />
+        <WelcomeVoiceButton
+          readyToPlay={!showSplash}
+          soundMuted={soundMuted}
+          hidden={activeTab === 'admin'}
+          onSetSoundMuted={(next) => {
+            setSoundMuted(next);
+            setSoundMutedState(next);
+          }}
+        />
 
         {/* Product Detail & Content-Locked Checkout Modal */}
         <ProductModal
