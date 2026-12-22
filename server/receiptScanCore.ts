@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import { GoogleGenAI } from '@google/genai';
 
 export const RECEIPT_MIN_BYTES = 100 * 1024; // 100 KB
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -214,13 +213,31 @@ export function evaluateSenderMatch(
   return 'NOT_VISIBLE';
 }
 
-function getGeminiClient(): GoogleGenAI | null {
+export class ReceiptScanTimeoutError extends Error {
+  constructor(message = 'AI receipt scan timed out.') {
+    super(message);
+    this.name = 'ReceiptScanTimeoutError';
+  }
+}
+
+type GeminiClientLike = {
+  interactions: {
+    create: (params: Record<string, unknown>) => Promise<{ output_text?: string }>;
+  };
+};
+
+async function getGeminiClient(): Promise<GeminiClientLike | null> {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return null;
+  const mod = await import('@google/genai');
+  const GoogleGenAI = mod.GoogleGenAI;
+  if (typeof GoogleGenAI !== 'function') {
+    throw new Error('Gemini SDK could not be initialized on this server.');
+  }
   return new GoogleGenAI({
     apiKey: key,
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  }) as unknown as GeminiClientLike;
 }
 
 function parseJsonSafe(raw: string): Record<string, unknown> | null {
@@ -331,8 +348,9 @@ export async function scanReceiptWithGeminiVision(params: {
   expectedSenderMobile: string;
   paymentMethod: string;
   expectedDatePkt?: string;
+  timeoutMs?: number;
 }): Promise<ServerReceiptValidationResult> {
-  const ai = getGeminiClient();
+  const ai = await getGeminiClient();
   if (!ai) {
     throw new Error(
       'Receipt scanner service is temporarily unavailable. Please ensure the server AI key is configured.'
@@ -340,6 +358,8 @@ export async function scanReceiptWithGeminiVision(params: {
   }
 
   const expectedDatePkt = params.expectedDatePkt || getTodayPktIso();
+  const timeoutMs =
+    typeof params.timeoutMs === 'number' && params.timeoutMs > 1000 ? params.timeoutMs : 18000;
 
   const prompt = [
     'You are a strict anti-fraud payment receipt auditor for a Pakistani digital store (FADI KING STORE).',
@@ -356,51 +376,61 @@ export async function scanReceiptWithGeminiVision(params: {
     'Return strictly valid JSON matching the schema.',
   ].join('\n');
 
-  const interaction = await ai.interactions.create({
-    model: 'gemini-helium',
-    store: false,
-    input: [
-      {
-        type: 'image',
-        mime_type: params.mimeType,
-        data: params.imageBase64,
-      },
-      {
-        type: 'text',
-        text: prompt,
-      },
-    ],
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          isGenuineReceipt: { type: 'boolean' },
-          isReadable: { type: 'boolean' },
-          detectedProvider: { type: 'string' },
-          extractedTid: { type: 'string' },
-          extractedAmountPkr: { type: 'number' },
-          extractedDateIso: { type: 'string' },
-          extractedDateRaw: { type: 'string' },
-          extractedSenderRaw: { type: 'string' },
-          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-          rejectionReason: { type: 'string' },
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const interaction = await Promise.race([
+    ai.interactions.create({
+      model: 'gemini-helium',
+      store: false,
+      input: [
+        {
+          type: 'image',
+          mime_type: params.mimeType,
+          data: params.imageBase64,
         },
-        required: [
-          'isGenuineReceipt',
-          'isReadable',
-          'detectedProvider',
-          'extractedTid',
-          'extractedAmountPkr',
-          'extractedDateIso',
-          'extractedDateRaw',
-          'extractedSenderRaw',
-          'confidence',
-          'rejectionReason',
-        ],
+        {
+          type: 'text',
+          text: prompt,
+        },
+      ],
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            isGenuineReceipt: { type: 'boolean' },
+            isReadable: { type: 'boolean' },
+            detectedProvider: { type: 'string' },
+            extractedTid: { type: 'string' },
+            extractedAmountPkr: { type: 'number' },
+            extractedDateIso: { type: 'string' },
+            extractedDateRaw: { type: 'string' },
+            extractedSenderRaw: { type: 'string' },
+            confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+            rejectionReason: { type: 'string' },
+          },
+          required: [
+            'isGenuineReceipt',
+            'isReadable',
+            'detectedProvider',
+            'extractedTid',
+            'extractedAmountPkr',
+            'extractedDateIso',
+            'extractedDateRaw',
+            'extractedSenderRaw',
+            'confidence',
+            'rejectionReason',
+          ],
+        },
       },
-    },
+    }),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new ReceiptScanTimeoutError('AI receipt scan timed out before completing.'));
+      }, timeoutMs);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
   });
 
   const rawText = interaction.output_text || '';

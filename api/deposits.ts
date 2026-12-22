@@ -8,6 +8,7 @@ import {
   DEPOSIT_MAX_FAILED_ATTEMPTS,
   RECEIPT_MAX_BYTES,
   RECEIPT_MIN_BYTES,
+  ReceiptScanTimeoutError,
   detectImageMagicMime,
   getTodayPktIso,
   scanReceiptWithGeminiVision,
@@ -30,47 +31,90 @@ function sendJson(
   payload: unknown,
   cacheControl?: string
 ): void {
-  res.statusCode = statusCode;
-  res.setHeader('Content-Type', 'application/json');
-  if (cacheControl) {
-    res.setHeader('Cache-Control', cacheControl);
+  if (res.writableEnded) return;
+  try {
+    if (!res.headersSent) {
+      res.statusCode = statusCode;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      if (cacheControl) {
+        res.setHeader('Cache-Control', cacheControl);
+      }
+    }
+    res.end(JSON.stringify(payload));
+  } catch (err) {
+    console.error('[api/deposits] failed to serialize JSON response:', err);
+    if (!res.writableEnded) {
+      res.end('{"ok":false,"error":"Internal server error."}');
+    }
   }
-  res.end(JSON.stringify(payload));
 }
+
+type ReadBodyResult =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; status: number; error: string };
 
 function readJsonBody(
   req: ReqWithExtras,
   maxBytes = MAX_DEPOSIT_BODY_BYTES
-): Promise<Record<string, unknown>> {
-  if (req.body && typeof req.body === 'object') {
-    return Promise.resolve(req.body as Record<string, unknown>);
+): Promise<ReadBodyResult> {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    return Promise.resolve({ ok: true, data: req.body as Record<string, unknown> });
   }
-  if (typeof req.body === 'string') {
+  if (typeof req.body === 'string' || Buffer.isBuffer(req.body)) {
+    const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : req.body;
+    if (Buffer.byteLength(raw, 'utf8') > maxBytes) {
+      return Promise.resolve({
+        ok: false,
+        status: 413,
+        error: 'Request payload is too large. Please upload a smaller receipt image (under 3 MB).',
+      });
+    }
     try {
-      const parsed = JSON.parse(req.body) as unknown;
-      return Promise.resolve(
-        parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
-      );
+      const parsed = raw ? (JSON.parse(raw) as unknown) : {};
+      return Promise.resolve({
+        ok: true,
+        data: parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {},
+      });
     } catch {
-      return Promise.resolve({});
+      return Promise.resolve({ ok: false, status: 400, error: 'Malformed JSON request body.' });
     }
   }
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let total = 0;
+    let overflowed = false;
     req.on('data', (chunk: Buffer) => {
       total += chunk.length;
-      if (total <= maxBytes) chunks.push(chunk);
+      if (total > maxBytes) {
+        overflowed = true;
+        chunks.length = 0;
+        return;
+      }
+      chunks.push(chunk);
     });
     req.on('end', () => {
+      if (overflowed) {
+        resolve({
+          ok: false,
+          status: 413,
+          error: 'Request payload is too large. Please upload a smaller receipt image (under 3 MB).',
+        });
+        return;
+      }
       try {
         const raw = Buffer.concat(chunks).toString('utf8');
-        resolve(raw ? (JSON.parse(raw) as Record<string, unknown>) : {});
+        const parsed = raw ? (JSON.parse(raw) as unknown) : {};
+        resolve({
+          ok: true,
+          data: parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {},
+        });
       } catch {
-        resolve({});
+        resolve({ ok: false, status: 400, error: 'Malformed JSON request body.' });
       }
     });
-    req.on('error', () => resolve({}));
+    req.on('error', () => {
+      resolve({ ok: false, status: 400, error: 'Could not read request body.' });
+    });
   });
 }
 
@@ -155,7 +199,18 @@ async function handleVerifyReceipt(req: ReqWithExtras, res: ServerResponse): Pro
     return;
   }
 
-  const body = await readJsonBody(req);
+  const bodyResult = await readJsonBody(req);
+  if (!bodyResult.ok) {
+    sendJson(res, bodyResult.status, {
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      fallbackPendingAllowed: bodyResult.status >= 500,
+      error: bodyResult.error,
+      reason: bodyResult.error,
+    });
+    return;
+  }
+  const body = bodyResult.data;
   const tid = String(body.tid ?? '').trim();
   const amountPkr = Number(body.amountPkr);
   const senderName = String(body.senderName ?? '').trim();
@@ -199,7 +254,17 @@ async function handleVerifyReceipt(req: ReqWithExtras, res: ServerResponse): Pro
     return;
   }
 
-  const buffer = Buffer.from(strippedBase64, 'base64');
+  let buffer: Buffer;
+  try {
+    buffer = Buffer.from(strippedBase64, 'base64');
+  } catch {
+    sendJson(res, 400, {
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      reason: 'Could not decode uploaded receipt image. Please upload a valid JPG or PNG file.',
+    });
+    return;
+  }
   if (buffer.length < RECEIPT_MIN_BYTES) {
     sendJson(res, 400, {
       ok: false,
@@ -235,6 +300,7 @@ async function handleVerifyReceipt(req: ReqWithExtras, res: ServerResponse): Pro
       expectedAmountPkr: amountPkr,
       expectedSenderMobile: senderMobile,
       paymentMethod,
+      timeoutMs: process.env.VERCEL ? 8000 : 15000,
     });
 
     if (!scanResult.ok) {
@@ -259,11 +325,18 @@ async function handleVerifyReceipt(req: ReqWithExtras, res: ServerResponse): Pro
       verificationToken,
     });
   } catch (err) {
+    const isTimeout = err instanceof ReceiptScanTimeoutError;
     console.error('[api/deposits?action=verify-receipt] AI scan error:', err);
-    sendJson(res, 503, {
+    sendJson(res, isTimeout ? 504 : 503, {
       ok: false,
       aiStatus: 'UNVERIFIED',
-      reason: 'Automated receipt scanner is temporarily unavailable. Please try again in a moment.',
+      fallbackPendingAllowed: true,
+      error: isTimeout
+        ? 'AI receipt scanner timed out.'
+        : 'Automated receipt scanner is temporarily unavailable.',
+      reason: isTimeout
+        ? 'AI receipt scanner timed out. Your receipt can still be saved as Pending for manual Admin review.'
+        : 'Automated receipt scanner is temporarily unavailable. Your receipt can still be saved as Pending for manual Admin review.',
     });
   }
 }
@@ -280,7 +353,12 @@ async function handleRecordPending(req: ReqWithExtras, res: ServerResponse): Pro
     return;
   }
 
-  const body = await readJsonBody(req, 64 * 1024);
+  const bodyResult = await readJsonBody(req, 64 * 1024);
+  if (!bodyResult.ok) {
+    sendJson(res, bodyResult.status, { error: bodyResult.error });
+    return;
+  }
+  const body = bodyResult.data;
   const verificationToken = String(body.verificationToken ?? '').trim();
   const tid = String(body.tid ?? '').trim();
   const depositId = String(body.depositId ?? '').trim();
@@ -305,16 +383,20 @@ async function handleRecordPending(req: ReqWithExtras, res: ServerResponse): Pro
     Number.isFinite(amountUsd) &&
     amountUsd > 0
   ) {
-    const autoRes = await autoApproveDepositInFirestoreServer({
-      depositId,
-      userId: fbUser.uid,
-      amountApprovedUsd: amountUsd,
-      paymentMethod: paymentMethod || 'Verified Receipt',
-      tid,
-      adminNote: `AUTO-APPROVED: Date, TID, Sender & Amount matched (PKT ${getTodayPktIso()}).`,
-    });
-    if (autoRes.applied) {
-      autoApprovedOnServer = true;
+    try {
+      const autoRes = await autoApproveDepositInFirestoreServer({
+        depositId,
+        userId: fbUser.uid,
+        amountApprovedUsd: amountUsd,
+        paymentMethod: paymentMethod || 'Verified Receipt',
+        tid,
+        adminNote: `AUTO-APPROVED: Date, TID, Sender & Amount matched (PKT ${getTodayPktIso()}).`,
+      });
+      if (autoRes.applied) {
+        autoApprovedOnServer = true;
+      }
+    } catch (err) {
+      console.error('[api/deposits?action=record-pending] auto-approve error:', err);
     }
   }
 
@@ -331,20 +413,33 @@ async function handleRecordPending(req: ReqWithExtras, res: ServerResponse): Pro
 }
 
 export default async function handler(req: ReqWithExtras, res: ServerResponse): Promise<void> {
-  const action = resolveAction(req);
-  if (action === 'cooldown') {
-    await handleCooldown(req, res);
-    return;
+  try {
+    const action = resolveAction(req);
+    if (action === 'cooldown') {
+      await handleCooldown(req, res);
+      return;
+    }
+    if (action === 'verify-receipt') {
+      await handleVerifyReceipt(req, res);
+      return;
+    }
+    if (action === 'record-pending') {
+      await handleRecordPending(req, res);
+      return;
+    }
+    sendJson(res, 404, {
+      ok: false,
+      error: 'Unknown deposits action. Use cooldown, verify-receipt, or record-pending.',
+    });
+  } catch (err) {
+    console.error('[api/deposits] unhandled handler error:', err);
+    sendJson(res, 500, {
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      fallbackPendingAllowed: true,
+      error: 'Receipt verification service encountered a temporary server error.',
+      reason:
+        'Automated receipt scanner encountered a temporary error. Your receipt can still be submitted as Pending for manual Admin review.',
+    });
   }
-  if (action === 'verify-receipt') {
-    await handleVerifyReceipt(req, res);
-    return;
-  }
-  if (action === 'record-pending') {
-    await handleRecordPending(req, res);
-    return;
-  }
-  sendJson(res, 404, {
-    error: 'Unknown deposits action. Use cooldown, verify-receipt, or record-pending.',
-  });
 }

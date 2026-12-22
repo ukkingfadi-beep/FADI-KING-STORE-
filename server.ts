@@ -2576,11 +2576,18 @@ app.post('/api/deposits/verify-receipt', async (req, res) => {
       verificationToken,
     });
   } catch (err) {
+    const isTimeout = err instanceof Error && err.name === 'ReceiptScanTimeoutError';
     console.error('[deposit verify-receipt] AI scan error:', err);
-    res.status(503).json({
+    res.status(isTimeout ? 504 : 503).json({
       ok: false,
       aiStatus: 'UNVERIFIED',
-      reason: 'Automated receipt scanner is temporarily unavailable. Please try again in a moment.',
+      fallbackPendingAllowed: true,
+      error: isTimeout
+        ? 'AI receipt scanner timed out.'
+        : 'Automated receipt scanner is temporarily unavailable.',
+      reason: isTimeout
+        ? 'AI receipt scanner timed out. Your receipt can still be submitted as Pending for manual Admin review.'
+        : 'Automated receipt scanner is temporarily unavailable. Your receipt can still be submitted as Pending for manual Admin review.',
     });
   }
 });
@@ -2642,28 +2649,32 @@ app.post('/api/deposits/record-pending', async (req, res) => {
     Number.isFinite(amountUsd) &&
     amountUsd > 0
   ) {
-    const autoRes = await autoApproveDepositInFirestoreServer({
-      depositId,
-      userId: fbUser.uid,
-      amountApprovedUsd: amountUsd,
-      paymentMethod: paymentMethod || 'Verified Receipt',
-      tid,
-      adminNote: `AUTO-APPROVED: Date, TID, Sender & Amount matched (PKT ${getTodayPktIso()}).`,
-    });
-    if (autoRes.applied) {
-      autoApprovedOnServer = true;
-      db.prepare('UPDATE deposit_used_tids SET status = ? WHERE tid = ?').run('auto_approved', tid);
-      clearDepositCooldownForUser(fbUser.uid);
-      if (verifiedPayload.auditId) {
-        db.prepare(
-          'UPDATE deposit_audit_logs SET decision = ?, actor_email = ?, reason = ? WHERE id = ?'
-        ).run(
-          'AUTO_APPROVED',
-          'auto-pipeline',
-          `Auto-approved & credited $${amountUsd.toFixed(2)} automatically after all receipt checks passed.`,
-          verifiedPayload.auditId
-        );
+    try {
+      const autoRes = await autoApproveDepositInFirestoreServer({
+        depositId,
+        userId: fbUser.uid,
+        amountApprovedUsd: amountUsd,
+        paymentMethod: paymentMethod || 'Verified Receipt',
+        tid,
+        adminNote: `AUTO-APPROVED: Date, TID, Sender & Amount matched (PKT ${getTodayPktIso()}).`,
+      });
+      if (autoRes.applied) {
+        autoApprovedOnServer = true;
+        db.prepare('UPDATE deposit_used_tids SET status = ? WHERE tid = ?').run('auto_approved', tid);
+        clearDepositCooldownForUser(fbUser.uid);
+        if (verifiedPayload.auditId) {
+          db.prepare(
+            'UPDATE deposit_audit_logs SET decision = ?, actor_email = ?, reason = ? WHERE id = ?'
+          ).run(
+            'AUTO_APPROVED',
+            'auto-pipeline',
+            `Auto-approved & credited $${amountUsd.toFixed(2)} automatically after all receipt checks passed.`,
+            verifiedPayload.auditId
+          );
+        }
       }
+    } catch (autoErr) {
+      console.error('[deposit record-pending] auto-approve error:', autoErr);
     }
   }
 
@@ -3108,6 +3119,41 @@ app.post('/api/og/refresh', async (_req, res) => {
   const meta = await fetchLiveOgMeta(canManualRefreshNow());
   res.json({ ok: true, meta });
 });
+
+// Guarantee any error on /api/* (including malformed JSON or oversized payload) returns valid JSON
+app.use(
+  '/api',
+  (
+    err: Error & { status?: number; statusCode?: number; type?: string },
+    _req: Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ) => {
+    if (res.headersSent) return;
+    const statusCode =
+      err?.type === 'entity.too.large'
+        ? 413
+        : typeof err?.status === 'number'
+        ? err.status
+        : typeof err?.statusCode === 'number'
+        ? err.statusCode
+        : 500;
+    const message =
+      err?.type === 'entity.too.large'
+        ? 'Uploaded file or request body is too large.'
+        : statusCode === 400
+        ? 'Malformed JSON request body.'
+        : 'Temporary server error. Please try again.';
+    console.error('[express /api error]', statusCode, err?.message || err);
+    res.status(statusCode).json({
+      ok: false,
+      aiStatus: 'UNVERIFIED',
+      fallbackPendingAllowed: statusCode >= 500,
+      error: message,
+      reason: message,
+    });
+  }
+);
 
 function isDynamicHtmlRequest(req: Request): boolean {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;

@@ -73,6 +73,49 @@ interface WalletViewProps {
 }
 
 const LOCAL_COOLDOWN_KEY_PREFIX = 'fk_deposit_cooldown_v2_';
+const VERIFY_SCAN_TIMEOUT_MS = 16_000;
+
+interface SafeJsonReadResult<T> {
+  data: T | null;
+  rawText: string;
+  isMalformed: boolean;
+}
+
+async function safeReadJson<T>(res: Response): Promise<SafeJsonReadResult<T>> {
+  let rawText = '';
+  try {
+    rawText = await res.text();
+  } catch {
+    return { data: null, rawText: '', isMalformed: true };
+  }
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return { data: null, rawText: '', isMalformed: true };
+  }
+  try {
+    const parsed = JSON.parse(trimmed) as T;
+    if (parsed && typeof parsed === 'object') {
+      return { data: parsed, rawText: trimmed, isMalformed: false };
+    }
+    return { data: null, rawText: trimmed, isMalformed: true };
+  } catch {
+    return { data: null, rawText: trimmed, isMalformed: true };
+  }
+}
+
+function summarizeNonJsonResponse(res: Response, rawText: string): string {
+  if (res.status === 413) {
+    return 'Receipt image is too large for the verification scanner. Please upload a smaller JPG or PNG image (under 3 MB).';
+  }
+  if (res.status === 504) {
+    return 'AI receipt scanner timed out before responding.';
+  }
+  const compact = rawText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!compact || /^a server e/i.test(compact)) {
+    return 'Automated receipt scanner encountered a temporary server error.';
+  }
+  return `Automated receipt scanner returned an unexpected response (HTTP ${res.status}).`;
+}
 
 function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -202,14 +245,14 @@ export const WalletView: React.FC<WalletViewProps> = ({
           },
         });
         if (!res.ok || cancelled) return;
-        const data = (await res.json()) as {
+        const { data, isMalformed } = await safeReadJson<{
           userId?: string;
           cooldownUntil?: number;
           expiresAt?: number;
           failedAttempts?: number;
           reason?: string;
-        };
-        if (cancelled) return;
+        }>(res);
+        if (cancelled || isMalformed || !data) return;
         if (data.userId && data.userId !== currentUid) return;
 
         if (typeof data.failedAttempts === 'number') {
@@ -405,70 +448,137 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
       const receiptBase64 = await readFileAsBase64(receiptFile);
 
-      // Step 1: Server-side AI Receipt Scan + Magic Byte Check + Global TID Uniqueness + Cooldown Guard
-      const verifyRes = await fetch('/api/deposits/verify-receipt', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-          'X-Device-Id': deviceId,
-        },
-        body: JSON.stringify({
-          tid: cleanedTid,
-          amountPkr: Math.round(amountPkr),
-          senderName: cleanedSenderName,
-          senderMobile: cleanedSenderMobile,
-          paymentMethod: method,
-          receiptBase64,
-          fileName: receiptFile.name,
-          fileMime: receiptFile.type,
-        }),
-      });
+      // Step 1: Server-side AI Receipt Scan with safe text-first JSON parsing & timeout fallback
+      type VerifyPayload = ReceiptScanResult & {
+        error?: string;
+        fallbackPendingAllowed?: boolean;
+      };
 
-      const verifyData = (await verifyRes.json()) as ReceiptScanResult & { error?: string };
-      if (!verifyRes.ok || !verifyData.ok) {
-        setScanResult(verifyData.aiStatus ? verifyData : null);
-        if (typeof verifyData.failedAttempts === 'number') {
-          setFailedAttempts(verifyData.failedAttempts);
+      let verifyData: VerifyPayload | null = null;
+      let fallbackToPending = false;
+      let fallbackReason = '';
+
+      const controller = new AbortController();
+      const timeoutHandle = window.setTimeout(() => controller.abort(), VERIFY_SCAN_TIMEOUT_MS);
+
+      try {
+        const verifyRes = await fetch('/api/deposits/verify-receipt', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+            'X-Device-Id': deviceId,
+          },
+          body: JSON.stringify({
+            tid: cleanedTid,
+            amountPkr: Math.round(amountPkr),
+            senderName: cleanedSenderName,
+            senderMobile: cleanedSenderMobile,
+            paymentMethod: method,
+            receiptBase64,
+            fileName: receiptFile.name,
+            fileMime: receiptFile.type,
+          }),
+        });
+
+        const parsedRes = await safeReadJson<VerifyPayload>(verifyRes);
+        verifyData = parsedRes.data;
+
+        if (parsedRes.isMalformed || !verifyData) {
+          // Malformed HTML/plain-text response (e.g. Vercel "A server error has occurred")
+          if (verifyRes.status === 413) {
+            setError(summarizeNonJsonResponse(verifyRes, parsedRes.rawText));
+            return;
+          }
+          if (verifyRes.status === 401) {
+            setError('Please sign in again to verify your payment receipt.');
+            return;
+          }
+          fallbackToPending = true;
+          fallbackReason = summarizeNonJsonResponse(verifyRes, parsedRes.rawText);
+        } else if (!verifyRes.ok || !verifyData.ok) {
+          const isScannerOutage =
+            verifyRes.status >= 500 || Boolean(verifyData.fallbackPendingAllowed);
+
+          if (isScannerOutage) {
+            fallbackToPending = true;
+            fallbackReason =
+              verifyData.reason ||
+              verifyData.error ||
+              'Automated receipt scanner is temporarily unavailable.';
+          } else {
+            setScanResult(verifyData.aiStatus ? verifyData : null);
+            if (typeof verifyData.failedAttempts === 'number') {
+              setFailedAttempts(verifyData.failedAttempts);
+            }
+            const nextExpiresAt = Number(verifyData.expiresAt ?? verifyData.cooldownUntil ?? 0);
+            if (nextExpiresAt > Date.now()) {
+              const reason =
+                verifyData.cooldownReason ||
+                verifyData.reason ||
+                'Too many invalid attempts. Please wait 25 minutes.';
+              setCooldownUntil(nextExpiresAt);
+              setCooldownReason(reason);
+              setNowMs(Date.now());
+              writeLocalCooldown(user.id, nextExpiresAt, reason);
+            }
+            const remainingHint =
+              typeof verifyData.attemptsRemaining === 'number' && verifyData.attemptsRemaining > 0
+                ? ` (${verifyData.attemptsRemaining} attempt${verifyData.attemptsRemaining === 1 ? '' : 's'} remaining before 25-min cooldown)`
+                : '';
+            setError(
+              (verifyData.reason || verifyData.error || 'Receipt verification failed.') +
+                remainingHint
+            );
+            return;
+          }
         }
-        const nextExpiresAt = Number(verifyData.expiresAt ?? verifyData.cooldownUntil ?? 0);
-        if (nextExpiresAt > Date.now()) {
-          const reason =
-            verifyData.cooldownReason ||
-            verifyData.reason ||
-            'Too many invalid attempts. Please wait 25 minutes.';
-          setCooldownUntil(nextExpiresAt);
-          setCooldownReason(reason);
-          setNowMs(Date.now());
-          writeLocalCooldown(user.id, nextExpiresAt, reason);
-        }
-        const remainingHint =
-          typeof verifyData.attemptsRemaining === 'number' && verifyData.attemptsRemaining > 0
-            ? ` (${verifyData.attemptsRemaining} attempt${verifyData.attemptsRemaining === 1 ? '' : 's'} remaining before 25-min cooldown)`
-            : '';
-        setError((verifyData.reason || verifyData.error || 'Receipt verification failed.') + remainingHint);
-        return;
+      } catch (scanErr) {
+        fallbackToPending = true;
+        fallbackReason =
+          scanErr instanceof DOMException && scanErr.name === 'AbortError'
+            ? 'AI receipt scanner timed out before responding.'
+            : 'Could not reach the automated receipt scanner.';
+      } finally {
+        window.clearTimeout(timeoutHandle);
       }
 
-      setScanResult(verifyData);
+      if (!fallbackToPending && verifyData) {
+        setScanResult(verifyData);
+      }
       setScanning(false);
 
-      // Step 2: Upload verified receipt image for Admin review
+      // Step 2: Upload receipt image for Admin review (always runs for verified OR fallback Pending)
       const uploaded = await uploadMediaFile(receiptFile, 'deposits');
 
-      // Step 3: Encode Firestore-safe structured proof note (with PKT Date, Sender & Pipeline flags)
-      const structuredNote = encodeVerifiedProofNote({
-        senderName: cleanedSenderName,
-        senderMobile: cleanedSenderMobile,
-        aiStatus: verifyData.aiStatus,
-        autoApproveEligible: verifyData.autoApproveEligible,
-        dateMatches: verifyData.dateMatches,
-        senderMatchStatus: verifyData.senderMatchStatus,
-        scannedDateIso: verifyData.scannedDateIso,
-        scannedTid: verifyData.scannedTid || cleanedTid,
-        scannedAmountPkr: verifyData.scannedAmountPkr || Math.round(amountPkr),
-        detectedProvider: verifyData.detectedProvider || method,
-      });
+      // Step 3: Encode Firestore-safe structured proof note (compliant with ^[A-Za-z0-9 +\-]+$ max 400)
+      const structuredNote =
+        fallbackToPending || !verifyData
+          ? encodeVerifiedProofNote({
+              senderName: cleanedSenderName,
+              senderMobile: cleanedSenderMobile,
+              aiStatus: 'UNVERIFIED',
+              autoApproveEligible: false,
+              dateMatches: false,
+              senderMatchStatus: 'NOT_VISIBLE',
+              scannedDateIso: '',
+              scannedTid: '',
+              scannedAmountPkr: 0,
+              detectedProvider: method,
+            })
+          : encodeVerifiedProofNote({
+              senderName: cleanedSenderName,
+              senderMobile: cleanedSenderMobile,
+              aiStatus: verifyData.aiStatus,
+              autoApproveEligible: verifyData.autoApproveEligible,
+              dateMatches: verifyData.dateMatches,
+              senderMatchStatus: verifyData.senderMatchStatus,
+              scannedDateIso: verifyData.scannedDateIso,
+              scannedTid: verifyData.scannedTid || cleanedTid,
+              scannedAmountPkr: verifyData.scannedAmountPkr || Math.round(amountPkr),
+              detectedProvider: verifyData.detectedProvider || method,
+            });
 
       const deposit = await submitDepositRequest({
         user,
@@ -481,7 +591,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
       // Step 4: Permanently lock TID globally, attach audit log & trigger server auto-approval if eligible
       let autoApprovedNow = false;
-      if (verifyData.verificationToken) {
+      if (!fallbackToPending && verifyData?.verificationToken) {
         try {
           const lockRes = await fetch('/api/deposits/record-pending', {
             method: 'POST',
@@ -499,24 +609,26 @@ export const WalletView: React.FC<WalletViewProps> = ({
             }),
           });
           if (lockRes.ok) {
-            const lockData = (await lockRes.json()) as {
+            const { data: lockData, isMalformed } = await safeReadJson<{
               cooldownUntil?: number;
               expiresAt?: number;
               reason?: string;
               autoApprovedOnServer?: boolean;
-            };
-            autoApprovedNow = Boolean(lockData.autoApprovedOnServer);
-            const srvExpiresAt = Number(lockData.expiresAt ?? lockData.cooldownUntil ?? 0);
-            if (srvExpiresAt > Date.now()) {
-              setCooldownUntil(srvExpiresAt);
-              setCooldownReason(lockData.reason || '');
-              setNowMs(Date.now());
-              writeLocalCooldown(user.id, srvExpiresAt, lockData.reason || '');
-            } else {
-              // Valid submission or auto-approval clears any cooldown immediately
-              setCooldownUntil(0);
-              setCooldownReason('');
-              writeLocalCooldown(user.id, 0, '');
+            }>(lockRes);
+            if (!isMalformed && lockData) {
+              autoApprovedNow = Boolean(lockData.autoApprovedOnServer);
+              const srvExpiresAt = Number(lockData.expiresAt ?? lockData.cooldownUntil ?? 0);
+              if (srvExpiresAt > Date.now()) {
+                setCooldownUntil(srvExpiresAt);
+                setCooldownReason(lockData.reason || '');
+                setNowMs(Date.now());
+                writeLocalCooldown(user.id, srvExpiresAt, lockData.reason || '');
+              } else {
+                // Valid submission or auto-approval clears any cooldown immediately
+                setCooldownUntil(0);
+                setCooldownReason('');
+                writeLocalCooldown(user.id, 0, '');
+              }
             }
           }
         } catch {
@@ -549,18 +661,22 @@ export const WalletView: React.FC<WalletViewProps> = ({
       clearReceiptSelection();
       setFailedAttempts(0);
 
-      if (autoApprovedNow) {
+      if (fallbackToPending) {
+        setSuccessMsg(
+          `Saved as Pending for manual Admin review! (${fallbackReason} Your receipt image, TID, and sender details were uploaded safely.)`
+        );
+      } else if (autoApprovedNow) {
         setSuccessMsg(
           `Auto-Approved! All checks passed (Today's PKT date, valid unique TID, sender & amount matched). Funds have been credited to your wallet.`
         );
-      } else if (verifyData.autoApproveEligible) {
+      } else if (verifyData?.autoApproveEligible) {
         setSuccessMsg(
           `All checks passed (${verifyData.detectedProvider || method} · Today's PKT date, unique TID, sender & amount matched). Queued in the Admin Auto-Approval Pipeline — credit triggers automatically.`
         );
       } else {
-        const flagList = (verifyData.mismatchReasons || []).join(' · ');
+        const flagList = (verifyData?.mismatchReasons || []).join(' · ');
         setSuccessMsg(
-          `Receipt submitted but flagged for Manual Admin Review. Auto-approval blocked because: ${flagList || verifyData.reason}`
+          `Receipt submitted but flagged for Manual Admin Review. Auto-approval blocked because: ${flagList || verifyData?.reason || 'Manual check required.'}`
         );
       }
     } catch (err) {
