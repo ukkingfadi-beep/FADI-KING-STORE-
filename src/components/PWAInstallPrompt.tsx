@@ -4,7 +4,7 @@ import { BadgeCheck, Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 
 export const APP_DOWNLOAD_URL =
-  'https://drive.google.com/uc?export=download&id=1GBlbFFyf0FjVpmSM7OUdbzCDJ2H-BGb4';
+  'https://drive.google.com/uc?export=download&id=1vMfauSP4yQqhQxAwwgnHdnMd1d6G4G_9';
 
 export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   return (
