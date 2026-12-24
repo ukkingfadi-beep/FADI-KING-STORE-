@@ -21,61 +21,45 @@ interface ProductCardProps {
 }
 
 const REPLICA_FRAME_CYCLE = [
+  'fk-rep-card-violet',
   'fk-rep-card-crimson',
   'fk-rep-card-emerald',
-  'fk-rep-card-violet',
   'fk-rep-card-gold-blue',
 ] as const;
 
 const REPLICA_STYLE_CYCLE = [
   {
-    ribbonCls: 'bg-gradient-to-r from-[#E11D48] via-[#FF2A5F] to-[#BE123C] text-white',
-    wavePrimary: '#FF3B6B',
-    waveFill: 'rgba(255, 59, 107, 0.42)',
-    photoRing: 'from-[#FFE4E6] via-[#FACC15] to-[#FF3B6B]',
-    badgeRim: 'border-[#FF3B6B]/85',
-    icon: '🔥',
-    label: 'HOT',
+    photoBorder: 'border-[#E879F9]/55 shadow-[0_4px_14px_rgba(0,0,0,0.72),0_0_12px_rgba(217,70,239,0.28)]',
+    badgeRim: 'border-[#E879F9]/90',
+    subtitleColor: 'text-[#FDE047]',
   },
   {
-    ribbonCls: 'bg-gradient-to-r from-[#059669] via-[#10E89E] to-[#0D9488] text-white',
-    wavePrimary: '#10E89E',
-    waveFill: 'rgba(16, 232, 158, 0.4)',
-    photoRing: 'from-[#FEF08A] via-[#10E89E] to-[#0284C7]',
-    badgeRim: 'border-[#10E89E]/85',
-    icon: '★',
-    label: 'NEW',
+    photoBorder: 'border-[#FDA4AF]/60 shadow-[0_4px_14px_rgba(0,0,0,0.72),0_0_12px_rgba(255,59,107,0.3)]',
+    badgeRim: 'border-[#FF3B6B]/90',
+    subtitleColor: 'text-[#FDE047]',
   },
   {
-    ribbonCls: 'bg-gradient-to-r from-[#9333EA] via-[#D946EF] to-[#7C3AED] text-white',
-    wavePrimary: '#E879F9',
-    waveFill: 'rgba(232, 121, 249, 0.36)',
-    photoRing: 'from-[#FAE8FF] via-[#FACC15] to-[#C026D3]',
-    badgeRim: 'border-[#E879F9]/85',
-    icon: '★',
-    label: 'VIP',
+    photoBorder: 'border-[#6EE7B7]/55 shadow-[0_4px_14px_rgba(0,0,0,0.72),0_0_12px_rgba(16,232,158,0.28)]',
+    badgeRim: 'border-[#10E89E]/90',
+    subtitleColor: 'text-[#FDE047]',
   },
   {
-    ribbonCls: 'bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#1D4ED8] text-white',
-    wavePrimary: '#38BDF8',
-    waveFill: 'rgba(56, 189, 248, 0.36)',
-    photoRing: 'from-[#E0F2FE] via-[#FACC15] to-[#0284C7]',
-    badgeRim: 'border-[#38BDF8]/85',
-    icon: '⚡',
-    label: 'PRO',
+    photoBorder: 'border-[#7DD3FC]/55 shadow-[0_4px_14px_rgba(0,0,0,0.72),0_0_12px_rgba(56,189,248,0.28)]',
+    badgeRim: 'border-[#38BDF8]/90',
+    subtitleColor: 'text-[#FDE047]',
   },
 ] as const;
 
 function getCardFrameForTool(kind: ToolIconKind, index: number) {
   switch (kind) {
-    case 'ban_report':
-      return { frameClass: 'fk-rep-card-crimson', styleIdx: 0 };
-    case 'vpn_shield':
-    case 'sim_lookup':
-      return { frameClass: 'fk-rep-card-emerald', styleIdx: 1 };
     case 'mobile_lock':
     case 'video_download':
-      return { frameClass: 'fk-rep-card-violet', styleIdx: 2 };
+      return { frameClass: 'fk-rep-card-violet', styleIdx: 0 };
+    case 'ban_report':
+      return { frameClass: 'fk-rep-card-crimson', styleIdx: 1 };
+    case 'vpn_shield':
+    case 'sim_lookup':
+      return { frameClass: 'fk-rep-card-emerald', styleIdx: 2 };
     case 'unban_lock':
     case 'data_recovery':
     case 'network_proxy':
@@ -88,31 +72,6 @@ function getCardFrameForTool(kind: ToolIconKind, index: number) {
       };
   }
 }
-
-/* Crisp sweeping diagonal top-right glossy silk wave matching screenshot HOT & NEW cards */
-const TopRightSilkWaveSvg: React.FC<{ fillColor: string; strokeColor: string }> = ({
-  fillColor,
-  strokeColor,
-}) => (
-  <svg
-    viewBox="0 0 220 90"
-    fill="none"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-    className="pointer-events-none absolute top-0 inset-x-0 w-full h-[68px]"
-  >
-    <path
-      d="M0 0 H220 V56 C168 24, 118 46, 0 18 Z"
-      fill={fillColor}
-    />
-    <path
-      d="M12 18 C116 42, 166 20, 222 50"
-      stroke={strokeColor}
-      strokeOpacity="0.6"
-      strokeWidth="1.4"
-    />
-  </svg>
-);
 
 const ProductCardComponent: React.FC<ProductCardProps> = ({
   product,
@@ -135,117 +94,99 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
 
   const { frameClass, styleIdx } = getCardFrameForTool(iconKind, index);
   const styleCfg = REPLICA_STYLE_CYCLE[styleIdx];
-  const rawBadge = (product.badge || '').trim().toUpperCase();
-  const ribbonText = rawBadge || styleCfg.label;
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.04 }}
       transition={{
-        duration: 0.22,
+        duration: 0.2,
         ease: [0.16, 1, 0.3, 1],
         delay: Math.min((index % 4) * 0.03, 0.09),
       }}
       whileTap={{ scale: 0.96 }}
       onClick={() => onSelect(product)}
-      className={`group relative h-full min-h-[164px] min-w-0 rounded-[18px] ${frameClass} pt-7 pb-2 px-2 overflow-hidden flex flex-col justify-between cursor-pointer transform-gpu transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 [contain:layout_paint]`}
+      className={`group relative h-full min-h-[126px] min-w-0 rounded-[16px] ${frameClass} p-1.5 overflow-hidden flex flex-col justify-between cursor-pointer transform-gpu transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 [contain:layout_paint]`}
     >
-      {/* Sweeping Glossy Top-Right Diagonal Wave */}
-      <TopRightSilkWaveSvg fillColor={styleCfg.waveFill} strokeColor={styleCfg.wavePrimary} />
-
-      {/* Smooth Curved Top-Left HOT / NEW Ribbon Tab */}
-      <div
-        className={`absolute top-0 left-0 px-3 py-[4px] rounded-tl-[16px] rounded-br-[18px] ${styleCfg.ribbonCls} flex items-center gap-1 shadow-[0_3px_12px_rgba(0,0,0,0.68)] z-20`}
-      >
-        <span className="text-[9.5px] leading-none">{styleCfg.icon}</span>
-        <span className="text-[9px] font-black tracking-[0.04em] uppercase whitespace-nowrap max-w-[92px] truncate">
-          {ribbonText}
-        </span>
-      </div>
-
-      {/* Tiny key / video badge on top-right when applicable */}
-      {(product.media_type === 'video' || product.purchase_mode === 'password') && (
-        <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-1">
-          {product.media_type === 'video' && (
-            <span className="p-0.5 rounded-full bg-black/75 border border-white/25 text-white flex items-center">
-              <PlayCircle className="w-2.5 h-2.5" />
-            </span>
+      {/* Top Row: Large Clear Uncropped Real DP/Product Photo Left + Bold White Title & Gold Subtitle Right */}
+      <div className="relative z-10 flex items-center gap-2 flex-1 min-w-0">
+        <div
+          className={`relative w-[72px] h-[76px] xs:w-[78px] xs:h-[82px] rounded-[11px] shrink-0 overflow-hidden bg-[#060814] border ${styleCfg.photoBorder} flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.03]`}
+        >
+          {hasRealPhoto ? (
+            product.media_type === 'video' ? (
+              <ResolvedVideo
+                src={rawImageUrl}
+                muted
+                loop
+                autoPlay
+                playsInline
+                preload="metadata"
+                onError={() => setImgError(true)}
+                className="w-full h-full object-contain bg-[#060814]"
+              />
+            ) : (
+              <ResolvedImage
+                src={rawImageUrl}
+                alt={polished.title}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="w-full h-full object-contain object-center bg-[#060814]"
+              />
+            )
+          ) : (
+            <div className="w-full h-full p-1.5 flex items-center justify-center">
+              <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
+            </div>
           )}
-          {product.purchase_mode === 'password' && (
-            <span
-              title="Key Required"
-              className="px-1.5 py-0.5 rounded-full bg-black/80 border border-[#FACC15]/70 text-[#FEF08A] text-[7px] font-black flex items-center gap-0.5"
-            >
-              <Lock className="w-2 h-2" />
-              KEY
-            </span>
-          )}
-        </div>
-      )}
 
-      {/* Main Content: Large Crisp Circular Real Photo Left + Bold White Title & Subtitle Right */}
-      <div className="relative z-10 flex items-center gap-2 flex-1 min-w-0 py-0.5">
-        <div className="relative w-[62px] h-[62px] xs:w-[66px] xs:h-[66px] aspect-square shrink-0 transition-transform duration-200 group-hover:scale-105">
-          <div
-            className={`w-full h-full rounded-full p-[2px] bg-gradient-to-br ${styleCfg.photoRing} shadow-[0_6px_16px_rgba(0,0,0,0.82)] overflow-hidden`}
-          >
-            <div className="w-full h-full rounded-full overflow-hidden bg-[#060914] flex items-center justify-center">
-              {hasRealPhoto ? (
-                product.media_type === 'video' ? (
-                  <ResolvedVideo
-                    src={rawImageUrl}
-                    muted
-                    loop
-                    autoPlay
-                    playsInline
-                    preload="metadata"
-                    onError={() => setImgError(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <ResolvedImage
-                    src={rawImageUrl}
-                    alt={polished.title}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() => setImgError(true)}
-                    className="w-full h-full object-cover object-center"
-                  />
-                )
-              ) : (
-                <div className="w-full h-full p-0.5 flex items-center justify-center">
-                  <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
-                </div>
+          {/* Optional compact key / video indicator tucked cleanly on top-left corner */}
+          {(product.media_type === 'video' || product.purchase_mode === 'password') && (
+            <div className="absolute top-1 left-1 z-10 flex items-center gap-0.5">
+              {product.media_type === 'video' && (
+                <span className="p-0.5 rounded-full bg-black/80 border border-white/25 text-white flex items-center">
+                  <PlayCircle className="w-2.5 h-2.5" />
+                </span>
+              )}
+              {product.purchase_mode === 'password' && (
+                <span
+                  title="Key Required"
+                  className="px-1 py-[1px] rounded-full bg-black/85 border border-[#FACC15]/75 text-[#FEF08A] text-[6.5px] font-black flex items-center gap-0.5"
+                >
+                  <Lock className="w-2 h-2" />
+                  KEY
+                </span>
               )}
             </div>
-          </div>
+          )}
 
+          {/* Subtle corner emblem badge on bottom-right of real photo matching screenshot */}
           {hasRealPhoto && (
             <div
               aria-hidden="true"
-              className={`absolute -bottom-0.5 -right-0.5 w-5.5 h-5.5 rounded-full bg-[#070812] border ${styleCfg.badgeRim} p-[2px] shadow-[0_3px_10px_rgba(0,0,0,0.9)] z-10`}
+              className={`absolute bottom-1 right-1 w-5 h-5 rounded-full bg-[#070812]/95 border ${styleCfg.badgeRim} p-[2px] shadow-[0_2px_8px_rgba(0,0,0,0.9)] z-10`}
             >
               <ToolEmblemSvg kind={iconKind} className="w-full h-full" />
             </div>
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="font-display font-black text-[10.5px] xs:text-[11.5px] leading-[1.1] tracking-[0.01em] text-white uppercase line-clamp-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
+        <div className="min-w-0 flex-1 pr-0.5 flex flex-col justify-center space-y-1">
+          <h3 className="font-display font-black text-[11px] xs:text-[12px] leading-[1.12] tracking-[0.01em] text-white uppercase line-clamp-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
             {polished.title}
           </h3>
-          <p className="text-[7.5px] xs:text-[8.2px] text-white/85 leading-[1.22] line-clamp-2">
+          <p className={`text-[8.5px] xs:text-[9px] font-bold ${styleCfg.subtitleColor} leading-[1.2] line-clamp-2 drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)]`}>
             {polished.subtitle}
           </p>
         </div>
       </div>
 
-      {/* Sleek Dark Rounded Bottom Strip holding Bold Gold Price + Glowing BUY NOW → Pill */}
-      <div className="relative z-10 mt-2 rounded-full fk-rep-card-bottom-bar pl-3 pr-0.5 py-0.5 flex items-center justify-between gap-1">
-        <span className="font-display font-black text-[11px] xs:text-[12px] text-[#FDE047] tabular-nums whitespace-nowrap drop-shadow-[0_0_8px_rgba(250,204,21,0.4)]">
+      {/* Bottom Dark Rounded Strip holding Bold Gold Price + Luminous BUY NOW → Pill */}
+      <div className="relative z-10 mt-1.5 rounded-full fk-rep-card-bottom-bar pl-2.5 pr-0.5 py-0.5 flex items-center justify-between gap-1">
+        <span className="font-display font-black text-[11px] xs:text-[12px] text-[#FDE047] tabular-nums whitespace-nowrap drop-shadow-[0_0_8px_rgba(250,204,21,0.42)]">
           {priceDisplay.primary}
         </span>
 

@@ -23,7 +23,9 @@ import { getPolishedProductView } from '../lib/productPolish';
 import { ProductCard } from './ProductCard';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 import { getToolIconKind, hasValidCustomImageUrl, ToolEmblemSvg } from './ToolIcons';
-import fadiHeroVipCutout from '../assets/images/fadi_hero_vip_cutout.png';
+
+const HERO_HACKER_VIDEO_URL = '/assets/aistudio/hero_hacker_pro.mp4';
+const HERO_HACKER_POSTER_URL = '/assets/aistudio/hero_hacker_poster.jpg';
 
 /* ============================================================================
    ULTRA-SHARP RETINA INLINE SVGs MATCHING THE HIGH-COLOR VIP SCREENSHOT
@@ -266,43 +268,65 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
           onPointerUp={handleHeroPointerUp}
           className="relative rounded-[20px] overflow-hidden fk-rep-hero px-2 pt-3 pb-3 min-h-[214px] flex items-center select-none touch-pan-y"
         >
-          {/* Glowing Golden Ring Halo Behind the Mascot Head & Shoulders */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-2 top-8 w-[142px] h-[142px] rounded-full border-[3px] border-[#FDE047]/80 shadow-[0_0_24px_rgba(250,204,21,0.65),inset_0_0_18px_rgba(250,204,21,0.45)] z-[2]"
-          />
+          {/* Calm Falling Emerald/Cyan Matrix Code Streams across Hacker Backdrop */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-[2]">
+            <span className="absolute left-[28%] -top-4 text-[7px] font-mono leading-[1.4] text-[#00F5A0]/32 whitespace-pre select-none animate-cyber-matrix-1">
+              {'01\n10\nFK\n11\n00\n01\n10\n11\n01'}
+            </span>
+            <span className="absolute left-[54%] -top-6 text-[6.5px] font-mono leading-[1.45] text-[#22D3EE]/28 whitespace-pre select-none animate-cyber-matrix-2">
+              {'10\n01\n00\n11\n10\n01\n11\n00\n10'}
+            </span>
+            <span className="absolute left-[75%] -top-4 text-[6.5px] font-mono leading-[1.45] text-[#10B981]/26 whitespace-pre select-none animate-cyber-matrix-3">
+              {'01\n11\n10\n01\n00\n10\n11\n01\n00'}
+            </span>
+            {/* Slow Sweeping Horizontal Cyber Laser Scanline */}
+            <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#00F5A0]/65 to-transparent shadow-[0_0_10px_rgba(0,245,160,0.75)] animate-cyber-scanline" />
+          </div>
 
-          {/* Flowing Warm Gold & Violet Bottom-Right Silk Swirl Accent */}
+          {/* Sleek Dark Emerald & Cyber Cyan Bottom-Right Circuit Silk Accent */}
           <svg
             viewBox="0 0 220 90"
             fill="none"
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 w-[180px] h-[74px] opacity-85 z-[1]"
+            className="pointer-events-none absolute right-0 bottom-0 w-[180px] h-[74px] opacity-75 z-[1]"
           >
-            <path d="M24 90 C 90 52, 152 72, 224 18 L224 90 Z" fill="url(#heroOrangeGold)" />
+            <path d="M24 90 C 90 52, 152 72, 224 18 L224 90 Z" fill="url(#heroHackerCyan)" />
             <defs>
-              <linearGradient id="heroOrangeGold" x1="60" y1="88" x2="220" y2="28" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#9333EA" stopOpacity="0.1" />
-                <stop offset="55%" stopColor="#F97316" stopOpacity="0.58" />
-                <stop offset="100%" stopColor="#FACC15" stopOpacity="0.72" />
+              <linearGradient id="heroHackerCyan" x1="60" y1="88" x2="220" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#02080a" stopOpacity="0.08" />
+                <stop offset="52%" stopColor="#0891b2" stopOpacity="0.42" />
+                <stop offset="100%" stopColor="#00f5a0" stopOpacity="0.52" />
               </linearGradient>
             </defs>
           </svg>
 
-          {/* Crownless Hooded VIP King Mascot Cutout (cropped cleanly below chest so only single top wrist watch shows) */}
+          {/* Smooth Slowed-Down Pro FK Hacker Video Seamlessly Masked into Left Side */}
           <motion.div
-            initial={{ opacity: 0, x: -12 }}
+            initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             aria-hidden="true"
-            className="pointer-events-none absolute -left-3 -bottom-10 top-1 w-[150px] xs:w-[162px] z-[5] flex items-end justify-start"
+            className="pointer-events-none absolute left-0 inset-y-0 w-[170px] xs:w-[186px] z-[4] overflow-hidden"
           >
-            <img
-              src={fadiHeroVipCutout}
-              alt=""
-              decoding="async"
-              className="w-full h-full object-contain object-bottom bg-transparent border-0"
+            <video
+              src={HERO_HACKER_VIDEO_URL}
+              poster={HERO_HACKER_POSTER_URL}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              className="w-full h-full object-cover object-center fk-hacker-mask opacity-95"
             />
+            {/* Soft top/bottom vignette blending video naturally into dark obsidian rim */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#02080a]/35 via-transparent to-[#02080a]/55" />
+            {/* Subtle Cyber CRT Scan Overlay */}
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(0,245,160,0.03)_0px,rgba(0,245,160,0.03)_1px,transparent_1px,transparent_3px)]" />
+            {/* Calm Pulsing HUD Corner Brackets */}
+            <span className="absolute top-2 left-2 w-3.5 h-3.5 border-t-2 border-l-2 border-[#00F5A0] rounded-tl-[4px] animate-cyber-hud-pulse" />
+            <span className="absolute bottom-2 left-2 w-3.5 h-3.5 border-b-2 border-l-2 border-[#22D3EE] rounded-bl-[4px] animate-cyber-hud-pulse" />
+            <span className="absolute top-2 right-10 w-3 h-3 border-t-[1.5px] border-r-[1.5px] border-[#22D3EE]/75 rounded-tr-[3px] animate-cyber-hud-pulse" />
+            <span className="absolute bottom-2 right-10 w-3 h-3 border-b-[1.5px] border-r-[1.5px] border-[#00F5A0]/75 rounded-br-[3px] animate-cyber-hud-pulse" />
           </motion.div>
 
           <AnimatePresence mode="wait" initial={false}>
@@ -312,49 +336,49 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: heroDirection * -24, scale: 0.96 }}
               transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full flex items-center justify-between gap-1.5 pl-[122px] xs:pl-[132px] pr-0.5"
+              className="relative z-10 w-full flex items-center justify-between gap-1.5 pl-[130px] xs:pl-[142px] pr-0.5"
             >
               {/* Center Copy, 3 Micro-Pillars & Glowing Gold GET ACCESS Button */}
               <div className="flex-1 flex flex-col items-center text-center space-y-1 min-w-0">
-                <div className="inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full bg-gradient-to-b from-[#FEF08A] via-[#FACC15] to-[#D97706] border border-[#FFFBEB] shadow-[0_0_12px_rgba(250,204,21,0.5)] max-w-full">
-                  <span className="text-[7.5px] xs:text-[8px] font-black tracking-[0.06em] text-[#140E02] uppercase whitespace-nowrap truncate">
+                <div className="inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full bg-gradient-to-r from-[#022C22]/95 via-[#064E3B]/95 to-[#083344]/95 border border-[#00F5A0]/80 shadow-[0_0_12px_rgba(0,245,160,0.42)] max-w-full">
+                  <span className="text-[7.5px] xs:text-[8px] font-black tracking-[0.07em] text-[#A7F3D0] uppercase whitespace-nowrap truncate">
                     {heroProduct?.badge
                       ? `VIP • ${heroProduct.badge.toUpperCase()}`
                       : 'VIP • PREMIUM'}
                   </span>
                 </div>
 
-                <h2 className="font-display italic font-black leading-[0.98] tracking-tight drop-shadow-[0_3px_12px_rgba(0,0,0,0.92)] line-clamp-2">
+                <h2 className="font-display italic font-black leading-[0.98] tracking-tight drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)] line-clamp-2">
                   <span className="block text-[12px] xs:text-[13.5px] text-white uppercase">
                     {heroTopLine}
                   </span>
                   {heroBigGoldWord && (
-                    <span className="block text-[22px] xs:text-[26px] bg-gradient-to-b from-[#FFFBEB] via-[#FDE047] to-[#D97706] bg-clip-text text-transparent uppercase">
+                    <span className="block text-[22px] xs:text-[26px] bg-gradient-to-b from-[#ECFEFF] via-[#00F5A0] to-[#0891B2] bg-clip-text text-transparent uppercase">
                       {heroBigGoldWord}
                     </span>
                   )}
                 </h2>
 
-                <p className="font-semibold text-[8.5px] xs:text-[9px] text-white/95 leading-tight line-clamp-1 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                <p className="font-semibold text-[8.5px] xs:text-[9px] text-cyan-100/90 leading-tight line-clamp-1 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                   {heroPolished?.subtitle || 'Fast • Secure • Unlimited'}
                 </p>
 
-                {/* 3 Vertical Golden Icon Micro-Pillars */}
+                {/* 3 Vertical Cyber Icon Micro-Pillars */}
                 <div className="grid grid-cols-3 gap-1 w-full pt-0.5">
                   <div className="flex flex-col items-center gap-0.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#FACC15] drop-shadow-[0_0_6px_rgba(250,204,21,0.75)]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#00F5A0] drop-shadow-[0_0_6px_rgba(0,245,160,0.75)]" />
                     <span className="text-[6.4px] xs:text-[7px] font-bold text-white/95 leading-[1.05]">
                       100% Working
                     </span>
                   </div>
-                  <div className="flex flex-col items-center gap-0.5 border-x border-white/15 px-0.5">
-                    <Zap className="w-3.5 h-3.5 text-[#FACC15] fill-[#FACC15] drop-shadow-[0_0_6px_rgba(250,204,21,0.75)]" />
+                  <div className="flex flex-col items-center gap-0.5 border-x border-emerald-300/20 px-0.5">
+                    <Zap className="w-3.5 h-3.5 text-[#22D3EE] fill-[#22D3EE] drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]" />
                     <span className="text-[6.4px] xs:text-[7px] font-bold text-white/95 leading-[1.05]">
                       {heroProduct ? `${Number(heroProduct.rating || 4.9).toFixed(1)} Rated` : 'No Logs'}
                     </span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5">
-                    <Globe className="w-3.5 h-3.5 text-[#FACC15] drop-shadow-[0_0_6px_rgba(250,204,21,0.75)]" />
+                    <Globe className="w-3.5 h-3.5 text-[#00F5A0] drop-shadow-[0_0_6px_rgba(0,245,160,0.75)]" />
                     <span className="text-[6.4px] xs:text-[7px] font-bold text-white/95 leading-[1.05]">
                       {heroProduct && heroProduct.sales_count > 0
                         ? `${heroProduct.sales_count} Sold`
@@ -363,17 +387,17 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                   </div>
                 </div>
 
-                {/* Glowing Molten Gold GET ACCESS → Pill CTA */}
+                {/* Sleek Cyber Emerald-Cyan GET ACCESS → Pill CTA */}
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.92 }}
                   onClick={handleOpenHero}
-                  className="relative overflow-hidden mt-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full fk-rep-buy-gold font-black text-[9.5px] xs:text-[10px] tracking-[0.03em] uppercase whitespace-nowrap cursor-pointer"
+                  className="relative overflow-hidden mt-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full fk-hero-hacker-btn font-black text-[9.5px] xs:text-[10px] tracking-[0.04em] uppercase whitespace-nowrap cursor-pointer"
                 >
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-white/55 blur-[1px] animate-gold-sheen"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-white/45 blur-[1px] animate-gold-sheen"
                   />
                   <span className="relative z-10">
                     {heroProduct ? 'GET ACCESS' : 'VIEW SHOP'}
@@ -382,21 +406,17 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                 </motion.button>
               </div>
 
-              {/* Right Glowing Gold & Electric-Blue Real Uploaded Product Photo Orb */}
+              {/* Right Crisp Cyber Emerald-Cyan Rounded-Square Real Uploaded Product Photo Frame */}
               <motion.button
                 type="button"
                 onClick={handleOpenHero}
-                whileHover={{ scale: 1.06, rotate: 2 }}
-                whileTap={{ scale: 0.93 }}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.94 }}
                 aria-label={`View ${heroPolished?.title || 'VIP Tool'}`}
-                className="relative w-[82px] h-[82px] xs:w-[92px] xs:h-[92px] aspect-square shrink-0 mr-0.5 cursor-pointer animate-hero-float"
+                className="relative flex flex-col items-center shrink-0 mr-0.5 cursor-pointer animate-hero-float gap-1.5"
               >
-                <div
-                  aria-hidden="true"
-                  className="absolute -inset-[3px] rounded-full bg-[conic-gradient(from_0deg,_#FDE047_0deg,_#38BDF8_110deg,_transparent_190deg,_#F59E0B_280deg,_#FDE047_360deg)] opacity-95 animate-orb-halo-spin transform-gpu"
-                />
-                <div className="relative w-full h-full rounded-full p-[2.5px] bg-gradient-to-br from-[#FFFBEB] via-[#FACC15] to-[#0284C7] shadow-[0_0_24px_rgba(56,189,248,0.62),0_10px_22px_rgba(0,0,0,0.92)] overflow-hidden">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-[#040B1A] flex items-center justify-center">
+                <div className="w-[78px] h-[82px] xs:w-[86px] xs:h-[90px] rounded-[12px] p-[2px] bg-gradient-to-br from-[#A7F3D0] via-[#00F5A0] to-[#22D3EE] shadow-[0_0_20px_rgba(0,245,160,0.42),0_8px_18px_rgba(0,0,0,0.92)] overflow-hidden">
+                  <div className="w-full h-full rounded-[10px] overflow-hidden bg-[#050814] flex items-center justify-center">
                     {heroProduct && heroHasRealPhoto ? (
                       heroProduct.media_type === 'video' ? (
                         <ResolvedVideo
@@ -409,7 +429,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                           onError={() =>
                             setFailedHeroImgIds((prev) => ({ ...prev, [heroProduct.id]: true }))
                           }
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain bg-[#050814]"
                         />
                       ) : (
                         <ResolvedImage
@@ -419,7 +439,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                           onError={() =>
                             setFailedHeroImgIds((prev) => ({ ...prev, [heroProduct.id]: true }))
                           }
-                          className="w-full h-full object-cover object-center"
+                          className="w-full h-full object-contain object-center bg-[#050814]"
                         />
                       )
                     ) : (
@@ -430,7 +450,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                   </div>
                 </div>
                 {heroPriceLabel && (
-                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-[1.5px] rounded-full bg-[#060918]/95 border border-[#FACC15]/85 text-[#FEF08A] text-[7.5px] font-black tabular-nums whitespace-nowrap shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+                  <span className="px-2.5 py-[2px] rounded-full bg-[#020c0e]/95 border border-[#00F5A0]/75 text-[#6EE7B7] text-[9px] font-black tabular-nums whitespace-nowrap shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                     {heroPriceLabel}
                   </span>
                 )}
@@ -457,7 +477,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                   {active && (
                     <span
                       key={`prog_${safeHeroIdx}`}
-                      className="absolute inset-0 bg-gradient-to-r from-[#FFFBEB] via-[#FACC15] to-[#F59E0B] animate-hero-progress"
+                      className="absolute inset-0 bg-gradient-to-r from-[#A7F3D0] via-[#00F5A0] to-[#22D3EE] animate-hero-progress"
                     />
                   )}
                 </button>
