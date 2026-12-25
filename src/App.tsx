@@ -2079,7 +2079,7 @@ export default function App() {
                   No products match your search or filters.
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5 items-stretch">
+                <div className="grid grid-cols-3 gap-1.5 items-stretch">
                   {filteredProducts.map((prod, idx) => (
                     <ProductCard
                       key={prod.id}
