@@ -84,7 +84,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   whatsapp_channel_url: 'https://whatsapp.com/channel/fadikingmd',
   owner_contact_number: '',
   owner_contact_label: 'Owner Direct Support',
-  live_screen_video_url: 'https://drive.google.com/file/d/1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8/view?usp=drivesdk',
+  live_screen_video_url: '/fadi-king-store-promo.mp4?v=2',
   link_preview_image_url: '/brand-dp.jpg',
   store_logo_url: '/brand-dp.jpg',
   link_preview_title: 'Fadi King MD Digital Store — Official Fadi King Store & VIP Toolkit',
@@ -516,11 +516,13 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
     whatsapp_channel_url: String(data.whatsappUrl || ''),
     owner_contact_number: String(data.ownerContactNumber || ''),
     owner_contact_label: String(data.ownerContactLabel || 'Owner Direct Support'),
-    live_screen_video_url: String(
-      data.liveScreenVideoUrl ??
-        DEFAULT_SITE_SETTINGS.live_screen_video_url ??
-        ''
-    ),
+    live_screen_video_url: (() => {
+      const raw = String(data.liveScreenVideoUrl ?? '').trim();
+      if (!raw || raw.includes('1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8')) {
+        return DEFAULT_SITE_SETTINGS.live_screen_video_url || '/fadi-king-store-promo.mp4?v=2';
+      }
+      return raw;
+    })(),
     link_preview_image_url:
       String(data.linkPreviewImageUrl || '').trim() ||
       DEFAULT_SITE_SETTINGS.link_preview_image_url ||

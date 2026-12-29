@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Download,
   ExternalLink,
   Loader2,
   Lock,
@@ -20,8 +21,8 @@ import {
 
 export { extractGoogleDriveFileId };
 
-export const DEFAULT_LIVE_SCREEN_URL =
-  'https://drive.google.com/file/d/1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8/view?usp=drivesdk';
+export const DEFAULT_LIVE_SCREEN_URL = '/fadi-king-store-promo.mp4?v=2';
+const LEGACY_DRIVE_VIDEO_ID = '1DJ0buO4g3sQI_8J7tXgjyaZDcQ2f2CZ8';
 
 interface LiveScreenModalProps {
   open: boolean;
@@ -36,8 +37,13 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
   videoUrl,
   brandName = 'FADI KING STORE',
 }) => {
-  const effectiveUrl = (videoUrl || '').trim() || DEFAULT_LIVE_SCREEN_URL;
-  const driveFileId = extractGoogleDriveFileId(effectiveUrl);
+  const rawUrl = (videoUrl || '').trim();
+  const effectiveUrl =
+    !rawUrl || rawUrl.includes(LEGACY_DRIVE_VIDEO_ID)
+      ? DEFAULT_LIVE_SCREEN_URL
+      : rawUrl;
+  const isLocalPromoMp4 = effectiveUrl.startsWith('/fadi-king-store-promo.mp4');
+  const driveFileId = isLocalPromoMp4 ? '' : extractGoogleDriveFileId(effectiveUrl);
   const proxyStreamUrl = driveFileId
     ? toGoogleDriveProxyUrl(driveFileId)
     : effectiveUrl;
@@ -273,18 +279,31 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                   )}
 
                 {!driveBlocked && !playbackError && playerMode === 'stream' && (
-                  <button
-                    type="button"
-                    onClick={() => setMuted((m) => !m)}
-                    aria-label={muted ? 'Unmute video' : 'Mute video'}
-                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors active:scale-95"
-                  >
-                    {muted ? (
-                      <VolumeX className="w-4 h-4 text-rose-400" />
-                    ) : (
-                      <Volume2 className="w-4 h-4 text-cyan-300" />
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setMuted((m) => !m)}
+                      aria-label={muted ? 'Unmute video' : 'Mute video'}
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors active:scale-95"
+                    >
+                      {muted ? (
+                        <VolumeX className="w-4 h-4 text-rose-400" />
+                      ) : (
+                        <Volume2 className="w-4 h-4 text-cyan-300" />
+                      )}
+                    </button>
+                    {isLocalPromoMp4 && (
+                      <a
+                        href={DEFAULT_LIVE_SCREEN_URL}
+                        download="Fadi-King-Store-Live-Stream-Urdu.mp4"
+                        aria-label="Download video"
+                        title="Download video"
+                        className="w-8 h-8 rounded-full bg-amber-400/20 hover:bg-amber-400/35 border border-amber-300/40 text-amber-200 flex items-center justify-center transition-colors active:scale-95"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </a>
                     )}
-                  </button>
+                  </>
                 )}
 
                 {!driveBlocked && !playbackError && playerMode === 'embed' && (
@@ -454,6 +473,7 @@ export const LiveScreenModal: React.FC<LiveScreenModalProps> = ({
                     key={`stream-${reloadKey}`}
                     ref={videoRef}
                     src={proxyStreamUrl}
+                    poster={isLocalPromoMp4 ? '/brand-dp.jpg' : undefined}
                     autoPlay
                     playsInline
                     loop
