@@ -250,94 +250,94 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         </div>
       )}
 
-      {/* Sticky Header: Metallic Chrome-Silver & Electric Sapphire Blue Capsule matching screenshot */}
+      {/* Sticky Header: Obsidian Carbon-Black & Brushed Metallic Gold Capsule matching screenshot */}
       {activeTab !== 'admin' ? (
-        <header className="sticky top-0 z-30 w-full max-w-[440px] mx-auto px-1.5 pt-1.5 pb-1 bg-[#02050c]/88 backdrop-blur-md transform-gpu">
-          <div className="relative overflow-hidden rounded-[26px] fk-hdr-chrome-blue px-2.5 h-[66px] grid grid-cols-[auto_1fr_auto] items-center gap-1.5 min-w-0">
-            {/* Subtle Electric Blue Top & Bottom Center Light Flares */}
+        <header className="sticky top-0 z-30 w-full max-w-[440px] mx-auto px-1.5 pt-1.5 pb-1 bg-[#030306]/88 backdrop-blur-md transform-gpu">
+          <div className="relative overflow-hidden rounded-[22px] fk-hdr-chrome-blue px-2.5 h-[66px] grid grid-cols-[auto_1fr_auto] items-center gap-1.5 min-w-0">
+            {/* Subtle Brushed Gold Top & Bottom Center Light Flares */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-28 h-[2px] bg-gradient-to-r from-transparent via-[#38bdf8] to-transparent shadow-[0_0_14px_2px_rgba(56,189,248,0.85)]"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-28 h-[1.5px] bg-gradient-to-r from-transparent via-[#fde047] to-transparent shadow-[0_0_12px_1px_rgba(250,204,21,0.72)]"
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-[2px] bg-gradient-to-r from-transparent via-[#38bdf8] to-transparent shadow-[0_0_14px_2px_rgba(56,189,248,0.85)]"
+              className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-[1.5px] bg-gradient-to-r from-transparent via-[#f5c542] to-transparent shadow-[0_0_12px_1px_rgba(245,197,66,0.68)]"
             />
-            {/* Geometric Blue Bevel Accent Lines Left & Right */}
+            {/* Geometric Diagonal Gold Bevel Lines Left & Right */}
             <svg
               viewBox="0 0 80 68"
               fill="none"
               aria-hidden="true"
-              className="pointer-events-none absolute left-10 inset-y-0 w-16 h-full opacity-55"
+              className="pointer-events-none absolute left-9 inset-y-0 w-16 h-full opacity-55"
             >
-              <path d="M0 4 L28 34 L0 64" stroke="#38bdf8" strokeWidth="1.2" />
-              <path d="M18 0 L52 34 L18 68" stroke="#1d4ed8" strokeWidth="0.9" opacity="0.65" />
+              <path d="M2 66 L36 0" stroke="#fde047" strokeWidth="1.25" />
+              <path d="M18 68 L54 0" stroke="#b45309" strokeWidth="0.95" opacity="0.65" />
             </svg>
             <svg
               viewBox="0 0 80 68"
               fill="none"
               aria-hidden="true"
-              className="pointer-events-none absolute right-14 inset-y-0 w-16 h-full opacity-55"
+              className="pointer-events-none absolute right-14 inset-y-0 w-16 h-full opacity-45"
             >
-              <path d="M80 4 L52 34 L80 64" stroke="#38bdf8" strokeWidth="1.2" />
-              <path d="M62 0 L28 34 L62 68" stroke="#1d4ed8" strokeWidth="0.9" opacity="0.65" />
+              <path d="M78 66 L44 0" stroke="#fde047" strokeWidth="1.2" />
+              <path d="M62 68 L26 0" stroke="#b45309" strokeWidth="0.9" opacity="0.6" />
             </svg>
 
-            {/* Left: Circular Electric-Blue & Chrome Hamburger Button */}
+            {/* Left: Circular Obsidian & Gold-Rimmed Hamburger Button */}
             <button
               type="button"
               onClick={() => onSetDrawerOpen(true)}
               aria-label="Open menu"
-              className="relative z-10 fk-hdr-circle-blue flex h-[42px] w-[42px] items-center justify-center rounded-full text-[#E2E8F0] hover:brightness-115 active:scale-92 transition-all shrink-0 cursor-pointer"
+              className="relative z-10 fk-hdr-circle-blue flex h-[40px] w-[40px] items-center justify-center rounded-full text-white hover:brightness-115 active:scale-92 transition-all shrink-0 cursor-pointer"
             >
-              <Menu className="w-[20px] h-[20px] stroke-[2.6]" />
+              <Menu className="w-[19px] h-[19px] stroke-[2.5]" />
             </button>
 
-            {/* Center: Metallic Silver Crown + Silver/Blue/Silver Wordmark + Flanked Tagline */}
+            {/* Center: Metallic Gold 3D Crown + Silver/Gold/Silver Wordmark + Gold Flanked Tagline */}
             <button
               type="button"
               onClick={onOpenHiddenAdmin}
               className="relative z-10 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.98] transition-transform min-w-0 px-0.5"
             >
-              <ChromeSilverCrown className="w-[42px] h-[24px] -mb-[2px] drop-shadow-[0_2px_8px_rgba(56,189,248,0.45)]" />
+              <ReplicaGoldCrown className="w-[42px] h-[24px] -mb-[3px] drop-shadow-[0_2px_10px_rgba(250,204,21,0.48)]" />
               <span className="font-display italic font-black text-[17.5px] xs:text-[20px] leading-[1.02] tracking-[0.02em] whitespace-nowrap truncate max-w-full drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
                 {brandWords.length >= 3 ? (
                   <>
-                    <span className="bg-gradient-to-b from-[#FFFFFF] via-[#E2E8F0] to-[#94A3B8] bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-b from-[#FFFFFF] via-[#E5E7EB] to-[#9CA3AF] bg-clip-text text-transparent">
                       {brandWords[0]}
                     </span>{' '}
-                    <span className="bg-gradient-to-b from-[#93C5FD] via-[#2563EB] to-[#0284C7] bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-b from-[#FFF8DC] via-[#F5C542] to-[#B45309] bg-clip-text text-transparent">
                       {brandWords[1]}
                     </span>{' '}
-                    <span className="bg-gradient-to-b from-[#FFFFFF] via-[#E2E8F0] to-[#94A3B8] bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-b from-[#FFFFFF] via-[#E5E7EB] to-[#9CA3AF] bg-clip-text text-transparent">
                       {brandWords.slice(2).join(' ')}
                     </span>
                   </>
                 ) : brandWords.length === 2 ? (
                   <>
-                    <span className="bg-gradient-to-b from-[#FFFFFF] via-[#E2E8F0] to-[#94A3B8] bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-b from-[#FFFFFF] via-[#E5E7EB] to-[#9CA3AF] bg-clip-text text-transparent">
                       {brandWords[0]}
                     </span>{' '}
-                    <span className="bg-gradient-to-b from-[#93C5FD] via-[#2563EB] to-[#0284C7] bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-b from-[#FFF8DC] via-[#F5C542] to-[#B45309] bg-clip-text text-transparent">
                       {brandWords[1]}
                     </span>
                   </>
                 ) : (
-                  <span className="bg-gradient-to-b from-[#FFFFFF] via-[#93C5FD] to-[#2563EB] bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-b from-[#FFF8DC] via-[#F5C542] to-[#B45309] bg-clip-text text-transparent">
                     {brandName}
                   </span>
                 )}
               </span>
               <span className="flex items-center justify-center gap-1.5 w-full mt-[2px]">
-                <span aria-hidden="true" className="h-[1px] w-4 bg-gradient-to-r from-transparent to-[#38BDF8] shrink-0" />
-                <span className="text-[6.4px] xs:text-[6.8px] font-bold tracking-[0.1em] text-[#CBD5E1] uppercase whitespace-nowrap truncate">
+                <span aria-hidden="true" className="h-[1px] w-4 bg-gradient-to-r from-transparent to-[#F5C542] shrink-0" />
+                <span className="text-[6.2px] xs:text-[6.8px] font-bold tracking-[0.1em] text-[#E5E7EB]/90 uppercase whitespace-nowrap truncate">
                   {brandTagline}
                 </span>
-                <span aria-hidden="true" className="h-[1px] w-4 bg-gradient-to-l from-transparent to-[#38BDF8] shrink-0" />
+                <span aria-hidden="true" className="h-[1px] w-4 bg-gradient-to-l from-transparent to-[#F5C542] shrink-0" />
               </span>
             </button>
 
-            {/* Right: Chrome/Blue Bell Orb (real unread count only!) + Chrome/Blue Ringed Real Avatar */}
+            {/* Right: Obsidian Gold-Rimmed Bell (real unread count only!) + Gold-Rimmed Real Avatar */}
             <div className="relative z-10 flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
@@ -347,16 +347,16 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
               >
                 <Bell
                   key={`bell_${bellPulseKey}`}
-                  className={`w-[17px] h-[17px] stroke-[2.2] ${
+                  className={`w-[17px] h-[17px] stroke-[2.1] ${
                     bellPulseKey > 0
-                      ? 'text-[#7DD3FC] animate-bell-ring'
+                      ? 'text-[#FDE047] animate-bell-ring'
                       : unreadCount > 0
-                      ? 'text-[#7DD3FC] animate-bell-ring-loop'
-                      : 'text-[#E2E8F0]'
+                      ? 'text-[#FDE047] animate-bell-ring-loop'
+                      : 'text-[#FEF3C7]'
                   }`}
                 />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[16px] h-[16px] px-1 rounded-full bg-gradient-to-b from-[#60A5FA] to-[#1D4ED8] border border-[#E0F2FE]/85 text-white text-[9px] font-black flex items-center justify-center tabular-nums shadow-[0_0_10px_rgba(37,99,235,0.9)]">
+                  <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[16px] h-[16px] px-1 rounded-full bg-gradient-to-b from-[#FDE047] to-[#D97706] border border-[#FFFBEB]/90 text-[#1A1102] text-[9px] font-black flex items-center justify-center tabular-nums shadow-[0_0_10px_rgba(250,204,21,0.85)]">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -366,9 +366,9 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 type="button"
                 onClick={() => (user ? onSelectTab('account') : onOpenAuth())}
                 aria-label={user ? `${user.username} Profile` : 'VIP Profile'}
-                className="relative w-[42px] h-[42px] rounded-full p-[2px] bg-gradient-to-br from-[#F1F5F9] via-[#38BDF8] to-[#1D4ED8] shadow-[0_0_14px_rgba(56,189,248,0.62)] active:scale-92 transition-transform cursor-pointer shrink-0"
+                className="relative w-[42px] h-[42px] rounded-full p-[1.8px] bg-gradient-to-br from-[#FEF9C3] via-[#F5C542] to-[#92400E] shadow-[0_0_12px_rgba(245,197,66,0.48)] active:scale-92 transition-transform cursor-pointer shrink-0"
               >
-                <span className="w-full h-full rounded-full bg-[#040B1A] flex flex-col items-center justify-center overflow-hidden">
+                <span className="w-full h-full rounded-full bg-[#090806] flex flex-col items-center justify-center overflow-hidden">
                   {user && user.avatar_url && !headerAvatarFailed ? (
                     <ResolvedImage
                       src={user.avatar_url}
@@ -381,8 +381,8 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                     />
                   ) : (
                     <>
-                      <ChromeSilverCrown className="w-[18px] h-[11px] -mb-0.5" />
-                      <span className="font-display font-black text-[8.5px] leading-none tracking-[0.04em] bg-gradient-to-b from-[#FFFFFF] to-[#60A5FA] bg-clip-text text-transparent">
+                      <ReplicaGoldCrown className="w-[18px] h-[11px] -mb-0.5" />
+                      <span className="font-display font-black text-[8.5px] leading-none tracking-[0.04em] bg-gradient-to-b from-[#FFF8DC] to-[#D97706] bg-clip-text text-transparent">
                         FK
                       </span>
                     </>
@@ -391,7 +391,7 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 {user && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#10B981] border-[2px] border-[#030A18] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                    className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#10B981] border-[2px] border-[#090806] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
                   />
                 )}
               </button>
@@ -1008,50 +1008,41 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Curved Metallic Chrome-Silver & Sapphire Blue Bottom Dock matching top bar screenshot */}
+      {/* Obsidian Glass Dock: Blue/Gold/Purple Outer Rim + Gold Inner Frame + Square Gold VIP SHOP Box */}
       {activeTab !== 'admin' && (
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 px-2 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-4 pointer-events-none overflow-visible">
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 px-1.5 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-3.5 pointer-events-none overflow-visible">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#02050c]/92 via-[#02050c]/48 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#020308]/94 via-[#020308]/48 to-transparent"
           />
 
-          <div className="pointer-events-auto relative fk-dock-float-pill rounded-[32px] h-[64px]">
-            {/* Matching Electric Blue Top & Bottom Center Shine Flares */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-28 h-[1.5px] bg-gradient-to-r from-transparent via-[#38bdf8] to-transparent shadow-[0_0_12px_rgba(56,189,248,0.8)]"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-[1.5px] bg-gradient-to-r from-transparent via-[#38bdf8] to-transparent shadow-[0_0_12px_rgba(56,189,248,0.8)]"
-            />
-
-            <div className="grid grid-cols-5 items-center h-full px-1 relative z-10">
+          <div className="pointer-events-auto relative fk-dock-float-pill rounded-[22px] p-[5px]">
+            {/* Inner Gold-Bordered 5-Column Rounded Frame */}
+            <div className="relative fk-dock-inner-gold rounded-[16px] h-[54px] grid grid-cols-5 items-center overflow-visible">
               {/* Home */}
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('home')}
-                className="relative flex flex-col items-center justify-center h-[54px] mx-0.5 cursor-pointer"
+                className="relative flex flex-col items-center justify-center h-full cursor-pointer border-r border-white/[0.08]"
               >
                 {activeTab === 'home' && (
                   <motion.span
                     layoutId="dockActiveArch"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-[24px] fk-dock-active-box"
+                    className="absolute inset-0.5 rounded-[13px] fk-dock-active-box"
                   />
                 )}
                 <Home
-                  className={`relative z-10 w-[23px] h-[23px] transition-colors ${
+                  className={`relative z-10 w-[21px] h-[21px] transition-colors ${
                     activeTab === 'home'
-                      ? 'fill-[#60A5FA] text-[#E0F2FE] drop-shadow-[0_0_10px_rgba(56,189,248,0.9)]'
-                      : 'text-[#CBD5E1] stroke-[2.2]'
+                      ? 'fill-[#F5C542] text-[#FDE047] drop-shadow-[0_0_8px_rgba(250,204,21,0.72)]'
+                      : 'text-[#E5E7EB] stroke-[2.1]'
                   }`}
                 />
                 <span
-                  className={`relative z-10 text-[9.5px] font-bold mt-0.5 leading-none whitespace-nowrap ${
-                    activeTab === 'home' ? 'text-[#BAE6FD]' : 'text-[#CBD5E1]'
+                  className={`relative z-10 text-[9px] font-bold mt-0.5 leading-none whitespace-nowrap ${
+                    activeTab === 'home' ? 'text-[#FEF3C7]' : 'text-[#D1D5DB]'
                   }`}
                 >
                   Home
@@ -1063,69 +1054,64 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('channel')}
-                className="relative flex flex-col items-center justify-center h-[54px] mx-0.5 cursor-pointer"
+                className="relative flex flex-col items-center justify-center h-full cursor-pointer"
               >
                 {activeTab === 'channel' && (
                   <motion.span
                     layoutId="dockActiveArch"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-[24px] fk-dock-active-box"
+                    className="absolute inset-0.5 rounded-[13px] fk-dock-active-box"
                   />
                 )}
                 <Radio
-                  className={`relative z-10 w-[22px] h-[22px] transition-colors ${
+                  className={`relative z-10 w-[21px] h-[21px] transition-colors ${
                     activeTab === 'channel'
-                      ? 'text-[#7DD3FC] drop-shadow-[0_0_10px_rgba(56,189,248,0.9)]'
-                      : 'text-[#CBD5E1] stroke-[2.2]'
+                      ? 'text-[#FDE047] drop-shadow-[0_0_8px_rgba(250,204,21,0.72)]'
+                      : 'text-[#E5E7EB] stroke-[2.1]'
                   }`}
                 />
                 <span
                   className={`relative z-10 text-[8.5px] font-semibold mt-0.5 leading-none whitespace-nowrap ${
-                    activeTab === 'channel' ? 'text-[#BAE6FD]' : 'text-[#CBD5E1]'
+                    activeTab === 'channel' ? 'text-[#FEF3C7]' : 'text-[#D1D5DB]'
                   }`}
                 >
                   Live Channel
                 </span>
               </motion.button>
 
-              {/* Center Elevated Metallic Chrome-Silver & Sapphire Blue VIP SHOP Medallion */}
-              <div className="flex flex-col items-center justify-center h-full relative z-20">
+              {/* Center Rounded-Square Obsidian & Molten-Gold VIP SHOP Tile */}
+              <div className="relative flex items-center justify-center h-full z-20">
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.07, y: -2 }}
+                  whileHover={{ scale: 1.05, y: -1 }}
                   whileTap={{ scale: 0.92 }}
                   onClick={() => onSelectTab('catalog')}
                   aria-label="Browse VIP Shop"
-                  className="absolute -top-7 flex flex-col items-center cursor-pointer"
+                  className="absolute -top-[10px] w-[70px] xs:w-[76px] h-[64px] rounded-[15px] fk-dock-vip-square flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                 >
-                  <div className="relative w-[72px] h-[72px] rounded-full fk-dock-vip-halo flex items-center justify-center">
-                    <div className="w-[58px] h-[58px] rounded-full fk-rep-vip-orb flex items-center justify-center">
-                      <svg viewBox="0 0 48 48" fill="none" className="w-8.5 h-8.5 -mt-0.5" aria-hidden="true">
-                        <path
-                          d="M17 15.5L15 8.5L21 12.5L24 6.5L27 12.5L33 8.5L31 15.5H17Z"
-                          fill="#04122B"
-                        />
-                        <path
-                          d="M7.5 15H12L15.5 30.5H34.5L38 19H14"
-                          stroke="#04122B"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                        <path d="M15.5 29L13.5 19H37L34 29H15.5Z" fill="#04122B" />
-                        <circle cx="19" cy="36.5" r="3.2" fill="#04122B" />
-                        <circle cx="32" cy="36.5" r="3.2" fill="#04122B" />
-                      </svg>
-                    </div>
-                  </div>
-                  <span className="fk-rep-vip-pill -mt-4 px-3.5 py-[3.5px] rounded-full text-[8.5px] font-black tracking-[0.05em] uppercase whitespace-nowrap leading-none relative z-20">
+                  <svg viewBox="0 0 48 38" fill="none" className="w-[31px] h-[25px] -mt-0.5 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="vipDockCartGold" x1="10" y1="2" x2="38" y2="36" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#FFFBEB" />
+                        <stop offset="45%" stopColor="#FACC15" />
+                        <stop offset="100%" stopColor="#B45309" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M18 11.5L16.5 6L21.5 9.2L24 4L26.5 9.2L31.5 6L30 11.5H18Z" fill="url(#vipDockCartGold)" />
+                    <path d="M7.5 11.5H12L15.5 25.5H34.5L38 14.5H13.5" stroke="url(#vipDockCartGold)" strokeWidth="2.9" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M15.5 24.5L13.5 14.5H37L34 24.5H15.5Z" fill="url(#vipDockCartGold)" />
+                    <circle cx="19" cy="31.5" r="2.9" fill="url(#vipDockCartGold)" />
+                    <circle cx="31.5" cy="31.5" r="2.9" fill="url(#vipDockCartGold)" />
+                  </svg>
+                  <span className="text-[8.5px] font-black tracking-[0.04em] uppercase leading-none whitespace-nowrap bg-gradient-to-b from-[#FEF9C3] via-[#FACC15] to-[#D97706] bg-clip-text text-transparent">
                     VIP SHOP
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="w-2.5 h-2.5 -mt-1 rotate-45 bg-gradient-to-br from-[#7DD3FC] to-[#1D4ED8] shadow-[0_0_12px_rgba(56,189,248,0.95)]"
-                  />
                 </motion.button>
+                {/* Tiny Centered Molten-Gold Upward Triangle Wedge Beneath Square Tile */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-[#FACC15] drop-shadow-[0_0_6px_rgba(250,204,21,0.85)]"
+                />
               </div>
 
               {/* Chats */}
@@ -1133,25 +1119,25 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('chat')}
-                className="relative flex flex-col items-center justify-center h-[54px] mx-0.5 cursor-pointer"
+                className="relative flex flex-col items-center justify-center h-full cursor-pointer border-r border-white/[0.08]"
               >
                 {activeTab === 'chat' && (
                   <motion.span
                     layoutId="dockActiveArch"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-[24px] fk-dock-active-box"
+                    className="absolute inset-0.5 rounded-[13px] fk-dock-active-box"
                   />
                 )}
                 <MessageSquare
-                  className={`relative z-10 w-[21px] h-[21px] transition-colors ${
+                  className={`relative z-10 w-[20px] h-[20px] transition-colors ${
                     activeTab === 'chat'
-                      ? 'fill-[#60A5FA] text-[#E0F2FE] drop-shadow-[0_0_10px_rgba(56,189,248,0.9)]'
-                      : 'text-[#CBD5E1] stroke-[2.2]'
+                      ? 'fill-[#F5C542]/25 text-[#FDE047] drop-shadow-[0_0_8px_rgba(250,204,21,0.72)]'
+                      : 'text-[#E5E7EB] stroke-[2.1]'
                   }`}
                 />
                 <span
-                  className={`relative z-10 text-[9.5px] font-semibold mt-0.5 leading-none whitespace-nowrap ${
-                    activeTab === 'chat' ? 'text-[#BAE6FD]' : 'text-[#CBD5E1]'
+                  className={`relative z-10 text-[9px] font-semibold mt-0.5 leading-none whitespace-nowrap ${
+                    activeTab === 'chat' ? 'text-[#FEF3C7]' : 'text-[#D1D5DB]'
                   }`}
                 >
                   Chats
@@ -1163,27 +1149,27 @@ export const HeaderAndNav: React.FC<HeaderAndNavProps> = ({
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => onSelectTab('account')}
-                className="relative flex flex-col items-center justify-center h-[54px] mx-0.5 cursor-pointer"
+                className="relative flex flex-col items-center justify-center h-full cursor-pointer"
               >
                 {(activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases') && (
                   <motion.span
                     layoutId="dockActiveArch"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-[24px] fk-dock-active-box"
+                    className="absolute inset-0.5 rounded-[13px] fk-dock-active-box"
                   />
                 )}
                 <User
-                  className={`relative z-10 w-[22px] h-[22px] transition-colors ${
+                  className={`relative z-10 w-[21px] h-[21px] transition-colors ${
                     activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
-                      ? 'fill-[#60A5FA] text-[#E0F2FE] drop-shadow-[0_0_10px_rgba(56,189,248,0.9)]'
-                      : 'text-[#CBD5E1] stroke-[2.2]'
+                      ? 'fill-[#F5C542]/25 text-[#FDE047] drop-shadow-[0_0_8px_rgba(250,204,21,0.72)]'
+                      : 'text-[#E5E7EB] stroke-[2.1]'
                   }`}
                 />
                 <span
-                  className={`relative z-10 text-[9.5px] font-semibold mt-0.5 leading-none whitespace-nowrap ${
+                  className={`relative z-10 text-[9px] font-semibold mt-0.5 leading-none whitespace-nowrap ${
                     activeTab === 'account' || activeTab === 'wallet' || activeTab === 'purchases'
-                      ? 'text-[#BAE6FD]'
-                      : 'text-[#CBD5E1]'
+                      ? 'text-[#FEF3C7]'
+                      : 'text-[#D1D5DB]'
                   }`}
                 >
                   Account

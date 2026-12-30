@@ -743,29 +743,31 @@
   background-attachment: scroll;
 }
 
-/* Metallic Chrome-Silver & Electric Sapphire Blue Header Capsule matching screenshot */
+/* Luxury Obsidian Carbon-Black & Brushed Metallic Gold Header Capsule matching screenshot */
 .fk-hdr-chrome-blue {
   border: 1.5px solid transparent;
   background:
-    radial-gradient(ellipse 46% 80% at 50% 0%, rgba(56, 189, 248, 0.24), transparent 72%) padding-box,
-    radial-gradient(ellipse 46% 80% at 50% 100%, rgba(37, 99, 235, 0.28), transparent 72%) padding-box,
-    linear-gradient(180deg, #05132f 0%, #020816 52%, #06183b 100%) padding-box,
-    linear-gradient(100deg, #94a3b8 0%, #e2e8f0 18%, #38bdf8 50%, #e2e8f0 82%, #64748b 100%) border-box;
+    radial-gradient(circle at 22% 38%, rgba(250, 204, 21, 0.24) 0 1px, transparent 1.6px) 0 0 / 12px 12px padding-box,
+    radial-gradient(circle at 78% 62%, rgba(253, 224, 71, 0.16) 0 0.9px, transparent 1.5px) 4px 3px / 14px 14px padding-box,
+    radial-gradient(ellipse 42% 85% at 50% 0%, rgba(250, 204, 21, 0.18), transparent 72%) padding-box,
+    radial-gradient(ellipse 52% 90% at 50% 100%, rgba(180, 118, 12, 0.18), transparent 72%) padding-box,
+    linear-gradient(180deg, #0d0b08 0%, #050507 52%, #0a0806 100%) padding-box,
+    linear-gradient(100deg, #92400e 0%, #fde047 18%, #fef9c3 40%, #b45309 62%, #fde047 84%, #78350f 100%) border-box;
   box-shadow:
-    inset 0 1px 0 rgba(241, 245, 249, 0.35),
-    inset 0 -1px 0 rgba(56, 189, 248, 0.35),
-    0 8px 24px -10px rgba(0, 0, 0, 0.95),
-    0 0 18px -6px rgba(56, 189, 248, 0.45);
+    inset 0 1px 0 rgba(254, 249, 195, 0.38),
+    inset 0 -1px 0 rgba(245, 197, 66, 0.28),
+    0 8px 24px -10px rgba(0, 0, 0, 0.96),
+    0 0 18px -6px rgba(245, 197, 66, 0.42);
 }
 
 .fk-hdr-circle-blue {
-  background: radial-gradient(circle at 50% 28%, #0a1f44 0%, #020918 100%);
-  border: 1.6px solid transparent;
+  background: radial-gradient(circle at 50% 24%, #1a1509 0%, #050507 100%);
+  border: 1.4px solid transparent;
   background-clip: padding-box;
   box-shadow:
-    0 0 0 1.4px #38bdf8,
-    inset 0 1px 0 rgba(224, 242, 254, 0.45),
-    0 0 14px rgba(14, 165, 233, 0.58);
+    0 0 0 1.25px #e6bc55,
+    inset 0 1px 0 rgba(254, 249, 195, 0.45),
+    0 0 12px -2px rgba(245, 197, 66, 0.48);
 }
 
 /* Circular Violet-Ringed Header Buttons (legacy alias kept safe) */
@@ -796,33 +798,35 @@
     0 4px 12px rgba(0, 0, 0, 0.72);
 }
 
-/* Screenshot-Matched Hero Banner: Electric Cyan/Blue + Royal Purple + Neon Magenta Rim */
+/* Obsidian Midnight Hero Banner: Gold Top-Left + Electric Blue Right + Violet Left Rim */
 .fk-rep-hero {
-  border: 1.8px solid transparent;
+  border: 1.6px solid transparent;
   background:
-    radial-gradient(ellipse 56% 90% at 18% 42%, rgba(56, 189, 248, 0.34), rgba(30, 64, 175, 0.22) 50%, transparent 76%) padding-box,
-    radial-gradient(ellipse 58% 88% at 84% 18%, rgba(14, 165, 233, 0.56), rgba(37, 99, 235, 0.22) 48%, transparent 76%) padding-box,
-    radial-gradient(ellipse 46% 58% at 48% 50%, rgba(147, 51, 234, 0.32), transparent 76%) padding-box,
-    radial-gradient(ellipse 46% 54% at 92% 96%, rgba(34, 211, 238, 0.55), transparent 72%) padding-box,
-    linear-gradient(135deg, #04091c 0%, #090624 52%, #05112c 100%) padding-box,
-    linear-gradient(108deg, #38bdf8 0%, #3b82f6 28%, #a855f7 62%, #ec4899 84%, #22d3ee 100%) border-box;
+    radial-gradient(ellipse 48% 82% at 14% 48%, rgba(99, 102, 241, 0.24), rgba(30, 58, 138, 0.16) 52%, transparent 78%) padding-box,
+    radial-gradient(ellipse 46% 76% at 86% 32%, rgba(37, 99, 235, 0.34), rgba(14, 165, 233, 0.12) 48%, transparent 76%) padding-box,
+    radial-gradient(ellipse 42% 52% at 48% 92%, rgba(168, 85, 247, 0.16), transparent 76%) padding-box,
+    radial-gradient(ellipse 36% 42% at 96% 96%, rgba(250, 204, 21, 0.16), transparent 72%) padding-box,
+    linear-gradient(135deg, #04050e 0%, #030614 48%, #040819 100%) padding-box,
+    linear-gradient(112deg, #fde047 0%, #a855f7 22%, #1d4ed8 46%, #fde047 68%, #38bdf8 86%, #eab308 100%) border-box;
   box-shadow:
-    inset 0 1px 0 rgba(186, 230, 253, 0.38),
-    inset 0 -1px 0 rgba(34, 211, 238, 0.35),
+    inset 0 1px 0 rgba(254, 249, 195, 0.28),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.26),
     0 14px 34px -12px rgba(0, 0, 0, 0.96),
-    0 0 28px -4px rgba(56, 189, 248, 0.48),
-    0 0 26px -6px rgba(168, 85, 247, 0.44);
+    0 0 24px -6px rgba(56, 189, 248, 0.38),
+    0 0 22px -6px rgba(245, 197, 66, 0.28);
 }
 
-/* Neon Cyan-to-Magenta GET ACCESS Pill CTA matching screenshot */
+/* Dark Obsidian GET ACCESS Pill CTA with Gold-to-Purple Glowing Border matching screenshot */
 .fk-hero-hacker-btn {
-  background: linear-gradient(90deg, #38bdf8 0%, #67e8f9 36%, #e879f9 78%, #ec4899 100%);
-  border: 1.2px solid rgba(255, 255, 255, 0.78);
-  color: #090414;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, #100c14 0%, #05050a 100%) padding-box,
+    linear-gradient(90deg, #fde047 0%, #f59e0b 32%, #a855f7 74%, #7c3aed 100%) border-box;
+  color: #ffffff;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
-    0 0 18px rgba(56, 189, 248, 0.55),
-    0 0 16px rgba(236, 72, 153, 0.5);
+    inset 0 1px 0 rgba(254, 249, 195, 0.22),
+    0 0 16px -2px rgba(250, 204, 21, 0.38),
+    0 0 16px -2px rgba(168, 85, 247, 0.44);
 }
 
 /* 4 High-Color Glossy Quick-Action Tiles (Gold / Electric Purple / Emerald / Hot Pink) */
@@ -1125,56 +1129,71 @@
     0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
-/* Sleek Metallic Chrome-Silver & Electric Sapphire Blue VIP Shop Medallion matching top bar */
-.fk-rep-vip-orb {
-  background: radial-gradient(circle at 38% 22%, #f8fafc 0%, #cbd5e1 32%, #38bdf8 68%, #1e3a8a 100%);
-  border: 2.5px solid #f1f5f9;
-  box-shadow:
-    inset 0 2px 10px rgba(255, 255, 255, 0.85),
-    inset 0 -8px 14px rgba(15, 23, 42, 0.6),
-    0 0 0 2.5px rgba(2, 8, 22, 0.96),
-    0 0 0 4px rgba(56, 189, 248, 0.78),
-    0 0 26px rgba(14, 165, 233, 0.78),
-    0 10px 26px rgba(0, 0, 0, 0.88);
-}
-
-.fk-rep-vip-pill {
-  background: linear-gradient(180deg, #061838 0%, #020816 100%);
-  border: 1.5px solid #38bdf8;
-  color: #e0f2fe;
-  box-shadow:
-    0 0 14px rgba(56, 189, 248, 0.62),
-    inset 0 1px 0 rgba(224, 242, 254, 0.35);
-}
-
-/* Curved Midnight Navy Glass Bottom Dock with Chrome-Silver & Electric Blue Rim matching top bar */
+/* Outer Obsidian Dock Shell with Electric Blue Left, Gold Bottom & Violet Right Glowing Border */
 .fk-dock-float-pill {
   border: 1.5px solid transparent;
   background:
-    radial-gradient(ellipse 46% 80% at 50% 0%, rgba(56, 189, 248, 0.2), transparent 72%) padding-box,
-    linear-gradient(180deg, #05132f 0%, #020816 54%, #06183b 100%) padding-box,
-    linear-gradient(100deg, #94a3b8 0%, #e2e8f0 18%, #38bdf8 50%, #e2e8f0 82%, #64748b 100%) border-box;
+    radial-gradient(ellipse 36% 90% at 8% 45%, rgba(56, 189, 248, 0.24), transparent 72%) padding-box,
+    radial-gradient(ellipse 36% 90% at 92% 55%, rgba(168, 85, 247, 0.26), transparent 72%) padding-box,
+    linear-gradient(180deg, #070914 0%, #03040a 56%, #05050d 100%) padding-box,
+    linear-gradient(98deg, #38bdf8 0%, #2563eb 24%, #eab308 50%, #9333ea 82%, #c084fc 100%) border-box;
   box-shadow:
-    inset 0 1px 0 rgba(241, 245, 249, 0.32),
-    inset 0 -1px 0 rgba(56, 189, 248, 0.35),
-    0 0 24px -4px rgba(14, 165, 233, 0.45),
-    0 14px 36px rgba(0, 0, 0, 0.95);
+    inset 0 1px 0 rgba(224, 242, 254, 0.24),
+    inset 0 -1px 0 rgba(245, 197, 66, 0.22),
+    0 0 24px -6px rgba(56, 189, 248, 0.34),
+    0 0 24px -6px rgba(168, 85, 247, 0.38),
+    0 14px 36px rgba(0, 0, 0, 0.96);
 }
 
-/* Glowing Electric Sapphire Blue Active Tab Dome matching top bar circular buttons */
+/* Inner 5-Column Gold-Bordered Rounded Bar inside Dock */
+.fk-dock-inner-gold {
+  border: 1.2px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(22, 20, 26, 0.9) 0%, rgba(7, 7, 12, 0.96) 55%, rgba(12, 10, 12, 0.96) 100%) padding-box,
+    linear-gradient(100deg, rgba(245, 197, 66, 0.62) 0%, rgba(254, 240, 138, 0.85) 35%, rgba(180, 120, 18, 0.68) 65%, rgba(245, 197, 66, 0.78) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(254, 249, 195, 0.24),
+    inset 0 -1px 0 rgba(245, 197, 66, 0.16),
+    0 6px 18px -6px rgba(0, 0, 0, 0.9);
+}
+
+/* Center Rounded-Square Obsidian & Molten-Gold VIP SHOP Tile matching screenshot */
+.fk-dock-vip-square {
+  border: 1.7px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 58% at 50% 96%, rgba(250, 204, 21, 0.32), transparent 72%) padding-box,
+    radial-gradient(ellipse 72% 48% at 50% 6%, rgba(254, 240, 138, 0.2), transparent 70%) padding-box,
+    linear-gradient(180deg, #14110b 0%, #050507 52%, #141008 100%) padding-box,
+    linear-gradient(145deg, #fef9c3 0%, #facc15 32%, #b45309 64%, #fde047 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(254, 249, 195, 0.55),
+    inset 0 -8px 16px rgba(245, 158, 11, 0.18),
+    0 0 18px -2px rgba(250, 204, 21, 0.6),
+    0 10px 22px rgba(0, 0, 0, 0.92);
+}
+
+/* Subtle Active Gold Pill Highlight inside Dock */
 .fk-dock-active-box {
   background:
-    radial-gradient(ellipse 92% 72% at 50% 88%, rgba(56, 189, 248, 0.52) 0%, rgba(29, 78, 216, 0.36) 52%, rgba(4, 14, 34, 0.92) 100%);
-  border: 1.5px solid #93c5fd;
-  box-shadow:
-    inset 0 1.5px 6px rgba(224, 242, 254, 0.52),
-    inset 0 -6px 14px rgba(14, 165, 233, 0.48),
-    0 0 20px rgba(56, 189, 248, 0.65),
-    0 0 6px rgba(147, 197, 253, 0.55);
+    radial-gradient(ellipse 86% 68% at 50% 80%, rgba(250, 204, 21, 0.18) 0%, rgba(180, 118, 12, 0.06) 60%, transparent 100%);
+  border: none;
+  box-shadow: inset 0 -1px 0 rgba(250, 204, 21, 0.35);
+}
+
+.fk-rep-vip-orb {
+  background: radial-gradient(circle at 38% 22%, #fffbeb 0%, #fde047 36%, #d97706 74%, #78350f 100%);
+  border: 2px solid #fef9c3;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.55);
+}
+
+.fk-rep-vip-pill {
+  background: linear-gradient(180deg, #141008 0%, #050507 100%);
+  border: 1.4px solid #facc15;
+  color: #fde047;
 }
 
 .fk-dock-vip-halo {
-  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.52) 0%, rgba(37, 99, 235, 0.25) 48%, transparent 74%);
+  background: radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.42) 0%, transparent 72%);
 }
 
 .fk-dock-tab-gold {

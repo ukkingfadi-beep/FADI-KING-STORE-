@@ -22,7 +22,7 @@ import { ProductCard } from './ProductCard';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 import { getToolIconKind, hasValidCustomImageUrl, ToolEmblemSvg } from './ToolIcons';
 
-const HERO_HACKER_IMG_URL = '/assets/aistudio/hero_hacker_neon.jpg';
+const HERO_HACKER_IMG_URL = '/assets/aistudio/hero_hacker_gold_blue.jpg';
 
 /* ============================================================================
    ULTRA-SHARP RETINA INLINE SVGs MATCHING THE HIGH-COLOR VIP SCREENSHOT
@@ -364,7 +364,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
         <ChevronRight className="w-4 h-4 text-[#FACC15] stroke-[3] shrink-0 relative z-10" />
       </motion.button>
 
-      {/* 2. HIGH-COLOR HERO BANNER + SEPARATE DOT PAGINATION BELOW */}
+      {/* 2. OBSIDIAN, GOLD & ELECTRIC-BLUE HERO BANNER + GOLD DOT PAGINATION */}
       <div className="space-y-2">
         <motion.section
           initial={{ opacity: 0, scale: 0.97, y: 10 }}
@@ -372,36 +372,31 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
           transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           onPointerDown={handleHeroPointerDown}
           onPointerUp={handleHeroPointerUp}
-          className="relative rounded-[20px] overflow-hidden fk-rep-hero px-2 pt-3 pb-3 min-h-[214px] flex items-center select-none touch-pan-y"
+          className="relative rounded-[20px] overflow-hidden fk-rep-hero px-2 pt-3 pb-3 min-h-[208px] flex items-center select-none touch-pan-y"
         >
-          {/* Subtle Neon Cyan/Purple Cyber Scanline Accent across Hero */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-[2]">
-            <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#38BDF8]/65 to-transparent shadow-[0_0_12px_rgba(56,189,248,0.8)] animate-cyber-scanline" />
-          </div>
-
-          {/* Flowing Electric Cyan Ribbon Accent on Right Edge matching screenshot */}
+          {/* Subtle Electric Blue/Gold Right Edge Highlight Accent */}
           <svg
-            viewBox="0 0 220 120"
+            viewBox="0 0 180 120"
             fill="none"
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 inset-y-0 w-[160px] h-full opacity-85 z-[1]"
+            className="pointer-events-none absolute right-0 inset-y-0 w-[138px] h-full opacity-55 z-[1]"
           >
-            <path d="M90 0 C 138 24, 152 68, 220 90 L220 0 Z" fill="url(#heroCyanRibbonTop)" />
-            <path d="M24 120 C 86 96, 156 108, 224 72 L224 120 Z" fill="url(#heroCyanRibbonBot)" />
+            <path d="M90 0 C 138 24, 152 68, 180 86 L180 0 Z" fill="url(#heroGoldBlueTop)" />
+            <path d="M36 120 C 98 98, 146 108, 184 74 L184 120 Z" fill="url(#heroGoldBlueBot)" />
             <defs>
-              <linearGradient id="heroCyanRibbonTop" x1="120" y1="0" x2="220" y2="90" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#2563EB" stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#00E5FF" stopOpacity="0.52" />
+              <linearGradient id="heroGoldBlueTop" x1="100" y1="0" x2="180" y2="90" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.34" />
               </linearGradient>
-              <linearGradient id="heroCyanRibbonBot" x1="50" y1="120" x2="220" y2="75" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#7C3AED" stopOpacity="0.1" />
-                <stop offset="60%" stopColor="#0EA5E9" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#22D3EE" stopOpacity="0.78" />
+              <linearGradient id="heroGoldBlueBot" x1="40" y1="120" x2="180" y2="75" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#EAB308" stopOpacity="0.06" />
+                <stop offset="62%" stopColor="#0EA5E9" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#FDE047" stopOpacity="0.34" />
               </linearGradient>
             </defs>
           </svg>
 
-          {/* Exact Neon Hacker Character from Screenshot Seamlessly Masked into Left Side */}
+          {/* Exact Hooded Hacker with Blue Shield-Padlock Laptop Seamlessly Masked on Left */}
           <motion.div
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
@@ -413,10 +408,24 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
               src={HERO_HACKER_IMG_URL}
               alt=""
               decoding="async"
-              className="w-full h-full object-cover object-[28%_center] fk-hacker-mask"
+              className="w-full h-full object-cover object-[38%_center] fk-hacker-mask"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#040a1e]/20 via-transparent to-[#040a1e]/38" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#04050e]/18 via-transparent to-[#04050e]/36" />
           </motion.div>
+
+          {/* Crisp Gold-Rimmed FADI KING Pill Badge Anchored Bottom-Left */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-2 bottom-2 z-[12] inline-flex items-center gap-1 px-2 py-[3px] rounded-full bg-[#07060a]/92 border border-[#F5C542]/80 shadow-[0_0_12px_rgba(250,204,21,0.35),0_4px_10px_rgba(0,0,0,0.85)]"
+          >
+            <ReplicaGoldCrown className="w-3.5 h-2.5 shrink-0" />
+            <span className="font-display font-black text-[8px] xs:text-[8.5px] tracking-[0.06em] uppercase leading-none whitespace-nowrap">
+              <span className="text-white">FADI</span>{' '}
+              <span className="bg-gradient-to-b from-[#FFF3A1] to-[#D97706] bg-clip-text text-transparent">
+                KING
+              </span>
+            </span>
+          </div>
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -427,48 +436,49 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
               transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
               className="relative z-10 w-full flex items-center justify-between gap-1.5 pl-[130px] xs:pl-[142px] pr-0.5"
             >
-              {/* Center Copy, 3 Micro-Pillars & Neon Cyan-to-Magenta GET ACCESS Button */}
+              {/* Center Copy, 3 Gold/Blue Stat Pillars & Gold-to-Purple Rim GET ACCESS CTA */}
               <div className="flex-1 flex flex-col items-center text-center space-y-1 min-w-0">
-                <div className="inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full bg-[#0a0518]/92 border border-[#E879F9]/85 shadow-[0_0_12px_rgba(232,121,249,0.45)] max-w-full">
-                  <span className="text-[7.5px] xs:text-[8px] font-black tracking-[0.07em] text-white uppercase whitespace-nowrap truncate">
+                <div className="inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full bg-[#0c0a08]/92 border border-[#F5C542]/85 shadow-[0_0_12px_rgba(250,204,21,0.32)] max-w-full">
+                  <ReplicaGoldCrown className="w-3 h-2.5 shrink-0" />
+                  <span className="text-[7.5px] xs:text-[8px] font-black tracking-[0.07em] text-[#FEF9C3] uppercase whitespace-nowrap truncate">
                     {heroProduct?.badge
                       ? `VIP • ${heroProduct.badge.toUpperCase()}`
-                      : 'VIP • NEW'}
+                      : 'VIP • VIP'}
                   </span>
                 </div>
 
-                <h2 className="font-display italic font-black leading-[0.98] tracking-tight drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)] line-clamp-2">
-                  <span className="block text-[13px] xs:text-[15px] text-white uppercase">
+                <h2 className="font-display italic font-black leading-[0.96] tracking-tight drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)] line-clamp-2">
+                  <span className="block text-[13.5px] xs:text-[15.5px] bg-gradient-to-b from-[#FFFFFF] via-[#E2E8F0] to-[#94A3B8] bg-clip-text text-transparent uppercase">
                     {heroTopLine}
                   </span>
                   {heroBigGoldWord && (
-                    <span className="block text-[21px] xs:text-[25px] bg-gradient-to-r from-[#C084FC] via-[#E879F9] to-[#A855F7] bg-clip-text text-transparent uppercase drop-shadow-[0_2px_10px_rgba(192,132,252,0.55)]">
+                    <span className="block text-[21.5px] xs:text-[25.5px] bg-gradient-to-b from-[#93C5FD] via-[#3B82F6] to-[#1D4ED8] bg-clip-text text-transparent uppercase drop-shadow-[0_2px_10px_rgba(59,130,246,0.55)]">
                       {heroBigGoldWord}
                     </span>
                   )}
                 </h2>
 
-                <p className="font-semibold text-[8px] xs:text-[8.8px] text-white/95 leading-tight line-clamp-1 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+                <p className="font-semibold text-[7.8px] xs:text-[8.6px] text-slate-200/95 leading-tight line-clamp-1 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
                   {heroPolished?.subtitle || 'Fast • Secure • Unlimited'}
                 </p>
 
-                {/* 3 Vertical Neon Micro-Pillars matching screenshot */}
+                {/* 3 Vertical Gold / Blue / Gold Stat Pillars matching screenshot */}
                 <div className="grid grid-cols-3 gap-1 w-full pt-0.5">
                   <div className="flex flex-col items-center gap-0.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#34D399] fill-[#10B981]/25 drop-shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
-                    <span className="text-[6.2px] xs:text-[6.8px] font-bold text-white/95 leading-[1.05]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#FACC15] fill-[#FACC15]/20 drop-shadow-[0_0_6px_rgba(250,204,21,0.55)]" />
+                    <span className="text-[6.2px] xs:text-[6.7px] font-bold text-white/95 leading-[1.08] uppercase">
                       100% Working
                     </span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5 border-x border-white/20 px-0.5">
-                    <Zap className="w-3.5 h-3.5 text-[#38BDF8] fill-[#38BDF8] drop-shadow-[0_0_6px_rgba(56,189,248,0.8)]" />
-                    <span className="text-[6.2px] xs:text-[6.8px] font-bold text-white/95 leading-[1.05]">
-                      {heroProduct ? `${Number(heroProduct.rating || 4.9).toFixed(1)} Rated` : 'No Logs'}
+                    <Zap className="w-3.5 h-3.5 text-[#38BDF8] fill-[#38BDF8] drop-shadow-[0_0_6px_rgba(56,189,248,0.7)]" />
+                    <span className="text-[6.2px] xs:text-[6.7px] font-bold text-white/95 leading-[1.08] uppercase">
+                      {heroProduct ? `${Number(heroProduct.rating || 4.9).toFixed(1)} Rated` : '4.9 Rated'}
                     </span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5">
-                    <Globe className="w-3.5 h-3.5 text-[#34D399] drop-shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
-                    <span className="text-[6.2px] xs:text-[6.8px] font-bold text-white/95 leading-[1.05]">
+                    <Globe className="w-3.5 h-3.5 text-[#F5C542] drop-shadow-[0_0_6px_rgba(245,197,66,0.55)]" />
+                    <span className="text-[6.2px] xs:text-[6.7px] font-bold text-white/95 leading-[1.08] uppercase">
                       {heroProduct && heroProduct.sales_count > 0
                         ? `${heroProduct.sales_count} Sold`
                         : 'Global'}
@@ -476,26 +486,26 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                   </div>
                 </div>
 
-                {/* Luminous Neon Cyan-to-Magenta GET ACCESS → Pill CTA matching screenshot */}
+                {/* Dark Obsidian GET ACCESS → Pill with Gold-to-Purple Glowing Border */}
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.92 }}
                   onClick={handleOpenHero}
-                  className="relative overflow-hidden mt-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full fk-hero-hacker-btn font-black text-[9.5px] xs:text-[10px] tracking-[0.03em] uppercase whitespace-nowrap cursor-pointer"
+                  className="relative overflow-hidden mt-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-[5px] rounded-full fk-hero-hacker-btn font-black text-[9.5px] xs:text-[10px] tracking-[0.04em] uppercase whitespace-nowrap cursor-pointer"
                 >
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-white/45 blur-[1px] animate-gold-sheen"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-white/25 blur-[1px] animate-gold-sheen"
                   />
-                  <span className="relative z-10">
+                  <span className="relative z-10 text-white">
                     {heroProduct ? 'GET ACCESS' : 'VIEW SHOP'}
                   </span>
-                  <ArrowRight className="w-3 h-3 stroke-[3] relative z-10 shrink-0" />
+                  <ArrowRight className="w-3 h-3 stroke-[3] text-[#FDE047] relative z-10 shrink-0" />
                 </motion.button>
               </div>
 
-              {/* Right Crisp Neon Electric-Blue Rounded-Square Real Product Photo Frame */}
+              {/* Right Rounded-Square Product Frame with Cyan-Blue & Gold Rim + Gold Price Pill */}
               <motion.button
                 type="button"
                 onClick={handleOpenHero}
@@ -504,8 +514,8 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                 aria-label={`View ${heroPolished?.title || 'VIP Tool'}`}
                 className="relative flex flex-col items-center shrink-0 mr-0.5 cursor-pointer animate-hero-float gap-1.5"
               >
-                <div className="w-[74px] h-[74px] xs:w-[82px] xs:h-[82px] rounded-[14px] p-[2.2px] bg-gradient-to-br from-[#67E8F9] via-[#00E5FF] to-[#3B82F6] shadow-[0_0_20px_rgba(0,229,255,0.68),0_8px_18px_rgba(0,0,0,0.92)] overflow-hidden">
-                  <div className="relative w-full h-full rounded-[12px] overflow-hidden bg-[#04091a] flex items-center justify-center">
+                <div className="w-[74px] h-[74px] xs:w-[82px] xs:h-[82px] rounded-[14px] p-[2px] bg-gradient-to-br from-[#FDE047] via-[#38BDF8] to-[#1D4ED8] shadow-[0_0_18px_rgba(56,189,248,0.52),0_0_12px_rgba(250,204,21,0.32),0_8px_18px_rgba(0,0,0,0.92)] overflow-hidden">
+                  <div className="relative w-full h-full rounded-[12px] overflow-hidden bg-[#04060e] flex items-center justify-center">
                     {heroProduct && heroHasRealPhoto ? (
                       heroProduct.media_type === 'video' ? (
                         <ResolvedVideo
@@ -548,7 +558,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                   </div>
                 </div>
                 {heroPriceLabel && (
-                  <span className="px-3 py-[3px] rounded-full bg-[#070718]/95 border border-[#A855F7]/85 text-[#34D399] text-[10px] font-black tabular-nums whitespace-nowrap shadow-[0_0_12px_rgba(168,85,247,0.45),0_2px_10px_rgba(0,0,0,0.9)]">
+                  <span className="px-3 py-[3px] rounded-full bg-[#090806]/95 border border-[#F5C542]/80 text-[#FDE047] text-[10px] font-black tabular-nums whitespace-nowrap shadow-[0_0_12px_rgba(245,197,66,0.32),0_2px_10px_rgba(0,0,0,0.92)]">
                     {heroPriceLabel}
                   </span>
                 )}
@@ -557,7 +567,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
           </AnimatePresence>
         </motion.section>
 
-        {/* Clean Separate Pagination Dots Below Hero Banner */}
+        {/* Clean Separate Pagination Dots Below Hero Banner (Active = Molten Gold Pill) */}
         {heroSlides.length > 1 && (
           <div className="flex items-center justify-center gap-1.5">
             {heroSlides.slice(0, 8).map((slide, idx) => {
@@ -569,13 +579,13 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                   aria-label={`Show ${slide.title}`}
                   onClick={() => goHeroSlide(idx, idx > safeHeroIdx ? 1 : -1)}
                   className={`relative h-[6px] rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
-                    active ? 'w-6 bg-white/20' : 'w-[6px] bg-white/30 hover:bg-white/60'
+                    active ? 'w-6 bg-white/15' : 'w-[6px] bg-white/28 hover:bg-white/55'
                   }`}
                 >
                   {active && (
                     <span
                       key={`prog_${safeHeroIdx}`}
-                      className="absolute inset-0 bg-gradient-to-r from-[#38BDF8] via-[#A855F7] to-[#EC4899] animate-hero-progress"
+                      className="absolute inset-0 bg-gradient-to-r from-[#FDE047] via-[#F5C542] to-[#B45309] animate-hero-progress"
                     />
                   )}
                 </button>
