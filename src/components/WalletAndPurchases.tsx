@@ -1082,7 +1082,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
         {/* Deposit History */}
         <div className="fk-rep-card-cyan rounded-[18px] p-4 space-y-3">
-          <h3 className="font-display font-black text-sm uppercase tracking-wide text-white">
+          <h3 className="font-display font-black text-sm uppercase tracking-wide text-[#111115] dark:text-white">
             Deposit Verification History
           </h3>
           {depositRequests.length === 0 ? (

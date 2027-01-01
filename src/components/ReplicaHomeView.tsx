@@ -2,13 +2,21 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
-  Check,
   ChevronRight,
-  ChevronsRight,
+  Crown,
+  Gem,
   Gift,
   Globe,
+  Headphones,
+  Lock,
+  Radio,
+  Search,
   ShieldCheck,
+  SlidersHorizontal,
   Star,
+  Wallet,
+  Wrench,
+  X,
   Zap,
 } from 'lucide-react';
 import type { Category, Product, PurchaseRecord, SiteSettings } from '../types';
@@ -22,195 +30,60 @@ import { ProductCard } from './ProductCard';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 import { getToolIconKind, hasValidCustomImageUrl, ToolEmblemSvg } from './ToolIcons';
 
-const HERO_HACKER_IMG_URL = '/assets/aistudio/hero_hacker_gold_blue.jpg';
+const HERO_HACKER_WHITE_URL = '/assets/aistudio/hero_hacker_white.png';
+const OFFER_VAULT_IMG_URL = '/assets/aistudio/offer_vault_safe.png';
+const OFFER_BOXES_IMG_URL = '/assets/aistudio/offer_vip_boxes.png';
 
 /* ============================================================================
-   ULTRA-SHARP RETINA INLINE SVGs MATCHING THE HIGH-COLOR VIP SCREENSHOT
+   EXPORTED SHARED SVGs (Used by HeaderAndNav, OfficialChannel & App.tsx)
    ============================================================================ */
 
 export const ReplicaGoldCrown: React.FC<{ className?: string }> = ({ className = 'w-10 h-7' }) => (
   <svg viewBox="0 0 64 42" fill="none" className={className} aria-hidden="true">
     <defs>
-      <linearGradient id="rcGold" x1="8" y1="4" x2="56" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFBEB" />
-        <stop offset="36%" stopColor="#FDE047" />
-        <stop offset="72%" stopColor="#EAB308" />
-        <stop offset="100%" stopColor="#92400E" />
+      <linearGradient id="rcCrimson" x1="8" y1="4" x2="56" y2="38" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FF4D6D" />
+        <stop offset="48%" stopColor="#E11D2E" />
+        <stop offset="100%" stopColor="#9B0619" />
       </linearGradient>
     </defs>
-    <path d="M32 1V5M26 2.5L28 6M38 2.5L36 6" stroke="#FEF08A" strokeWidth="1.6" strokeLinecap="round" opacity="0.9" />
     <path
       d="M12 31L8 12L21 21L32 8L43 21L56 12L52 31H12Z"
-      fill="url(#rcGold)"
-      stroke="#FFFBEB"
-      strokeWidth="1.3"
+      fill="url(#rcCrimson)"
+      stroke="#FFFFFF"
+      strokeWidth="1.2"
       strokeLinejoin="round"
     />
-    <circle cx="8" cy="11" r="2.2" fill="#FFFBEB" />
-    <circle cx="32" cy="6.5" r="2.8" fill="#FFFBEB" />
-    <circle cx="56" cy="11" r="2.2" fill="#FFFBEB" />
-    <circle cx="32" cy="23.5" r="2.5" fill="#78350F" opacity="0.58" />
-    <circle cx="21" cy="25" r="1.7" fill="#78350F" opacity="0.48" />
-    <circle cx="43" cy="25" r="1.7" fill="#78350F" opacity="0.48" />
-    <rect x="12" y="32" width="40" height="5.2" rx="2.6" fill="url(#rcGold)" stroke="#FEF08A" strokeWidth="1.1" />
+    <circle cx="8" cy="11" r="2.2" fill="#EF233C" stroke="#FFFFFF" strokeWidth="0.8" />
+    <circle cx="32" cy="6.5" r="2.8" fill="#FF4D6D" stroke="#FFFFFF" strokeWidth="0.8" />
+    <circle cx="56" cy="11" r="2.2" fill="#EF233C" stroke="#FFFFFF" strokeWidth="0.8" />
+    <circle cx="32" cy="23.5" r="2.2" fill="#FFFFFF" opacity="0.9" />
+    <rect x="12" y="32" width="40" height="5" rx="2.5" fill="url(#rcCrimson)" />
   </svg>
 );
 
-export const WrenchPillSvg: React.FC = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 shrink-0" aria-hidden="true">
-    <path
-      d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.5 1.5 0 0 0 2.1 2.1l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.1-2.1 2.3-2.3Z"
-      fill="#FACC15"
-      stroke="#FEF08A"
-      strokeWidth="0.9"
-    />
-  </svg>
+export const WrenchPillSvg: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5 shrink-0' }) => (
+  <Wrench className={className} />
 );
 
-export const BlueDiamondSvg: React.FC = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 shrink-0" aria-hidden="true">
-    <path d="M5 9L8.5 4H15.5L19 9L12 20L5 9Z" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1" strokeLinejoin="round" />
-    <path d="M5 9H19M8.5 4L10 9L12 20M15.5 4L14 9L12 20" stroke="#0369A1" strokeWidth="0.9" />
-  </svg>
+export const BlueDiamondSvg: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5 shrink-0' }) => (
+  <Gem className={className} />
 );
 
-/* Gold Spy / Incognito Hat Icon matching "Hacking app" in screenshot */
-export const RocketPillSvg: React.FC = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 shrink-0" aria-hidden="true">
-    <path d="M5 12L7.5 5.5C8 4.6 9.1 4.2 10.1 4.6L12 5.4L13.9 4.6C14.9 4.2 16 4.6 16.5 5.5L19 12H5Z" fill="#FACC15" stroke="#FEF08A" strokeWidth="0.8" strokeLinejoin="round" />
-    <path d="M2.5 12.5H21.5" stroke="#FDE047" strokeWidth="2.1" strokeLinecap="round" />
-    <circle cx="8.5" cy="17.2" r="2.7" stroke="#FACC15" strokeWidth="1.8" fill="#180E02" />
-    <circle cx="15.5" cy="17.2" r="2.7" stroke="#FACC15" strokeWidth="1.8" fill="#180E02" />
-    <path d="M11.2 17.2H12.8" stroke="#FACC15" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
+export const RocketPillSvg: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5 shrink-0' }) => (
+  <ShieldCheck className={className} />
 );
 
-export const ShieldPillSvg: React.FC = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 shrink-0" aria-hidden="true">
-    <path d="M12 2.5L4.5 5.5V11.5C4.5 16.3 7.7 20 12 21.5C16.3 20 19.5 16.3 19.5 11.5V5.5L12 2.5Z" fill="#22D3EE" stroke="#CFFAFE" strokeWidth="1.1" />
-    <path d="M12 4.8L6.8 7V11.4C6.8 15 9.1 17.8 12 19.1V4.8Z" fill="#67E8F9" opacity="0.55" />
-  </svg>
+export const ShieldPillSvg: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5 shrink-0' }) => (
+  <ShieldCheck className={className} />
 );
 
-export const LiveBroadcastSvg: React.FC = () => (
-  <svg viewBox="0 0 64 42" fill="none" className="w-10 h-7 xs:w-11 xs:h-8 drop-shadow-[0_2px_8px_rgba(168,85,247,0.75)]" aria-hidden="true">
-    <defs>
-      <radialGradient id="liveOrb" cx="42%" cy="32%" r="65%">
-        <stop offset="0%" stopColor="#c084fc" />
-        <stop offset="52%" stopColor="#7c3aed" />
-        <stop offset="100%" stopColor="#2e1065" />
-      </radialGradient>
-      <linearGradient id="liveArc" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#f8fafc" />
-        <stop offset="50%" stopColor="#cbd5e1" />
-        <stop offset="100%" stopColor="#64748b" />
-      </linearGradient>
-    </defs>
-    <path d="M12.5 34.5C6.5 28 6.5 14 12.5 7.5M51.5 7.5C57.5 14 57.5 28 51.5 34.5" stroke="url(#liveArc)" strokeWidth="2.8" strokeLinecap="round" />
-    <path d="M18.2 29.8C14.2 25 14.2 17 18.2 12.2M45.8 12.2C49.8 17 49.8 25 45.8 29.8" stroke="url(#liveArc)" strokeWidth="2.4" strokeLinecap="round" />
-    <circle cx="32" cy="21" r="11.5" fill="url(#liveOrb)" stroke="#e9d5ff" strokeWidth="1.4" />
-    <path d="M28.2 14.5L39.2 21L28.2 27.5V14.5Z" fill="#FFFFFF" stroke="#f3e8ff" strokeWidth="0.6" strokeLinejoin="round" />
-  </svg>
-);
-
-const VipCrownLaurelSvg: React.FC = () => (
-  <svg viewBox="0 0 72 44" fill="none" className="w-11 h-7 xs:w-12 xs:h-8 drop-shadow-[0_2px_8px_rgba(250,204,21,0.65)]" aria-hidden="true">
-    <defs>
-      <linearGradient id="vipCLGold" x1="16" y1="6" x2="56" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#fffbeb" />
-        <stop offset="32%" stopColor="#fde047" />
-        <stop offset="70%" stopColor="#eab308" />
-        <stop offset="100%" stopColor="#92400e" />
-      </linearGradient>
-    </defs>
-    {/* Left & Right Golden Laurel Wreath */}
-    <path d="M16 36C9 31 7 22 10 14" stroke="#facc15" strokeWidth="1.4" strokeLinecap="round" />
-    <ellipse cx="10.5" cy="18" rx="2.6" ry="1.3" transform="rotate(-35 10.5 18)" fill="#fde047" />
-    <ellipse cx="8.2" cy="23.5" rx="2.7" ry="1.3" transform="rotate(-15 8.2 23.5)" fill="#facc15" />
-    <ellipse cx="9.2" cy="29.2" rx="2.8" ry="1.3" transform="rotate(15 9.2 29.2)" fill="#eab308" />
-    <ellipse cx="12.6" cy="34.2" rx="2.7" ry="1.3" transform="rotate(38 12.6 34.2)" fill="#ca8a04" />
-    <ellipse cx="13.8" cy="13.5" rx="2.3" ry="1.1" transform="rotate(-55 13.8 13.5)" fill="#fef08a" />
-    <path d="M56 36C63 31 65 22 62 14" stroke="#facc15" strokeWidth="1.4" strokeLinecap="round" />
-    <ellipse cx="61.5" cy="18" rx="2.6" ry="1.3" transform="rotate(35 61.5 18)" fill="#fde047" />
-    <ellipse cx="63.8" cy="23.5" rx="2.7" ry="1.3" transform="rotate(15 63.8 23.5)" fill="#facc15" />
-    <ellipse cx="62.8" cy="29.2" rx="2.8" ry="1.3" transform="rotate(-15 62.8 29.2)" fill="#eab308" />
-    <ellipse cx="59.4" cy="34.2" rx="2.7" ry="1.3" transform="rotate(-38 59.4 34.2)" fill="#ca8a04" />
-    <ellipse cx="58.2" cy="13.5" rx="2.3" ry="1.1" transform="rotate(55 58.2 13.5)" fill="#fef08a" />
-    {/* Royal 3D Gold Crown */}
-    <path
-      d="M21 31L18 14L27.5 22L36 8.5L44.5 22L54 14L51 31H21Z"
-      fill="url(#vipCLGold)"
-      stroke="#fffbeb"
-      strokeWidth="1.1"
-      strokeLinejoin="round"
-    />
-    <circle cx="18" cy="13.2" r="2" fill="#fffbeb" />
-    <circle cx="36" cy="7.2" r="2.4" fill="#fffbeb" />
-    <circle cx="54" cy="13.2" r="2" fill="#fffbeb" />
-    {/* Ruby Center Gem */}
-    <path d="M36 18.5L39 23.5L36 27.5L33 23.5L36 18.5Z" fill="#dc2626" stroke="#fecaca" strokeWidth="0.7" />
-    <rect x="21" y="32" width="30" height="4.8" rx="2.4" fill="url(#vipCLGold)" stroke="#fef08a" strokeWidth="0.9" />
-  </svg>
-);
-
-const LuxuryWalletSvg: React.FC = () => (
-  <svg viewBox="0 0 64 44" fill="none" className="w-10 h-7 xs:w-11 xs:h-8 drop-shadow-[0_3px_8px_rgba(0,0,0,0.85)]" aria-hidden="true">
-    <defs>
-      <linearGradient id="lwLeather" x1="12" y1="12" x2="50" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#334155" />
-        <stop offset="38%" stopColor="#111827" />
-        <stop offset="100%" stopColor="#030712" />
-      </linearGradient>
-      <linearGradient id="lwGold" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#fef9c3" />
-        <stop offset="50%" stopColor="#facc15" />
-        <stop offset="100%" stopColor="#b45309" />
-      </linearGradient>
-    </defs>
-    {/* Peeking Gold Coins */}
-    <circle cx="34" cy="13.5" r="7" fill="url(#lwGold)" stroke="#fffbeb" strokeWidth="0.9" />
-    <circle cx="43.5" cy="12" r="7.5" fill="url(#lwGold)" stroke="#fffbeb" strokeWidth="0.9" />
-    <text x="43.5" y="14.5" textAnchor="middle" fill="#78350f" fontSize="6.5" fontWeight="900">$</text>
-    {/* Main Leather Body */}
-    <rect x="11" y="13.5" width="38" height="25.5" rx="4.5" fill="url(#lwLeather)" stroke="#fde047" strokeWidth="1.2" />
-    {/* Subtle Gold Stitching */}
-    <rect x="13.5" y="16" width="33" height="20.5" rx="3" stroke="#facc15" strokeWidth="0.7" strokeDasharray="2.2 1.8" opacity="0.65" />
-    {/* Clasp Flap */}
-    <path d="M36 22H52C53.6 22 54.8 23.2 54.8 24.8V28.2C54.8 29.8 53.6 31 52 31H36C33.5 31 31.5 29 31.5 26.5C31.5 24 33.5 22 36 22Z" fill="#0f172a" stroke="#facc15" strokeWidth="1.1" />
-    <circle cx="37.2" cy="26.5" r="2.8" fill="url(#lwGold)" stroke="#fffbeb" strokeWidth="0.6" />
-  </svg>
-);
-
-const LuxuryHeadsetSvg: React.FC = () => (
-  <svg viewBox="0 0 64 44" fill="none" className="w-10 h-7 xs:w-11 xs:h-8 drop-shadow-[0_3px_8px_rgba(0,0,0,0.85)]" aria-hidden="true">
-    <defs>
-      <linearGradient id="hsMetal" x1="12" y1="6" x2="52" y2="34" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#f8fafc" />
-        <stop offset="48%" stopColor="#94a3b8" />
-        <stop offset="100%" stopColor="#334155" />
-      </linearGradient>
-      <radialGradient id="hsRed" cx="38%" cy="32%" r="65%">
-        <stop offset="0%" stopColor="#f87171" />
-        <stop offset="52%" stopColor="#dc2626" />
-        <stop offset="100%" stopColor="#7f1d1d" />
-      </radialGradient>
-    </defs>
-    {/* Headband */}
-    <path d="M16 25V20C16 11.2 23.2 4.5 32 4.5C40.8 4.5 48 11.2 48 20V25" stroke="url(#hsMetal)" strokeWidth="4.2" strokeLinecap="round" />
-    {/* Ear Cups */}
-    <rect x="11.5" y="18.5" width="7" height="14" rx="3.2" fill="url(#hsMetal)" stroke="#e2e8f0" strokeWidth="0.8" />
-    <rect x="45.5" y="18.5" width="7" height="14" rx="3.2" fill="url(#hsMetal)" stroke="#e2e8f0" strokeWidth="0.8" />
-    {/* Mic Boom */}
-    <path d="M48 31C46.5 36.5 40 38.5 33 38" stroke="#cbd5e1" strokeWidth="2.1" strokeLinecap="round" />
-    <rect x="27.5" y="36" width="6.5" height="3.8" rx="1.9" fill="#1e293b" stroke="#cbd5e1" strokeWidth="0.7" />
-    {/* Red 24/7 Medallion */}
-    <circle cx="32" cy="22.5" r="9.8" fill="url(#hsRed)" stroke="#fca5a5" strokeWidth="1" />
-    <text x="32" y="25.2" textAnchor="middle" fill="#ffffff" fontSize="7.8" fontWeight="900" fontFamily="sans-serif" letterSpacing="-0.3">24/7</text>
-  </svg>
+export const LiveBroadcastSvg: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <Radio className={`${className} text-[#E11D2E] dark:text-[#EF4444]`} />
 );
 
 /* ============================================================================
-   HIGH-COLOR VIP HOME VIEW — GOLDEN RING HERO + 6S AUTO-ROTATING REAL PHOTOS
+   HOME STOREFRONT — EXACT PEARL-WHITE & CRIMSON SCREENSHOT + FULL DARK MODE
    ============================================================================ */
 
 const HERO_ROTATE_INTERVAL_MS = 6000;
@@ -239,6 +112,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
   onGoToChat,
 }) => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [heroDirection, setHeroDirection] = useState<1 | -1>(1);
   const [failedHeroImgIds, setFailedHeroImgIds] = useState<Record<string, boolean>>({});
@@ -305,18 +179,22 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
     heroTitleWords.length > 1
       ? heroTitleWords.slice(0, heroTitleWords.length - 1).join(' ')
       : heroTitleWords[0] || 'VIP';
-  const heroBigGoldWord =
-    heroTitleWords.length > 1
-      ? heroTitleWords[heroTitleWords.length - 1]
-      : '';
+  const heroBigAccentWord =
+    heroTitleWords.length > 1 ? heroTitleWords[heroTitleWords.length - 1] : '';
   const heroPriceLabel = heroProduct
     ? formatPriceDisplay(heroProduct.price, settings, heroProduct.price_pkr).primary
     : null;
 
   const visibleProducts = useMemo(() => {
-    if (activeCategory === 'all') return products;
-    return products.filter((p) => p.category_slug === activeCategory);
-  }, [products, activeCategory]);
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (activeCategory !== 'all' && p.category_slug !== activeCategory) return false;
+      if (!q) return true;
+      return `${p.title} ${p.description || ''} ${p.category_slug || ''} ${p.badge || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [products, activeCategory, searchQuery]);
 
   const handleOpenHero = () => {
     if (heroProduct) {
@@ -326,196 +204,182 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
     }
   };
 
-  const renderCategoryIcon = (cat: Category) => {
-    const slugLow = `${cat.slug} ${cat.name}`.toLowerCase();
-    if (slugLow.includes('apk') || slugLow.includes('premium') || slugLow.includes('app')) {
-      return <BlueDiamondSvg />;
-    }
-    if (slugLow.includes('hack') || slugLow.includes('security') || slugLow.includes('script')) {
-      return <RocketPillSvg />;
-    }
-    return <ShieldPillSvg />;
-  };
-
   return (
     <div className="space-y-2.5 pb-2">
-      {/* 1. WARM GOLD-BORDERED ANNOUNCEMENT TICKER BAR */}
+      {/* 1. ANNOUNCEMENT TICKER PILL */}
       <motion.button
         type="button"
-        initial={{ opacity: 0, y: -8 }}
+        initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
-        whileTap={{ scale: 0.97 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+        whileTap={{ scale: 0.98 }}
         onClick={() => onGoToCatalog()}
-        className="relative overflow-hidden w-full h-8 rounded-full fk-rep-ticker px-3 flex items-center justify-between gap-1.5 cursor-pointer"
+        className="w-full h-9 rounded-full fk-rep-ticker px-3 flex items-center justify-between gap-2 cursor-pointer"
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-transparent via-amber-300/22 to-transparent animate-gold-sheen"
-        />
-        <Zap className="w-4 h-4 text-[#FACC15] fill-[#FACC15] drop-shadow-[0_0_6px_rgba(250,204,21,0.85)] shrink-0 relative z-10" />
-        <span className="inline-flex items-center gap-1.5 text-[9px] xs:text-[9.8px] font-extrabold tracking-[0.04em] text-white whitespace-nowrap truncate relative z-10">
+        <Zap className="w-4 h-4 text-[#E11D2E] fill-[#E11D2E] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-[9.5px] xs:text-[10px] font-extrabold tracking-[0.02em] text-[#111115] dark:text-[#F8FAFC] whitespace-nowrap truncate">
           <span>WELCOME TO {(settings.site_name || 'FADI KING STORE').toUpperCase()}</span>
-          <span className="text-white/35">|</span>
-          <Gift className="w-3.5 h-3.5 text-[#38BDF8] fill-[#0EA5E9] shrink-0 drop-shadow-[0_0_6px_rgba(56,189,248,0.85)]" />
-          <span className="text-white/35">|</span>
-          <span>100% WORKING VIP TOOLS</span>
+          <span className="text-slate-300 dark:text-slate-600">|</span>
+          <Gift className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
+          <span>100% WORKING VIP TOOL</span>
         </span>
-        <ChevronRight className="w-4 h-4 text-[#FACC15] stroke-[3] shrink-0 relative z-10" />
+        <ChevronRight className="w-4 h-4 text-[#111115] dark:text-slate-300 stroke-[2.5] shrink-0" />
       </motion.button>
 
-      {/* 2. OBSIDIAN, GOLD & ELECTRIC-BLUE HERO BANNER + GOLD DOT PAGINATION */}
+      {/* 2. SEARCH BAR + FILTER BUTTON */}
+      <div className="flex items-center gap-2">
+        <div className="flex-1 h-10 rounded-full fk-search-pill px-3.5 flex items-center gap-2 min-w-0">
+          <Search className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search your favorite VIP tools..."
+            aria-label="Search VIP tools"
+            className="w-full bg-transparent text-[12px] text-[#111115] dark:text-[#F8FAFC] placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none min-w-0"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="text-slate-400 hover:text-[#E11D2E] shrink-0 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => onGoToCatalog(activeCategory)}
+          aria-label="Filter catalog"
+          className="w-10 h-10 rounded-full fk-neo-icon-btn flex items-center justify-center shrink-0 active:scale-92 transition-transform cursor-pointer"
+        >
+          <SlidersHorizontal className="w-4 h-4 stroke-[2.2]" />
+        </button>
+      </div>
+
+      {/* 3. HERO BANNER — WHITE-HOODIE RED-X HACKER CHARACTER + PRODUCT FRAME + PRICE */}
       <div className="space-y-2">
         <motion.section
-          initial={{ opacity: 0, scale: 0.97, y: 10 }}
+          initial={{ opacity: 0, scale: 0.98, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 260, damping: 24 }}
           onPointerDown={handleHeroPointerDown}
           onPointerUp={handleHeroPointerUp}
-          className="relative rounded-[20px] overflow-hidden fk-rep-hero px-2 pt-3 pb-3 min-h-[208px] flex items-center select-none touch-pan-y"
+          className="relative rounded-[22px] overflow-hidden fk-rep-hero px-3 pt-3 pb-2.5 min-h-[212px] flex items-center select-none touch-pan-y"
         >
-          {/* Subtle Electric Blue/Gold Right Edge Highlight Accent */}
-          <svg
-            viewBox="0 0 180 120"
-            fill="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 inset-y-0 w-[138px] h-full opacity-55 z-[1]"
-          >
-            <path d="M90 0 C 138 24, 152 68, 180 86 L180 0 Z" fill="url(#heroGoldBlueTop)" />
-            <path d="M36 120 C 98 98, 146 108, 184 74 L184 120 Z" fill="url(#heroGoldBlueBot)" />
-            <defs>
-              <linearGradient id="heroGoldBlueTop" x1="100" y1="0" x2="180" y2="90" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.34" />
-              </linearGradient>
-              <linearGradient id="heroGoldBlueBot" x1="40" y1="120" x2="180" y2="75" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#EAB308" stopOpacity="0.06" />
-                <stop offset="62%" stopColor="#0EA5E9" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#FDE047" stopOpacity="0.34" />
-              </linearGradient>
-            </defs>
-          </svg>
-
-          {/* Exact Hooded Hacker with Blue Shield-Padlock Laptop Seamlessly Masked on Left */}
+          {/* Exact White-Hoodie Red-X Hacker Character with Laptop & FADI KING Mug */}
           <motion.div
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 inset-y-0 w-[184px] xs:w-[202px] z-[3] overflow-hidden"
+            className="pointer-events-none absolute left-[35%] xs:left-[37%] bottom-0 w-[166px] xs:w-[180px] h-[196px] xs:h-[206px] z-[2] flex items-end justify-center"
           >
+            {/* Smooth studio rim glow behind character so white hoodie & FADI KING mug stand out cleanly in Dark Mode */}
+            <div className="hidden dark:block absolute inset-x-0 bottom-0 top-4 rounded-full bg-[radial-gradient(ellipse_at_55%_62%,rgba(239,68,68,0.26)_0%,rgba(255,255,255,0.1)_44%,transparent_72%)] blur-lg" />
             <img
-              src={HERO_HACKER_IMG_URL}
+              src={HERO_HACKER_WHITE_URL}
               alt=""
               decoding="async"
-              className="w-full h-full object-cover object-[38%_center] fk-hacker-mask"
+              className="relative z-[1] w-full h-full object-contain object-bottom drop-shadow-[0_6px_14px_rgba(15,23,42,0.18)] dark:drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#04050e]/18 via-transparent to-[#04050e]/36" />
           </motion.div>
 
-          {/* Crisp Gold-Rimmed FADI KING Pill Badge Anchored Bottom-Left */}
+          {/* Subtle bottom fade only on very left edge so title stays readable without slicing the FADI KING mug */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-2 bottom-2 z-[12] inline-flex items-center gap-1 px-2 py-[3px] rounded-full bg-[#07060a]/92 border border-[#F5C542]/80 shadow-[0_0_12px_rgba(250,204,21,0.35),0_4px_10px_rgba(0,0,0,0.85)]"
-          >
-            <ReplicaGoldCrown className="w-3.5 h-2.5 shrink-0" />
-            <span className="font-display font-black text-[8px] xs:text-[8.5px] tracking-[0.06em] uppercase leading-none whitespace-nowrap">
-              <span className="text-white">FADI</span>{' '}
-              <span className="bg-gradient-to-b from-[#FFF3A1] to-[#D97706] bg-clip-text text-transparent">
-                KING
-              </span>
-            </span>
-          </div>
+            className="pointer-events-none hidden dark:block absolute inset-y-0 left-0 w-[34%] z-[1] bg-gradient-to-r from-[#14141e]/90 to-transparent"
+          />
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={heroProduct?.id || 'hero-empty'}
-              initial={{ opacity: 0, x: heroDirection * 24, scale: 0.96 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: heroDirection * -24, scale: 0.96 }}
-              transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full flex items-center justify-between gap-1.5 pl-[130px] xs:pl-[142px] pr-0.5"
+              initial={{ opacity: 0, x: heroDirection * 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: heroDirection * -20 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full flex items-center justify-between gap-2"
             >
-              {/* Center Copy, 3 Gold/Blue Stat Pillars & Gold-to-Purple Rim GET ACCESS CTA */}
-              <div className="flex-1 flex flex-col items-center text-center space-y-1 min-w-0">
-                <div className="inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full bg-[#0c0a08]/92 border border-[#F5C542]/85 shadow-[0_0_12px_rgba(250,204,21,0.32)] max-w-full">
-                  <ReplicaGoldCrown className="w-3 h-2.5 shrink-0" />
-                  <span className="text-[7.5px] xs:text-[8px] font-black tracking-[0.07em] text-[#FEF9C3] uppercase whitespace-nowrap truncate">
-                    {heroProduct?.badge
-                      ? `VIP • ${heroProduct.badge.toUpperCase()}`
-                      : 'VIP • VIP'}
-                  </span>
-                </div>
+              {/* Left Column: Crimson VIP Pill, Italic Title, 3 Crimson Stats, Crimson CTA */}
+              <div className="w-[49%] xs:w-[48%] flex flex-col items-start text-left space-y-1 min-w-0 dark:[text-shadow:0_2px_10px_rgba(8,8,14,0.92)]">
+                <span className="inline-flex items-center px-2.5 py-[3px] rounded-full bg-[#E11D2E] text-white text-[8px] font-black tracking-[0.04em] uppercase shadow-[0_2px_8px_rgba(225,29,46,0.38)]">
+                  {heroProduct?.badge ? `VIP • ${heroProduct.badge.toUpperCase()}` : 'VIP • NEW'}
+                </span>
 
-                <h2 className="font-display italic font-black leading-[0.96] tracking-tight drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)] line-clamp-2">
-                  <span className="block text-[13.5px] xs:text-[15.5px] bg-gradient-to-b from-[#FFFFFF] via-[#E2E8F0] to-[#94A3B8] bg-clip-text text-transparent uppercase">
+                <h2 className="font-display italic font-black leading-[0.98] tracking-tight pt-0.5 line-clamp-2">
+                  <span className="block text-[14.5px] xs:text-[16.5px] text-[#111115] dark:text-[#F8FAFC] uppercase drop-shadow-[0_1px_2px_rgba(255,255,255,0.65)] dark:drop-shadow-none">
                     {heroTopLine}
                   </span>
-                  {heroBigGoldWord && (
-                    <span className="block text-[21.5px] xs:text-[25.5px] bg-gradient-to-b from-[#93C5FD] via-[#3B82F6] to-[#1D4ED8] bg-clip-text text-transparent uppercase drop-shadow-[0_2px_10px_rgba(59,130,246,0.55)]">
-                      {heroBigGoldWord}
+                  {heroBigAccentWord && (
+                    <span className="block text-[23px] xs:text-[26px] text-[#E11D2E] dark:text-[#EF4444] uppercase">
+                      {heroBigAccentWord}
                     </span>
                   )}
                 </h2>
 
-                <p className="font-semibold text-[7.8px] xs:text-[8.6px] text-slate-200/95 leading-tight line-clamp-1 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
-                  {heroPolished?.subtitle || 'Fast • Secure • Unlimited'}
+                <p className="font-semibold text-[8.5px] xs:text-[9px] text-[#374151] dark:text-slate-200 leading-tight line-clamp-1 max-w-[136px]">
+                  {heroPolished?.subtitle || 'Safe • Fast • Working'}
                 </p>
 
-                {/* 3 Vertical Gold / Blue / Gold Stat Pillars matching screenshot */}
-                <div className="grid grid-cols-3 gap-1 w-full pt-0.5">
-                  <div className="flex flex-col items-center gap-0.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#FACC15] fill-[#FACC15]/20 drop-shadow-[0_0_6px_rgba(250,204,21,0.55)]" />
-                    <span className="text-[6.2px] xs:text-[6.7px] font-bold text-white/95 leading-[1.08] uppercase">
-                      100% Working
+                {/* 3 Inline Crimson Micro-Stats */}
+                <div className="flex items-center gap-2 pt-0.5">
+                  <div className="flex flex-col items-center text-center leading-none gap-0.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />
+                    <span className="text-[6.8px] font-extrabold text-[#111115] dark:text-slate-100 leading-[1.05]">
+                      100%<br />Working
                     </span>
                   </div>
-                  <div className="flex flex-col items-center gap-0.5 border-x border-white/20 px-0.5">
-                    <Zap className="w-3.5 h-3.5 text-[#38BDF8] fill-[#38BDF8] drop-shadow-[0_0_6px_rgba(56,189,248,0.7)]" />
-                    <span className="text-[6.2px] xs:text-[6.7px] font-bold text-white/95 leading-[1.08] uppercase">
-                      {heroProduct ? `${Number(heroProduct.rating || 4.9).toFixed(1)} Rated` : '4.9 Rated'}
+                  <span className="h-5 w-[1px] bg-slate-300/80 dark:bg-white/15" />
+                  <div className="flex flex-col items-center text-center leading-none gap-0.5">
+                    <Star className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444] fill-[#E11D2E] dark:fill-[#EF4444]" />
+                    <span className="text-[6.8px] font-extrabold text-[#111115] dark:text-slate-100 leading-[1.05]">
+                      {heroProduct ? Number(heroProduct.rating || 4.9).toFixed(1) : '4.9'}
+                      <br />Rated
                     </span>
                   </div>
-                  <div className="flex flex-col items-center gap-0.5">
-                    <Globe className="w-3.5 h-3.5 text-[#F5C542] drop-shadow-[0_0_6px_rgba(245,197,66,0.55)]" />
-                    <span className="text-[6.2px] xs:text-[6.7px] font-bold text-white/95 leading-[1.08] uppercase">
+                  <span className="h-5 w-[1px] bg-slate-300/80 dark:bg-white/15" />
+                  <div className="flex flex-col items-center text-center leading-none gap-0.5">
+                    <Globe className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />
+                    <span className="text-[6.8px] font-extrabold text-[#111115] dark:text-slate-100 leading-[1.05]">
                       {heroProduct && heroProduct.sales_count > 0
-                        ? `${heroProduct.sales_count} Sold`
+                        ? `${heroProduct.sales_count}\nSold`
                         : 'Global'}
                     </span>
                   </div>
                 </div>
 
-                {/* Dark Obsidian GET ACCESS → Pill with Gold-to-Purple Glowing Border */}
+                {/* Crimson GET ACCESS → Pill Button */}
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.92 }}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={handleOpenHero}
-                  className="relative overflow-hidden mt-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-[5px] rounded-full fk-hero-hacker-btn font-black text-[9.5px] xs:text-[10px] tracking-[0.04em] uppercase whitespace-nowrap cursor-pointer"
+                  className="mt-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full fk-crimson-btn font-black text-[9.5px] xs:text-[10px] tracking-[0.03em] uppercase whitespace-nowrap cursor-pointer"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-white/25 blur-[1px] animate-gold-sheen"
-                  />
-                  <span className="relative z-10 text-white">
-                    {heroProduct ? 'GET ACCESS' : 'VIEW SHOP'}
-                  </span>
-                  <ArrowRight className="w-3 h-3 stroke-[3] text-[#FDE047] relative z-10 shrink-0" />
+                  <span>{heroProduct ? 'GET ACCESS' : 'VIEW SHOP'}</span>
+                  <ArrowRight className="w-3 h-3 stroke-[3]" />
                 </motion.button>
               </div>
 
-              {/* Right Rounded-Square Product Frame with Cyan-Blue & Gold Rim + Gold Price Pill */}
+              {/* Right Column: Elevated Rounded App Frame + Diagonal VIP Corner + Price Pill */}
               <motion.button
                 type="button"
                 onClick={handleOpenHero}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.94 }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.95 }}
                 aria-label={`View ${heroPolished?.title || 'VIP Tool'}`}
-                className="relative flex flex-col items-center shrink-0 mr-0.5 cursor-pointer animate-hero-float gap-1.5"
+                className="relative flex flex-col items-center shrink-0 gap-2 cursor-pointer"
               >
-                <div className="w-[74px] h-[74px] xs:w-[82px] xs:h-[82px] rounded-[14px] p-[2px] bg-gradient-to-br from-[#FDE047] via-[#38BDF8] to-[#1D4ED8] shadow-[0_0_18px_rgba(56,189,248,0.52),0_0_12px_rgba(250,204,21,0.32),0_8px_18px_rgba(0,0,0,0.92)] overflow-hidden">
-                  <div className="relative w-full h-full rounded-[12px] overflow-hidden bg-[#04060e] flex items-center justify-center">
+                <div className="relative w-[92px] h-[92px] xs:w-[100px] xs:h-[100px] rounded-[20px] fk-soft-card p-1.5 overflow-hidden">
+                  {/* Corner Crimson VIP Ribbon */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-[7px] -right-[16px] z-20 rotate-45 bg-[#E11D2E] text-white text-[6.5px] font-black px-4 py-[2px] tracking-wider uppercase shadow-sm"
+                  >
+                    VIP
+                  </span>
+                  <div className="relative w-full h-full rounded-[14px] overflow-hidden bg-[#0c0e14] flex items-center justify-center">
                     {heroProduct && heroHasRealPhoto ? (
                       heroProduct.media_type === 'video' ? (
                         <ResolvedVideo
@@ -558,7 +422,7 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
                   </div>
                 </div>
                 {heroPriceLabel && (
-                  <span className="px-3 py-[3px] rounded-full bg-[#090806]/95 border border-[#F5C542]/80 text-[#FDE047] text-[10px] font-black tabular-nums whitespace-nowrap shadow-[0_0_12px_rgba(245,197,66,0.32),0_2px_10px_rgba(0,0,0,0.92)]">
+                  <span className="px-4 py-1 rounded-full fk-soft-card text-[#E11D2E] dark:text-[#F87171] font-display font-black text-[12px] tabular-nums whitespace-nowrap">
                     {heroPriceLabel}
                   </span>
                 )}
@@ -567,299 +431,170 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
           </AnimatePresence>
         </motion.section>
 
-        {/* Clean Separate Pagination Dots Below Hero Banner (Active = Molten Gold Pill) */}
+        {/* Pagination Dots Below Hero (Active = Crimson Dot) */}
         {heroSlides.length > 1 && (
           <div className="flex items-center justify-center gap-1.5">
-            {heroSlides.slice(0, 8).map((slide, idx) => {
-              const active = idx === safeHeroIdx % Math.min(heroSlides.length, 8);
+            {heroSlides.slice(0, 6).map((slide, idx) => {
+              const active = idx === safeHeroIdx % Math.min(heroSlides.length, 6);
               return (
                 <button
                   key={slide.id}
                   type="button"
                   aria-label={`Show ${slide.title}`}
                   onClick={() => goHeroSlide(idx, idx > safeHeroIdx ? 1 : -1)}
-                  className={`relative h-[6px] rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
-                    active ? 'w-6 bg-white/15' : 'w-[6px] bg-white/28 hover:bg-white/55'
+                  className={`h-[6px] rounded-full transition-all duration-200 cursor-pointer ${
+                    active
+                      ? 'w-[7px] bg-[#E11D2E] dark:bg-[#EF4444]'
+                      : 'w-[6px] bg-slate-300 dark:bg-slate-600 hover:bg-slate-400'
                   }`}
-                >
-                  {active && (
-                    <span
-                      key={`prog_${safeHeroIdx}`}
-                      className="absolute inset-0 bg-gradient-to-r from-[#FDE047] via-[#F5C542] to-[#B45309] animate-hero-progress"
-                    />
-                  )}
-                </button>
+                />
               );
             })}
           </div>
         )}
       </div>
 
-      {/* 3. LUXURY VIP BLACK & GOLD 4-TILE QUICK-ACTION TRAY MATCHING SCREENSHOT */}
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.1 }}
-        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-        className="relative fk-vip-tray rounded-[18px] px-1.5 pt-3 pb-2"
-      >
-        {/* Top Centered Gold Crown & Metallic Hairline Bars */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-[10px] inset-x-0 flex items-center justify-center gap-1.5 z-20"
-        >
-          <span className="h-[1.5px] flex-1 max-w-[92px] bg-gradient-to-r from-transparent via-[#facc15] to-[#fef08a] rounded-full opacity-90" />
-          <ReplicaGoldCrown className="w-7 h-5 drop-shadow-[0_0_10px_rgba(250,204,21,0.85)]" />
-          <span className="h-[1.5px] flex-1 max-w-[92px] bg-gradient-to-l from-transparent via-[#facc15] to-[#fef08a] rounded-full opacity-90" />
-        </div>
-
-        <div className="grid grid-cols-4 gap-1.5 relative z-10">
-          {/* Tile 1: VIP UNLOCK */}
-          <motion.button
-            type="button"
-            whileHover={{ y: -2, scale: 1.03 }}
-            whileTap={{ scale: 0.93 }}
-            onClick={() => onGoToCatalog('all')}
-            className="relative fk-vip-tile-gold rounded-[14px] pt-2 pb-1.5 px-0.5 flex flex-col items-center justify-between gap-0.5 cursor-pointer min-w-0 text-center overflow-hidden"
-          >
-            <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-7 opacity-95">
-              <path d="M0 10 C 30 28, 70 28, 100 10 L100 32 L0 32 Z" fill="url(#swooshGold)" />
-              <defs>
-                <linearGradient id="swooshGold" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#fde047" stopOpacity="0.88" />
-                  <stop offset="50%" stopColor="#ca8a04" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#facc15" stopOpacity="0.92" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="relative z-10 flex items-center justify-center">
-              <VipCrownLaurelSvg />
-            </div>
-            <div className="relative z-10 space-y-[1px] min-w-0 w-full">
-              <span className="block text-[7.8px] xs:text-[8.6px] font-black tracking-[0.01em] uppercase whitespace-nowrap leading-none bg-gradient-to-b from-[#fffbeb] via-[#fde047] to-[#eab308] bg-clip-text text-transparent">
-                VIP UNLOCK
-              </span>
-              <span className="block text-[5.6px] xs:text-[6px] font-semibold text-white/92 leading-tight whitespace-nowrap truncate">
-                Get Premium Access
-              </span>
-            </div>
-            <span
-              aria-hidden="true"
-              className="relative z-10 mt-1 w-5 h-5 rounded-full bg-gradient-to-b from-[#fef08a] via-[#facc15] to-[#b45309] border border-[#fffbeb] text-[#1a0f02] flex items-center justify-center shadow-[0_0_10px_rgba(250,204,21,0.75)]"
-            >
-              <ChevronRight className="w-3.5 h-3.5 stroke-[3.2]" />
-            </span>
-          </motion.button>
-
-          {/* Tile 2: LIVE STREAM */}
-          <motion.button
-            type="button"
-            whileHover={{ y: -2, scale: 1.03 }}
-            whileTap={{ scale: 0.93 }}
-            onClick={onOpenLiveStream}
-            className="relative fk-vip-tile-purple rounded-[14px] pt-2 pb-1.5 px-0.5 flex flex-col items-center justify-between gap-0.5 cursor-pointer min-w-0 text-center overflow-hidden"
-          >
-            <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-7 opacity-95">
-              <path d="M0 10 C 30 28, 70 28, 100 10 L100 32 L0 32 Z" fill="url(#swooshPurple)" />
-              <defs>
-                <linearGradient id="swooshPurple" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#c084fc" stopOpacity="0.88" />
-                  <stop offset="50%" stopColor="#6b21a8" stopOpacity="0.68" />
-                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0.9" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="relative z-10 flex items-center justify-center">
-              <LiveBroadcastSvg />
-            </div>
-            <div className="relative z-10 space-y-[1px] min-w-0 w-full">
-              <span className="block text-[7.8px] xs:text-[8.6px] font-black tracking-[0.01em] text-white uppercase whitespace-nowrap leading-none">
-                LIVE STREAM
-              </span>
-              <span className="block text-[5.6px] xs:text-[6px] font-semibold text-white/90 leading-tight whitespace-nowrap truncate">
-                Watch <span className="text-[#e879f9] font-extrabold">Live</span> Now
-              </span>
-            </div>
-            <span
-              aria-hidden="true"
-              className="relative z-10 mt-1 w-5 h-5 rounded-full bg-[#120722] border-[1.5px] border-[#c084fc] text-white flex items-center justify-center shadow-[0_0_10px_rgba(192,132,252,0.75)]"
-            >
-              <ChevronRight className="w-3.5 h-3.5 stroke-[3.2]" />
-            </span>
-          </motion.button>
-
-          {/* Tile 3: FAST WALLET */}
-          <motion.button
-            type="button"
-            whileHover={{ y: -2, scale: 1.03 }}
-            whileTap={{ scale: 0.93 }}
-            onClick={onGoToWallet}
-            className="relative fk-vip-tile-emerald rounded-[14px] pt-2 pb-1.5 px-0.5 flex flex-col items-center justify-between gap-0.5 cursor-pointer min-w-0 text-center overflow-hidden"
-          >
-            <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-7 opacity-95">
-              <path d="M0 10 C 30 28, 70 28, 100 10 L100 32 L0 32 Z" fill="url(#swooshGreen)" />
-              <defs>
-                <linearGradient id="swooshGreen" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#84cc16" stopOpacity="0.88" />
-                  <stop offset="50%" stopColor="#15803d" stopOpacity="0.68" />
-                  <stop offset="100%" stopColor="#22c55e" stopOpacity="0.9" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="relative z-10 flex items-center justify-center">
-              <LuxuryWalletSvg />
-            </div>
-            <div className="relative z-10 space-y-[1px] min-w-0 w-full">
-              <span className="block text-[7.8px] xs:text-[8.6px] font-black tracking-[0.01em] text-white uppercase whitespace-nowrap leading-none">
-                FAST WALLET
-              </span>
-              <span className="block text-[5.6px] xs:text-[6px] font-semibold text-white/90 leading-tight whitespace-nowrap truncate">
-                Quick &amp; <span className="text-[#4ade80] font-extrabold">Secure</span>
-              </span>
-            </div>
-            <span
-              aria-hidden="true"
-              className="relative z-10 mt-1 w-5 h-5 rounded-full bg-[#05180c] border-[1.5px] border-[#86efac] text-white flex items-center justify-center shadow-[0_0_10px_rgba(74,222,128,0.7)]"
-            >
-              <ChevronRight className="w-3.5 h-3.5 stroke-[3.2]" />
-            </span>
-          </motion.button>
-
-          {/* Tile 4: SUPPORT 24/7 */}
-          {ownerContactReady ? (
-            <motion.a
-              whileHover={{ y: -2, scale: 1.03 }}
-              whileTap={{ scale: 0.93 }}
-              href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative fk-vip-tile-crimson rounded-[14px] pt-2 pb-1.5 px-0.5 flex flex-col items-center justify-between gap-0.5 cursor-pointer min-w-0 text-center overflow-hidden"
-            >
-              <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-7 opacity-95">
-                <path d="M0 10 C 30 28, 70 28, 100 10 L100 32 L0 32 Z" fill="url(#swooshRed)" />
-                <defs>
-                  <linearGradient id="swooshRed" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#ef4444" stopOpacity="0.9" />
-                    <stop offset="50%" stopColor="#991b1b" stopOpacity="0.7" />
-                    <stop offset="100%" stopColor="#dc2626" stopOpacity="0.92" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <div className="relative z-10 flex items-center justify-center">
-                <LuxuryHeadsetSvg />
-              </div>
-              <div className="relative z-10 space-y-[1px] min-w-0 w-full">
-                <span className="block text-[7.4px] xs:text-[8.2px] font-black tracking-[0.01em] text-white uppercase whitespace-nowrap leading-none">
-                  SUPPORT 24/7
-                </span>
-                <span className="block text-[5.6px] xs:text-[6px] font-semibold text-white/90 leading-tight whitespace-nowrap truncate">
-                  We&apos;re <span className="text-[#fde047] font-extrabold">Online</span>
-                </span>
-              </div>
-              <span
-                aria-hidden="true"
-                className="relative z-10 mt-1 w-5 h-5 rounded-full bg-[#1c0507] border-[1.5px] border-[#fca5a5] text-white flex items-center justify-center shadow-[0_0_10px_rgba(239,68,68,0.72)]"
-              >
-                <ChevronRight className="w-3.5 h-3.5 stroke-[3.2]" />
-              </span>
-            </motion.a>
-          ) : (
+      {/* 4. 4-TILE CLEAN QUICK-ACTION GRID WITH CRIMSON ICONS */}
+      <section className="grid grid-cols-4 gap-2">
+        {[
+          {
+            label: 'VIP UNLOCK',
+            sub: 'Get Premium Access',
+            icon: Crown,
+            onClick: () => onGoToCatalog('all'),
+          },
+          {
+            label: 'LIVE STREAM',
+            sub: 'Watch Live Now',
+            icon: Radio,
+            onClick: onOpenLiveStream,
+          },
+          {
+            label: 'FAST WALLET',
+            sub: 'Quick & Secure',
+            icon: Wallet,
+            onClick: onGoToWallet,
+          },
+        ].map((tile) => {
+          const Icon = tile.icon;
+          return (
             <motion.button
+              key={tile.label}
               type="button"
-              whileHover={{ y: -2, scale: 1.03 }}
-              whileTap={{ scale: 0.93 }}
-              onClick={onGoToChat}
-              className="relative fk-vip-tile-crimson rounded-[14px] pt-2 pb-1.5 px-0.5 flex flex-col items-center justify-between gap-0.5 cursor-pointer min-w-0 text-center overflow-hidden"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={tile.onClick}
+              className="rounded-[16px] fk-soft-card py-2.5 px-1 flex flex-col items-center justify-between gap-1 text-center cursor-pointer min-w-0"
             >
-              <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-7 opacity-95">
-                <path d="M0 10 C 30 28, 70 28, 100 10 L100 32 L0 32 Z" fill="url(#swooshRed2)" />
-                <defs>
-                  <linearGradient id="swooshRed2" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#ef4444" stopOpacity="0.9" />
-                    <stop offset="50%" stopColor="#991b1b" stopOpacity="0.7" />
-                    <stop offset="100%" stopColor="#dc2626" stopOpacity="0.92" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <div className="relative z-10 flex items-center justify-center">
-                <LuxuryHeadsetSvg />
-              </div>
-              <div className="relative z-10 space-y-[1px] min-w-0 w-full">
-                <span className="block text-[7.4px] xs:text-[8.2px] font-black tracking-[0.01em] text-white uppercase whitespace-nowrap leading-none">
-                  SUPPORT 24/7
+              <Icon className="w-6 h-6 text-[#E11D2E] dark:text-[#EF4444] stroke-[2]" />
+              <div className="space-y-0.5 min-w-0 w-full">
+                <span className="block text-[7.8px] xs:text-[8.5px] font-black text-[#111115] dark:text-[#F8FAFC] uppercase leading-tight whitespace-nowrap truncate">
+                  {tile.label}
                 </span>
-                <span className="block text-[5.6px] xs:text-[6px] font-semibold text-white/90 leading-tight whitespace-nowrap truncate">
-                  We&apos;re <span className="text-[#fde047] font-extrabold">Online</span>
+                <span className="block text-[6px] xs:text-[6.5px] font-medium text-[#64748B] dark:text-[#94A3B8] leading-tight whitespace-nowrap truncate">
+                  {tile.sub}
                 </span>
               </div>
-              <span
-                aria-hidden="true"
-                className="relative z-10 mt-1 w-5 h-5 rounded-full bg-[#1c0507] border-[1.5px] border-[#fca5a5] text-white flex items-center justify-center shadow-[0_0_10px_rgba(239,68,68,0.72)]"
-              >
-                <ChevronRight className="w-3.5 h-3.5 stroke-[3.2]" />
+              <span className="w-5 h-5 rounded-full fk-buy-soft-btn text-[#E11D2E] dark:text-[#EF4444] flex items-center justify-center mt-0.5">
+                <ArrowRight className="w-3 h-3 stroke-[2.6]" />
               </span>
             </motion.button>
-          )}
-        </div>
-      </motion.section>
+          );
+        })}
 
-      {/* 4. SLEEK DIVIDER CATEGORY FILTER BAR (REAL COUNTS ONLY) */}
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.1 }}
-        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-        className="fk-rep-filter-bar rounded-full pl-1.5 pr-1.5 py-1 flex items-center gap-1"
-      >
+        {ownerContactReady ? (
+          <motion.a
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.94 }}
+            href={formatOwnerWhatsAppHref(settings.owner_contact_number)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-[16px] fk-soft-card py-2.5 px-1 flex flex-col items-center justify-between gap-1 text-center cursor-pointer min-w-0"
+          >
+            <Headphones className="w-6 h-6 text-[#E11D2E] dark:text-[#EF4444] stroke-[2]" />
+            <div className="space-y-0.5 min-w-0 w-full">
+              <span className="block text-[7.5px] xs:text-[8.2px] font-black text-[#111115] dark:text-[#F8FAFC] uppercase leading-tight whitespace-nowrap truncate">
+                SUPPORT 24/7
+              </span>
+              <span className="block text-[6px] xs:text-[6.5px] font-medium text-[#64748B] dark:text-[#94A3B8] leading-tight whitespace-nowrap truncate">
+                We&apos;re Online
+              </span>
+            </div>
+            <span className="w-5 h-5 rounded-full fk-buy-soft-btn text-[#E11D2E] dark:text-[#EF4444] flex items-center justify-center mt-0.5">
+              <ArrowRight className="w-3 h-3 stroke-[2.6]" />
+            </span>
+          </motion.a>
+        ) : (
+          <motion.button
+            type="button"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.94 }}
+            onClick={onGoToChat}
+            className="rounded-[16px] fk-soft-card py-2.5 px-1 flex flex-col items-center justify-between gap-1 text-center cursor-pointer min-w-0"
+          >
+            <Headphones className="w-6 h-6 text-[#E11D2E] dark:text-[#EF4444] stroke-[2]" />
+            <div className="space-y-0.5 min-w-0 w-full">
+              <span className="block text-[7.5px] xs:text-[8.2px] font-black text-[#111115] dark:text-[#F8FAFC] uppercase leading-tight whitespace-nowrap truncate">
+                SUPPORT 24/7
+              </span>
+              <span className="block text-[6px] xs:text-[6.5px] font-medium text-[#64748B] dark:text-[#94A3B8] leading-tight whitespace-nowrap truncate">
+                We&apos;re Online
+              </span>
+            </div>
+            <span className="w-5 h-5 rounded-full fk-buy-soft-btn text-[#E11D2E] dark:text-[#EF4444] flex items-center justify-center mt-0.5">
+              <ArrowRight className="w-3 h-3 stroke-[2.6]" />
+            </span>
+          </motion.button>
+        )}
+      </section>
+
+      {/* 5. CATEGORY FILTER BAR (ACTIVE = SOLID CRIMSON PILL + WHITE COUNT) */}
+      <section className="fk-rep-filter-bar rounded-full px-1.5 py-1 flex items-center gap-1">
         <div
           ref={filterScrollRef}
-          className="flex-1 flex items-center overflow-x-auto no-scrollbar divide-x divide-white/20"
+          className="flex-1 flex items-center overflow-x-auto no-scrollbar gap-1"
         >
           <button
             type="button"
             onClick={() => setActiveCategory('all')}
-            className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[9.5px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              activeCategory === 'all' ? 'text-[#FEF08A]' : 'text-white/90 hover:text-white'
+            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              activeCategory === 'all'
+                ? 'fk-crimson-btn text-white'
+                : 'text-[#18181B] dark:text-slate-200 hover:text-[#E11D2E]'
             }`}
           >
-            {activeCategory === 'all' && (
-              <motion.span
-                layoutId="homeActiveCatPill"
-                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-full bg-purple-600/25 border border-purple-400/55 shadow-[0_0_12px_rgba(168,85,247,0.38)]"
-              />
-            )}
-            <span className="relative z-10 inline-flex items-center gap-1.5">
-              <WrenchPillSvg />
-              <span>All Tools</span>
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-b from-[#C084FC] to-[#7C3AED] text-white text-[8.5px] font-black flex items-center justify-center tabular-nums shadow-[0_0_8px_rgba(168,85,247,0.75)]">
-                {products.length}
-              </span>
+            <span>All Tools</span>
+            <span
+              className={`min-w-[18px] h-[18px] px-1 rounded-full text-[8.5px] font-black flex items-center justify-center tabular-nums ${
+                activeCategory === 'all'
+                  ? 'bg-white text-[#E11D2E]'
+                  : 'bg-slate-200 dark:bg-white/15 text-slate-800 dark:text-white'
+              }`}
+            >
+              {products.length}
             </span>
           </button>
 
           {categories.map((cat) => {
             const isActive = activeCategory === cat.slug;
+            const slugLow = `${cat.slug} ${cat.name}`.toLowerCase();
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.slug)}
-                className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[9.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  isActive ? 'text-[#FEF08A]' : 'text-white/92 hover:text-white'
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  isActive
+                    ? 'fk-crimson-btn text-white'
+                    : 'text-[#18181B] dark:text-slate-200 hover:text-[#E11D2E]'
                 }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="homeActiveCatPill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-x-1 inset-y-0 rounded-full bg-amber-500/20 border border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.38)]"
-                  />
+                {slugLow.includes('apk') || slugLow.includes('premium') ? (
+                  <Gem className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="relative z-10 inline-flex items-center gap-1.5">
-                  {renderCategoryIcon(cat)}
-                  <span>{cat.name}</span>
-                </span>
+                <span>{cat.name}</span>
               </button>
             );
           })}
@@ -869,23 +604,17 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
           type="button"
           onClick={handleScrollFiltersRight}
           aria-label="More categories"
-          className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-[#C084FC] hover:text-white active:scale-90 transition-all cursor-pointer"
+          className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-[#18181B] dark:text-slate-200 hover:text-[#E11D2E] cursor-pointer"
         >
-          <ChevronRight className="w-4 h-4 stroke-[3]" />
+          <ChevronRight className="w-4 h-4 stroke-[2.6]" />
         </button>
-      </motion.section>
+      </section>
 
-      {/* 5. CLEAN GOLD-STAR SECTION HEADER + HIGH-COLOR 2-COLUMN PRODUCT GRID */}
+      {/* 6. FEATURED VIP TOOLS HEADER + 3-COLUMN CLEAN PRODUCT GRID */}
       <section className="space-y-2.5 pt-0.5">
-        <motion.div
-          initial={{ opacity: 0, x: -8 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="flex items-center justify-between gap-2 px-0.5"
-        >
-          <h3 className="font-display font-black text-[12px] xs:text-[13px] tracking-[0.04em] uppercase text-white flex items-center gap-1.5">
-            <Star className="w-4.5 h-4.5 text-[#FACC15] fill-[#FACC15] drop-shadow-[0_0_8px_rgba(250,204,21,0.85)] shrink-0" />
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h3 className="font-display font-black text-[12px] xs:text-[13px] tracking-[0.03em] uppercase text-[#111115] dark:text-[#F8FAFC] flex items-center gap-1.5">
+            <Star className="w-4 h-4 text-[#E11D2E] dark:text-[#EF4444] fill-[#E11D2E] dark:fill-[#EF4444] shrink-0" />
             <span className="whitespace-nowrap">
               {activeCategory === 'all'
                 ? 'FEATURED VIP TOOLS'
@@ -893,32 +622,34 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
             </span>
           </h3>
 
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.92 }}
             onClick={() => onGoToCatalog(activeCategory)}
-            className="text-[#FDE047] hover:text-[#FFFBEB] text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+            className="text-[#E11D2E] dark:text-[#F87171] hover:opacity-80 text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>View All</span>
-            <ArrowRight className="w-3.5 h-3.5 stroke-[2.8]" />
-          </motion.button>
-        </motion.div>
+            <ArrowRight className="w-3.5 h-3.5 stroke-[2.6]" />
+          </button>
+        </div>
 
         <AnimatePresence mode="wait">
           {visibleProducts.length === 0 ? (
             <motion.div
-              key={`empty-${activeCategory}`}
-              initial={{ opacity: 0, scale: 0.96 }}
+              key={`empty-${activeCategory}-${searchQuery}`}
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              className="fk-card-gold-3d rounded-2xl p-6 text-center text-xs text-white/75 space-y-2"
+              exit={{ opacity: 0, scale: 0.97 }}
+              className="fk-soft-card rounded-2xl p-6 text-center text-xs text-slate-600 dark:text-slate-300 space-y-2"
             >
-              <p>No tools found in this category yet.</p>
-              {activeCategory !== 'all' && (
+              <p>No tools match your search right now.</p>
+              {(activeCategory !== 'all' || searchQuery) && (
                 <button
                   type="button"
-                  onClick={() => setActiveCategory('all')}
-                  className="px-3 py-1.5 rounded-full fk-rep-buy-gold text-[10px] font-black uppercase cursor-pointer"
+                  onClick={() => {
+                    setActiveCategory('all');
+                    setSearchQuery('');
+                  }}
+                  className="px-3.5 py-1.5 rounded-full fk-crimson-btn text-[10px] font-black uppercase cursor-pointer"
                 >
                   Show All Tools
                 </button>
@@ -927,11 +658,11 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
           ) : (
             <motion.div
               key={`grid-${activeCategory}`}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="grid grid-cols-3 gap-1.5 items-stretch"
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+              className="grid grid-cols-3 gap-2 items-stretch"
             >
               {visibleProducts.map((prod, idx) => (
                 <ProductCard
@@ -948,44 +679,82 @@ export const ReplicaHomeView: React.FC<ReplicaHomeViewProps> = ({
         </AnimatePresence>
       </section>
 
-      {/* 6. FOOTER ACTION STRIPS */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-2 pt-1"
-      >
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.015 }}
-          whileTap={{ scale: 0.96 }}
-          onClick={onGoToWallet}
-          className="w-full py-1.5 px-3 rounded-full fk-rep-ticker flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Gift className="w-4 h-4 text-[#F8C846] shrink-0" />
-          <span className="text-[9.5px] xs:text-[10px] font-extrabold text-white tracking-[0.02em] whitespace-nowrap truncate">
-            INSTANT DELIVERY • EasyPaisa • JazzCash • USDT
-          </span>
-          <span className="w-4 h-4 rounded-full bg-[#FACC15] text-[#140E02] flex items-center justify-center shrink-0">
-            <Check className="w-2.5 h-2.5 stroke-[3.5]" />
-          </span>
-        </motion.button>
+      {/* 7. EXCLUSIVE VIP ACCESS BANNER CARD (Admin Editable, Seamless Light & Dark) */}
+      {settings.promo_banner_enabled !== false && (
+        <section className="relative overflow-hidden rounded-[20px] fk-soft-card px-3 py-3.5 flex items-center justify-between gap-2.5">
+          {/* Soft ambient glows behind assets (no clunky rounded boxes) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden dark:block absolute -left-4 inset-y-0 w-28 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.16)_0%,rgba(255,255,255,0.06)_48%,transparent_76%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden dark:block absolute -right-4 inset-y-0 w-36 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.18)_0%,rgba(255,255,255,0.07)_50%,transparent_78%)]"
+          />
 
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.96 }}
-          onClick={() => onGoToCatalog('all')}
-          className="w-[88%] mx-auto py-1.5 px-3 rounded-full bg-[#090814]/95 border border-[#FACC15]/80 flex items-center justify-center gap-2 shadow-[0_0_18px_rgba(250,204,21,0.3)] cursor-pointer"
-        >
-          <ReplicaGoldCrown className="w-5 h-3.5 shrink-0" />
-          <span className="text-[9.5px] xs:text-[10px] font-black text-[#FEF08A] tracking-[0.03em] uppercase whitespace-nowrap truncate">
-            UPGRADE YOUR DIGITAL ARSENAL NOW!
-          </span>
-          <ChevronsRight className="w-4 h-4 text-[#FACC15] shrink-0" />
-        </motion.button>
-      </motion.div>
+          <div className="relative z-10 shrink-0 w-[64px] xs:w-[72px] h-[68px] flex items-center justify-center">
+            <ResolvedImage
+              src={(settings.promo_banner_left_img || '').trim() || OFFER_VAULT_IMG_URL}
+              alt={settings.promo_banner_title || 'Secure VIP Vault'}
+              className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.18)] dark:drop-shadow-[0_8px_16px_rgba(0,0,0,0.85)]"
+            />
+          </div>
+
+          <div className="relative z-10 flex-1 min-w-0 space-y-1 text-left">
+            <span className="block text-[7.5px] font-extrabold tracking-[0.06em] uppercase text-[#E11D2E] dark:text-[#F87171]">
+              {settings.promo_banner_eyebrow || 'EXCLUSIVE ACCESS'}
+            </span>
+            <h4 className="font-display font-black text-[13.5px] xs:text-[15px] leading-[1.06] text-[#111115] dark:text-white uppercase">
+              {settings.promo_banner_title || 'VIP TOOL BUNDLE'}
+            </h4>
+            <p className="text-[8.5px] text-[#475569] dark:text-slate-300 leading-tight line-clamp-2">
+              {settings.promo_banner_subtitle || 'Instant Delivery On VIP Tools'}
+            </p>
+            <button
+              type="button"
+              onClick={() => onGoToCatalog(settings.promo_banner_category || 'all')}
+              className="mt-1 inline-flex items-center gap-1 px-3 py-1.5 rounded-full fk-crimson-btn text-[8.5px] font-black uppercase tracking-[0.03em] cursor-pointer"
+            >
+              <span>{settings.promo_banner_cta || 'ORDER NOW'}</span>
+              <ArrowRight className="w-3 h-3 stroke-[2.8]" />
+            </button>
+          </div>
+
+          <div className="relative z-10 shrink-0 w-[90px] xs:w-[104px] h-[68px] flex items-center justify-center">
+            <ResolvedImage
+              src={(settings.promo_banner_right_img || '').trim() || OFFER_BOXES_IMG_URL}
+              alt={settings.promo_banner_title || 'VIP Tools and Premium Access Boxes'}
+              className="w-full h-full object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.2)] dark:drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* 8. 4-COLUMN TRUST FEATURE STRIP */}
+      <section className="grid grid-cols-4 gap-1.5 pt-0.5">
+        {[
+          { icon: ShieldCheck, title: '100% Working', sub: 'Tested & Trusted' },
+          { icon: Zap, title: 'Instant Access', sub: 'No Wait Time' },
+          { icon: Lock, title: 'Secure Payment', sub: '100% Protected' },
+          { icon: Headphones, title: '24/7 Support', sub: 'Always Online' },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className="rounded-[12px] fk-soft-card px-1.5 py-2 flex flex-col items-center text-center gap-0.5 min-w-0"
+            >
+              <Icon className="w-4 h-4 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
+              <span className="block w-full text-[7px] xs:text-[7.5px] font-black text-[#111115] dark:text-white leading-tight truncate">
+                {item.title}
+              </span>
+              <span className="block w-full text-[5.8px] xs:text-[6.2px] font-medium text-[#64748B] dark:text-slate-300 leading-tight truncate">
+                {item.sub}
+              </span>
+            </div>
+          );
+        })}
+      </section>
     </div>
   );
 };

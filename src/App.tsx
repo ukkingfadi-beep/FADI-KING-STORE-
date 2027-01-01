@@ -277,11 +277,11 @@ export default function App() {
 
   // Theme & Sound state
   const [darkMode, setDarkMode] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
+    if (typeof window === 'undefined') return false;
     const saved = window.localStorage.getItem(DARK_MODE_STORAGE_KEY);
     if (saved === 'true') return true;
     if (saved === 'false') return false;
-    return initialStoreCache?.settings?.default_dark_mode ?? true;
+    return initialStoreCache?.settings?.default_dark_mode ?? false;
   });
   const [soundMuted, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
 
@@ -1627,7 +1627,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className={`min-h-screen w-full max-w-full overflow-x-clip fk-canvas text-slate-900 dark:text-[#F5EFE0] relative transition-colors duration-200 ${activeTab === 'admin' ? 'pb-12' : 'pb-28'}`}>
+    <div className={`min-h-screen w-full max-w-full overflow-x-clip fk-canvas text-[#111115] dark:text-[#F8FAFC] relative transition-colors duration-200 ${activeTab === 'admin' ? 'pb-12' : 'pb-28'}`}>
       <AnimatePresence>
         {showSplash && (
           <InfinitySplashScreen
@@ -1637,21 +1637,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* 8K Neon Electric Ribbon Backdrop (Visible on storefront views when no custom wallpaper overrides) */}
-      {!settings.wallpaper_url && activeTab !== 'admin' && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-0 pointer-events-none overflow-hidden"
-        >
-          <img
-            src={neonVipEnergyBg}
-            alt=""
-            decoding="async"
-            className="w-full h-full object-cover object-center opacity-95"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#020206]/30 to-transparent" />
-        </div>
-      )}
+      {/* Clean dual-theme backdrop is driven directly by .fk-canvas in light and dark modes */}
 
       {/* Custom Uploaded Wallpaper Layer */}
       {settings.wallpaper_url && (
@@ -2000,42 +1986,44 @@ export default function App() {
             />
           )}
 
-          {/* FULL VIP SHOP / CATALOG SCREEN (EXACT REPLICA STYLE FOR ALL TOOLS, PREMIUM APK, HACKING APP & VERIFIED) */}
+          {/* FULL VIP SHOP / CATALOG SCREEN (Dual-Theme Pearl-White / Obsidian + Crimson) */}
           {activeTab === 'catalog' && (
             <section className="space-y-3">
-              {/* Gold-bordered Ticker Pill Header matching Home */}
-              <div className="w-full py-1.5 px-3 rounded-full border border-[#E5B84B]/65 bg-[#080706]/95 flex items-center justify-between gap-2 shadow-[0_0_16px_rgba(244,206,116,0.16)]">
-                <div className="flex items-center gap-1.5 min-w-0">
+              {/* Dual-Theme Ticker Pill Header */}
+              <div className="w-full py-2 px-3.5 rounded-full fk-rep-ticker flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <ReplicaGoldCrown className="w-5 h-3.5 shrink-0" />
-                  <h2 className="font-display font-black text-[11px] tracking-[0.06em] uppercase text-[#FFF0B8] truncate">
+                  <h2 className="font-display font-black text-[11px] tracking-[0.06em] uppercase text-[#111115] dark:text-white truncate">
                     {selectedCategory === 'all'
                       ? 'VIP DIGITAL SHOP • ALL TOOLS'
                       : `${(categories.find((c) => c.slug === selectedCategory)?.name || selectedCategory).toUpperCase()}`}
                   </h2>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#C58A16] text-[#140E02] text-[9.5px] font-black tabular-nums whitespace-nowrap shrink-0">
+                <span className="px-2.5 py-0.5 rounded-full fk-crimson-btn text-[9.5px] font-black tabular-nums whitespace-nowrap shrink-0">
                   {filteredProducts.length} TOOLS
                 </span>
               </div>
 
-              {/* Exact Gold-Rimmed Filter Pills Bar with Spring Sliding Active Pill */}
-              <div className="rounded-full bg-[#09090E]/95 border border-[#E5B84B]/45 p-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {/* Sleek Dual-Theme Category Filter Pills Bar */}
+              <div className="rounded-full fk-rep-filter-bar p-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setSelectedCategory('all')}
-                  className={`relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[9.5px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    selectedCategory === 'all' ? 'text-[#FFF4C2]' : 'text-white/90 hover:text-white'
+                  className={`relative inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    selectedCategory === 'all'
+                      ? 'text-white'
+                      : 'text-[#111115] dark:text-slate-200 hover:text-[#E11D2E] dark:hover:text-white'
                   }`}
                 >
                   {selectedCategory === 'all' && (
                     <motion.span
                       layoutId="catalogActiveCatPill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-gradient-to-b from-[#45310A] to-[#1D1405] border border-[#F8D264] shadow-[0_0_12px_rgba(248,210,100,0.4)]"
+                      className="absolute inset-0 rounded-full fk-crimson-btn"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1">
-                    <WrenchPillSvg />
+                    <WrenchPillSvg className="w-3.5 h-3.5" />
                     <span>All Tools</span>
                   </span>
                 </button>
@@ -2043,26 +2031,28 @@ export default function App() {
                   const active = selectedCategory === cat.slug;
                   const slugLow = `${cat.slug} ${cat.name}`.toLowerCase();
                   const pillIcon = slugLow.includes('apk') || slugLow.includes('premium') ? (
-                    <BlueDiamondSvg />
+                    <BlueDiamondSvg className="w-3.5 h-3.5" />
                   ) : slugLow.includes('hack') ? (
-                    <RocketPillSvg />
+                    <RocketPillSvg className="w-3.5 h-3.5" />
                   ) : (
-                    <ShieldPillSvg />
+                    <ShieldPillSvg className="w-3.5 h-3.5" />
                   );
                   return (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.slug)}
-                      className={`relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[9.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                        active ? 'text-[#FFF4C2]' : 'text-white/92 hover:text-white'
+                      className={`relative inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                        active
+                          ? 'text-white'
+                          : 'text-[#111115] dark:text-slate-200 hover:text-[#E11D2E] dark:hover:text-white'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="catalogActiveCatPill"
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-full bg-gradient-to-b from-[#45310A] to-[#1D1405] border border-[#F8D264] shadow-[0_0_12px_rgba(248,210,100,0.4)]"
+                          className="absolute inset-0 rounded-full fk-crimson-btn"
                         />
                       )}
                       <span className="relative z-10 inline-flex items-center gap-1">
@@ -2075,7 +2065,7 @@ export default function App() {
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div className="fk-card-gold-3d rounded-2xl p-8 text-center text-xs text-white/75">
+                <div className="fk-soft-card rounded-2xl p-8 text-center text-xs font-medium text-slate-600 dark:text-slate-300">
                   No products match your search or filters.
                 </div>
               ) : (
@@ -2143,39 +2133,27 @@ export default function App() {
             />
           )}
 
-          {/* ACCOUNT HUB (4K Molten-Gold VIP Profile & Row Controls matching Screenshots) */}
+          {/* ACCOUNT HUB (Dual-Theme Pearl-White & Crimson / Obsidian & Crimson) */}
           {activeTab === 'account' && (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               className="space-y-3"
             >
-              {/* Top Hero Profile Card with Seamless Transparent 3D Sapphire-Gold Crown */}
-              <div className="fk-rep-hero rounded-[20px] p-3.5 sm:p-4 relative overflow-hidden">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-4 top-1/2 -translate-y-1/2 w-40 h-40 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.22)_0%,rgba(245,197,66,0.1)_42%,transparent_72%)]"
-                />
-                <img
-                  src={royalGoldCrownAlpha}
-                  alt=""
-                  aria-hidden="true"
-                  decoding="async"
-                  className="pointer-events-none absolute -right-2 top-3 w-32 h-28 sm:w-36 sm:h-32 object-contain border-0 bg-transparent animate-hero-float transform-gpu"
-                />
-
+              {/* Top Hero Profile Card */}
+              <div className="fk-rep-hero rounded-[22px] p-4 relative overflow-hidden">
                 {user && walletDisplay ? (
                   <div className="relative z-10 space-y-3">
-                    <div className="flex items-start gap-3 pr-16">
-                      {/* Circular Gold-Ringed Real User Avatar + Camera Upload Badge */}
+                    <div className="flex items-start gap-3">
+                      {/* Circular Crimson-Ringed Real User Avatar + Camera Upload Badge */}
                       <div className="relative shrink-0">
                         <div
-                          className={`p-[2.5px] bg-gradient-to-br from-[#FFF6C8] via-[#F5C542] to-[#9A640A] shadow-[0_0_24px_rgba(245,197,66,0.58)] ${
+                          className={`p-[2.5px] bg-gradient-to-br from-[#EF233C] via-[#E11D2E] to-[#9B0619] shadow-[0_6px_18px_-4px_rgba(217,4,41,0.45)] ${
                             avatarPreviewShape === 'square' ? 'rounded-2xl' : 'rounded-full'
                           }`}
                         >
                           <div
-                            className={`w-[72px] h-[72px] overflow-hidden bg-[#07080D] border-2 border-[#05060A] flex items-center justify-center ${
+                            className={`w-[70px] h-[70px] overflow-hidden bg-slate-100 dark:bg-[#111118] border-2 border-white dark:border-[#101017] flex items-center justify-center ${
                               avatarPreviewShape === 'square' ? 'rounded-[14px]' : 'rounded-full'
                             }`}
                           >
@@ -2187,14 +2165,14 @@ export default function App() {
                                 className="w-full h-full object-cover object-center"
                               />
                             ) : (
-                              <span className="font-luxury font-bold text-2xl fk-gold-text">
+                              <span className="font-display font-black text-2xl text-[#E11D2E] dark:text-[#EF4444]">
                                 {user.username.slice(0, 2).toUpperCase()}
                               </span>
                             )}
                           </div>
                         </div>
                         <label
-                          className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full fk-btn-violet-3d flex items-center justify-center cursor-pointer shadow-[0_0_12px_rgba(168,85,247,0.7)]"
+                          className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full fk-crimson-btn flex items-center justify-center cursor-pointer"
                           title="Upload profile picture"
                         >
                           <Camera className="w-3.5 h-3.5" />
@@ -2215,55 +2193,54 @@ export default function App() {
                       {/* Badges, Display Name & Email */}
                       <div className="min-w-0 pt-0.5 space-y-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-violet-active text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap">
-                            <Crown className="w-2.5 h-2.5 text-[#FFEFA8]" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-crimson-btn text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap">
                             VIP Member Account
                           </span>
                           {user.is_owner ? (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full fk-pill-gold-badge text-[8.5px] font-black uppercase whitespace-nowrap">
-                              <Crown className="w-2.5 h-2.5" />
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/50 text-amber-800 dark:text-amber-300 text-[8.5px] font-black uppercase whitespace-nowrap">
+                              <ShieldCheck className="w-2.5 h-2.5" />
                               Owner
                             </span>
                           ) : isAdmin ? (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full fk-pill-gold-badge text-[8.5px] font-black uppercase whitespace-nowrap">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/50 text-amber-800 dark:text-amber-300 text-[8.5px] font-black uppercase whitespace-nowrap">
                               <Shield className="w-2.5 h-2.5" />
                               Admin
                             </span>
                           ) : isToolManager ? (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-purple-600/35 border border-purple-300/60 text-purple-100 text-[8.5px] font-black uppercase whitespace-nowrap">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-500/20 border border-purple-300 dark:border-purple-400/50 text-purple-800 dark:text-purple-200 text-[8.5px] font-black uppercase whitespace-nowrap">
                               <Shield className="w-2.5 h-2.5" />
                               Tool Manager
                             </span>
                           ) : null}
                         </div>
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <h2 className="font-display font-black text-lg sm:text-xl leading-tight truncate uppercase fk-gold-text drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+                          <h2 className="font-display font-black text-lg sm:text-xl leading-tight truncate uppercase text-[#111115] dark:text-white">
                             {user.username}
                           </h2>
-                          <BadgeCheck className="w-4.5 h-4.5 text-[#38BDF8] fill-[#0EA5E9]/20 shrink-0" />
+                          <BadgeCheck className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                         </div>
-                        <p className="text-[11px] font-medium text-white/85 flex items-center gap-1.5 truncate">
-                          <Mail className="w-3 h-3 text-[#F8D264] shrink-0" />
+                        <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
+                          <Mail className="w-3 h-3 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                           <span className="truncate">{user.email}</span>
                         </p>
                       </div>
                     </div>
 
-                    {/* Gold-Rimmed Wallet Balance Bar with + Top-Up */}
-                    <div className="rounded-2xl bg-[#07080D]/90 border border-[#F8D264]/70 px-3 py-2 flex items-center justify-between gap-2.5 shadow-[inset_0_1px_0_rgba(255,245,196,0.28),0_0_16px_-6px_rgba(245,197,66,0.42)]">
+                    {/* Wallet Balance Bar with + Top-Up */}
+                    <div className="rounded-2xl fk-soft-card px-3 py-2.5 flex items-center justify-between gap-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#C58A16] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(244,190,59,0.5)]">
+                        <div className="w-9 h-9 rounded-xl fk-crimson-btn flex items-center justify-center shrink-0">
                           <Wallet className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block text-[9px] font-extrabold uppercase tracking-[0.06em] text-[#FFEFA8]/85 leading-none">
+                          <span className="block text-[9px] font-extrabold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400 leading-none">
                             Wallet Balance
                           </span>
-                          <span className="font-mono font-black text-base sm:text-lg text-[#FFE169] tabular-nums leading-tight block truncate">
+                          <span className="font-mono font-black text-base sm:text-lg text-[#E11D2E] dark:text-[#EF4444] tabular-nums leading-tight block truncate">
                             {walletDisplay.primary}
                           </span>
                           {walletDisplay.secondary && (
-                            <span className="block text-[9.5px] font-mono text-white/65 leading-none">
+                            <span className="block text-[9.5px] font-mono text-slate-500 dark:text-slate-400 leading-none">
                               {walletDisplay.secondary}
                             </span>
                           )}
@@ -2274,7 +2251,7 @@ export default function App() {
                         whileTap={{ scale: 0.9 }}
                         onClick={() => setActiveTab('wallet')}
                         aria-label="Add funds to wallet"
-                        className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFF3A8] via-[#F4BE3B] to-[#C58A16] border border-[#FFF5C8] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(244,190,59,0.55)] cursor-pointer"
+                        className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0 cursor-pointer"
                       >
                         <Plus className="w-5 h-5 stroke-[2.8]" />
                       </motion.button>
@@ -2286,33 +2263,32 @@ export default function App() {
                         type="button"
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setDrawerOpen(true)}
-                        className="py-2 rounded-full fk-acc-row-gold text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2 rounded-full fk-acc-row-gold text-[#111115] dark:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <Menu className="w-4 h-4 text-[#F8D264]" />
+                        <Menu className="w-4 h-4 text-[#E11D2E] dark:text-[#EF4444]" />
                         Menu
                       </motion.button>
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.95 }}
                         onClick={handleLogout}
-                        className="py-2 rounded-full fk-acc-row-gold text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2 rounded-full fk-acc-row-gold text-[#111115] dark:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <LogOut className="w-4 h-4 text-[#F8D264]" />
+                        <LogOut className="w-4 h-4 text-[#E11D2E] dark:text-[#EF4444]" />
                         Sign Out
                       </motion.button>
                     </div>
                   </div>
                 ) : (
-                  <div className="relative z-10 space-y-3 pr-20">
+                  <div className="relative z-10 space-y-3">
                     <div>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-pill-violet-active text-[8.5px] font-black uppercase tracking-wider mb-1.5">
-                        <Crown className="w-2.5 h-2.5 text-[#FFEFA8]" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full fk-crimson-btn text-[8.5px] font-black uppercase tracking-wider mb-1.5">
                         VIP Account Vault
                       </span>
-                      <h2 className="font-display font-black text-lg fk-gold-text leading-tight">
+                      <h2 className="font-display font-black text-lg text-[#111115] dark:text-white leading-tight">
                         Sign In to Your VIP Account
                       </h2>
-                      <p className="text-[11px] text-white/80 mt-1 leading-snug">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">
                         Access your wallet balance, unlocked tools, profile photo, and live alerts.
                       </p>
                     </div>
@@ -2320,7 +2296,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAuthModalOpen(true)}
-                        className="px-4 py-2.5 rounded-full fk-btn-gold-3d text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2.5 rounded-full fk-crimson-btn text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <LogIn className="w-3.5 h-3.5" />
                         Continue with Email
@@ -2328,9 +2304,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setDrawerOpen(true)}
-                        className="px-3.5 py-2.5 rounded-full fk-acc-row-gold text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        className="px-3.5 py-2.5 rounded-full fk-acc-row-gold text-[#111115] dark:text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Menu className="w-3.5 h-3.5 text-[#F8D264]" />
+                        <Menu className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />
                         Menu
                       </button>
                     </div>
@@ -2338,7 +2314,7 @@ export default function App() {
                 )}
               </div>
 
-              {/* 4 Glowing Molten-Gold Quick-Action Tiles */}
+              {/* 4 Quick-Action Tiles */}
               <div className="grid grid-cols-4 gap-2">
                 <motion.button
                   type="button"
@@ -2347,8 +2323,8 @@ export default function App() {
                   onClick={() => setActiveTab('wallet')}
                   className="fk-acc-tile-gold rounded-[15px] py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
-                  <Wallet className="w-6 h-6 text-[#FFE169] drop-shadow-[0_0_8px_rgba(248,210,100,0.9)]" />
-                  <span className="text-[8.5px] font-extrabold text-white whitespace-nowrap">
+                  <Wallet className="w-6 h-6 text-[#E11D2E] dark:text-[#EF4444]" />
+                  <span className="text-[9px] font-extrabold text-[#111115] dark:text-white whitespace-nowrap">
                     My Wallet
                   </span>
                 </motion.button>
@@ -2359,8 +2335,8 @@ export default function App() {
                   onClick={() => setAccountPanel((p) => (p === 'settings' ? 'none' : 'settings'))}
                   className="fk-acc-tile-gold rounded-[15px] py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
-                  <Settings className="w-6 h-6 text-[#FFE169] drop-shadow-[0_0_8px_rgba(248,210,100,0.9)]" />
-                  <span className="text-[8.5px] font-extrabold text-white whitespace-nowrap">
+                  <Settings className="w-6 h-6 text-[#E11D2E] dark:text-[#EF4444]" />
+                  <span className="text-[9px] font-extrabold text-[#111115] dark:text-white whitespace-nowrap">
                     Settings
                   </span>
                 </motion.button>
@@ -2371,8 +2347,8 @@ export default function App() {
                   onClick={() => setActiveTab('purchases')}
                   className="fk-acc-tile-gold rounded-[15px] py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
-                  <PackageCheck className="w-6 h-6 text-[#FFE169] drop-shadow-[0_0_8px_rgba(248,210,100,0.9)]" />
-                  <span className="text-[8.5px] font-extrabold text-white whitespace-nowrap">
+                  <PackageCheck className="w-6 h-6 text-[#E11D2E] dark:text-[#EF4444]" />
+                  <span className="text-[9px] font-extrabold text-[#111115] dark:text-white whitespace-nowrap">
                     Vault ({purchases.length})
                   </span>
                 </motion.button>
@@ -2383,16 +2359,16 @@ export default function App() {
                   onClick={() => setAccountPanel((p) => (p === 'security' ? 'none' : 'security'))}
                   className="fk-acc-tile-gold rounded-[15px] py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
-                  <ShieldCheck className="w-6 h-6 text-[#FFE169] drop-shadow-[0_0_8px_rgba(248,210,100,0.9)]" />
-                  <span className="text-[8.5px] font-extrabold text-white whitespace-nowrap">
+                  <ShieldCheck className="w-6 h-6 text-[#E11D2E] dark:text-[#EF4444]" />
+                  <span className="text-[9px] font-extrabold text-[#111115] dark:text-white whitespace-nowrap">
                     Security
                   </span>
                 </motion.button>
               </div>
 
-              {/* Stacked Molten-Gold Row Menu Cards */}
+              {/* Stacked Dual-Theme Row Menu Cards */}
               <div className="space-y-2">
-                {/* 1. Profile Settings (Expandable real avatar & 1-time username editor) */}
+                {/* 1. Profile Settings */}
                 {user && (
                   <div className="space-y-2">
                     <motion.button
@@ -2402,22 +2378,22 @@ export default function App() {
                       className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                        <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                           <UserIcon className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                          <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                             Profile Settings
                           </div>
-                          <div className="text-[10.5px] text-white/70 truncate">
+                          <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                             Update your profile picture, username and more.
                           </div>
                         </div>
                       </div>
                       {accountPanel === 'profile' ? (
-                        <ChevronDown className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                        <ChevronDown className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                       ) : (
-                        <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                        <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                       )}
                     </motion.button>
 
@@ -2431,7 +2407,7 @@ export default function App() {
                         >
                           <div className="fk-card-gold-3d rounded-2xl p-3.5 space-y-3">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-bold text-[#F5EFE0]">
+                              <span className="text-[11px] font-bold text-[#111115] dark:text-white">
                                 Avatar Shape
                               </span>
                               <div className="inline-flex items-center gap-1 fk-well-3d p-1 rounded-xl">
@@ -2440,8 +2416,8 @@ export default function App() {
                                   onClick={() => setAvatarPreviewShape('circle')}
                                   className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
                                     avatarPreviewShape === 'circle'
-                                      ? 'fk-pill-violet-active'
-                                      : 'text-slate-300'
+                                      ? 'fk-crimson-btn text-white'
+                                      : 'text-slate-600 dark:text-slate-300'
                                   }`}
                                 >
                                   Circle
@@ -2451,8 +2427,8 @@ export default function App() {
                                   onClick={() => setAvatarPreviewShape('square')}
                                   className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
                                     avatarPreviewShape === 'square'
-                                      ? 'fk-pill-violet-active'
-                                      : 'text-slate-300'
+                                      ? 'fk-crimson-btn text-white'
+                                      : 'text-slate-600 dark:text-slate-300'
                                   }`}
                                 >
                                   Square
@@ -2461,12 +2437,12 @@ export default function App() {
                             </div>
 
                             {profileError && (
-                              <div className="text-xs font-semibold text-red-400 bg-red-950/50 border border-red-900/60 rounded-xl px-3 py-2">
+                              <div className="text-xs font-semibold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 rounded-xl px-3 py-2">
                                 {profileError}
                               </div>
                             )}
                             {profileNotice && (
-                              <div className="text-xs font-semibold text-emerald-300 bg-emerald-950/50 border border-emerald-900/60 rounded-xl px-3 py-2 flex items-center gap-1.5">
+                              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-3 py-2 flex items-center gap-1.5">
                                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                                 {profileNotice}
                               </div>
@@ -2475,7 +2451,7 @@ export default function App() {
                             <div className="p-3 rounded-2xl fk-well-3d flex items-center justify-between gap-3">
                               <div className="flex items-center gap-3 min-w-0">
                                 <div
-                                  className={`w-11 h-11 shrink-0 overflow-hidden bg-[#1B1433] border border-amber-300/45 flex items-center justify-center ${
+                                  className={`w-11 h-11 shrink-0 overflow-hidden bg-slate-200 dark:bg-[#191924] border border-slate-300 dark:border-white/15 flex items-center justify-center ${
                                     avatarPreviewShape === 'square' ? 'rounded-xl' : 'rounded-full'
                                   }`}
                                 >
@@ -2486,21 +2462,21 @@ export default function App() {
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
-                                    <span className="font-luxury font-bold text-sm text-[#F8E2A3]">
+                                    <span className="font-display font-black text-sm text-[#E11D2E] dark:text-[#EF4444]">
                                       {user.username.slice(0, 2).toUpperCase()}
                                     </span>
                                   )}
                                 </div>
                                 <div className="min-w-0">
-                                  <div className="text-xs font-bold text-[#F5EFE0]">
+                                  <div className="text-xs font-bold text-[#111115] dark:text-white">
                                     Profile Picture
                                   </div>
-                                  <div className="text-[10.5px] text-white/65">
+                                  <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
                                     Shown in Header, Chat &amp; Account
                                   </div>
                                 </div>
                               </div>
-                              <label className="px-3 py-2 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0">
+                              <label className="px-3 py-2 rounded-xl fk-crimson-btn text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0">
                                 <Upload className="w-3.5 h-3.5" />
                                 {avatarUploading ? 'Saving...' : 'Upload'}
                                 <input
@@ -2522,14 +2498,14 @@ export default function App() {
                               className="p-3 rounded-2xl fk-well-3d space-y-2"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-[#F5EFE0]">
+                                <span className="text-xs font-bold text-[#111115] dark:text-white">
                                   Username
                                 </span>
                                 <span
                                   className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
                                     user.username_changed
-                                      ? 'bg-white/10 text-slate-300'
-                                      : 'fk-pill-gold-badge'
+                                      ? 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                                      : 'fk-crimson-btn text-white'
                                   }`}
                                 >
                                   {user.username_changed && <Lock className="w-3 h-3" />}
@@ -2544,15 +2520,15 @@ export default function App() {
                                   disabled={Boolean(user.username_changed) || usernameSaving}
                                   maxLength={40}
                                   placeholder="Enter new username"
-                                  className="flex-1 h-9 px-3 rounded-xl border border-amber-300/25 bg-[#130D24] text-xs font-semibold text-[#F5EFE0] disabled:opacity-60 outline-none focus:border-amber-300"
+                                  className="flex-1 h-9 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#14141d] text-xs font-semibold text-[#111115] dark:text-white disabled:opacity-60 outline-none focus:border-[#E11D2E]"
                                 />
                                 <button
                                   type="submit"
                                   disabled={Boolean(user.username_changed) || usernameSaving}
                                   className={`h-9 px-3.5 rounded-xl text-xs font-extrabold shrink-0 ${
                                     user.username_changed
-                                      ? 'bg-white/10 text-slate-500 cursor-not-allowed'
-                                      : 'fk-btn-gold-3d cursor-pointer'
+                                      ? 'bg-slate-200 dark:bg-white/10 text-slate-500 cursor-not-allowed'
+                                      : 'fk-crimson-btn cursor-pointer'
                                   }`}
                                 >
                                   {user.username_changed
@@ -2570,7 +2546,7 @@ export default function App() {
                   </div>
                 )}
 
-                {/* 2. Wallet / Transaction History */}
+                {/* 2. Wallet History */}
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.98 }}
@@ -2578,19 +2554,19 @@ export default function App() {
                   className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                    <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                       <History className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                      <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                         Wallet History
                       </div>
-                      <div className="text-[10.5px] text-white/70 truncate">
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                         View your wallet transactions &amp; deposits.
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                  <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                 </motion.button>
 
                 {/* 3. My Purchases */}
@@ -2601,22 +2577,22 @@ export default function App() {
                   className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                    <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                       <ShoppingCart className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                      <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                         My Purchases
                       </div>
-                      <div className="text-[10.5px] text-white/70 truncate">
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                         {purchases.length} unlocked item{purchases.length === 1 ? '' : 's'} in your vault.
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                  <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                 </motion.button>
 
-                {/* 4. Settings (Expandable currency, theme, sound, push alerts, install) */}
+                {/* 4. Settings */}
                 <div className="space-y-2">
                   <motion.button
                     type="button"
@@ -2625,22 +2601,22 @@ export default function App() {
                     className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                      <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                         <Settings className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                        <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                           Settings
                         </div>
-                        <div className="text-[10.5px] text-white/70 truncate">
-                          Currency, sound alerts, push &amp; app install.
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                          Currency, dark mode, sound alerts &amp; app install.
                         </div>
                       </div>
                     </div>
                     {accountPanel === 'settings' ? (
-                      <ChevronDown className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                      <ChevronDown className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                     ) : (
-                      <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                      <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                     )}
                   </motion.button>
 
@@ -2655,11 +2631,11 @@ export default function App() {
                         <div className="fk-card-gold-3d rounded-2xl p-3.5 space-y-3">
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#F5EFE0] flex items-center gap-1.5">
-                                <Coins className="w-3.5 h-3.5 text-[#F8D264]" />
+                              <div className="text-xs font-bold text-[#111115] dark:text-white flex items-center gap-1.5">
+                                <Coins className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />
                                 Display Currency
                               </div>
-                              <div className="text-[10px] text-white/65">USD / PKR / BOTH</div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400">USD / PKR / BOTH</div>
                             </div>
                             <div className="inline-flex items-center gap-1 fk-well-3d p-1 rounded-xl shrink-0">
                               {(['USD', 'PKR', 'BOTH'] as const).map((mode) => (
@@ -2669,8 +2645,8 @@ export default function App() {
                                   onClick={() => handleSelectCurrencyMode(mode)}
                                   className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
                                     effectiveSettings.currency_mode === mode
-                                      ? 'fk-pill-violet-active'
-                                      : 'text-slate-300'
+                                      ? 'fk-crimson-btn text-white'
+                                      : 'text-slate-600 dark:text-slate-300'
                                   }`}
                                 >
                                   {mode}
@@ -2683,28 +2659,28 @@ export default function App() {
                             <button
                               type="button"
                               onClick={handleToggleDarkMode}
-                              className="py-2 px-3 rounded-xl fk-pill-dark-3d text-xs font-bold text-[#F5EFE0] flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="py-2 px-3 rounded-xl fk-buy-soft-btn text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              {darkMode ? <Sun className="w-3.5 h-3.5 text-[#F8D264]" /> : <Moon className="w-3.5 h-3.5 text-[#F8D264]" />}
-                              {darkMode ? 'Light Mode' : 'VIP Dark'}
+                              {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-[#E11D2E]" />}
+                              {darkMode ? 'Light Mode' : 'Dark Mode'}
                             </button>
                             <button
                               type="button"
                               onClick={handleToggleSoundMute}
-                              className="py-2 px-3 rounded-xl fk-pill-dark-3d text-xs font-bold text-[#F5EFE0] flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="py-2 px-3 rounded-xl fk-buy-soft-btn text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              {soundMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-400" /> : <Volume2 className="w-3.5 h-3.5 text-[#F8D264]" />}
+                              {soundMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-400" /> : <Volume2 className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />}
                               {soundMuted ? 'Sound Off' : 'Sound On'}
                             </button>
                           </div>
 
-                          <div className="pt-1 space-y-2 border-t border-white/10">
-                            <div className="text-[11px] font-bold text-[#F5EFE0] flex items-center gap-1.5">
-                              <BellRing className="w-3.5 h-3.5 text-[#F8D264]" />
+                          <div className="pt-2 space-y-2 border-t border-slate-200 dark:border-white/10">
+                            <div className="text-[11px] font-bold text-[#111115] dark:text-white flex items-center gap-1.5">
+                              <BellRing className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />
                               Real-Time Push Alerts &amp; Mobile App
                             </div>
                             {pushStatusNote && (
-                              <p className="text-[10.5px] font-semibold text-[#F4CE74]">
+                              <p className="text-[10.5px] font-semibold text-[#E11D2E] dark:text-red-400">
                                 {pushStatusNote}
                               </p>
                             )}
@@ -2714,8 +2690,8 @@ export default function App() {
                               onClick={handleEnablePushAlerts}
                               className={`w-full py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
                                 pushPermission === 'granted'
-                                  ? 'bg-emerald-500/15 border border-emerald-400/50 text-emerald-300'
-                                  : 'fk-btn-violet-3d'
+                                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
+                                  : 'fk-crimson-btn'
                               }`}
                             >
                               <Bell className="w-3.5 h-3.5" />
@@ -2733,7 +2709,7 @@ export default function App() {
                   </AnimatePresence>
                 </div>
 
-                {/* 5. Security (Expandable role/auth status + Admin shortcut if authorized) */}
+                {/* 5. Security */}
                 <div className="space-y-2">
                   <motion.button
                     type="button"
@@ -2742,22 +2718,22 @@ export default function App() {
                     className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                      <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                         <ShieldCheck className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                        <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                           Security
                         </div>
-                        <div className="text-[10.5px] text-white/70 truncate">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                           Account verification, role &amp; access status.
                         </div>
                       </div>
                     </div>
                     {accountPanel === 'security' ? (
-                      <ChevronDown className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                      <ChevronDown className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                     ) : (
-                      <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                      <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                     )}
                   </motion.button>
 
@@ -2769,18 +2745,18 @@ export default function App() {
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"
                       >
-                        <div className="fk-card-gold-3d rounded-2xl p-3.5 space-y-2.5 text-xs text-white/85">
+                        <div className="fk-card-gold-3d rounded-2xl p-3.5 space-y-2.5 text-xs text-slate-700 dark:text-slate-200">
                           <div className="flex items-center justify-between">
-                            <span className="text-white/65">Account Status</span>
-                            <span className="font-bold text-emerald-300 flex items-center gap-1">
+                            <span className="text-slate-500 dark:text-slate-400">Account Status</span>
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               {user ? 'Verified & Protected' : 'Guest'}
                             </span>
                           </div>
                           {user && (
                             <div className="flex items-center justify-between">
-                              <span className="text-white/65">Access Role</span>
-                              <span className="font-black uppercase text-[#FFE169]">
+                              <span className="text-slate-500 dark:text-slate-400">Access Role</span>
+                              <span className="font-black uppercase text-[#E11D2E] dark:text-[#EF4444]">
                                 {user.is_owner ? 'Owner' : isAdmin ? 'Admin' : isToolManager ? 'Tool Manager' : 'VIP Member'}
                               </span>
                             </div>
@@ -2789,7 +2765,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setActiveTab('admin')}
-                              className="w-full py-2.5 rounded-xl fk-btn-gold-3d text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer mt-1"
+                              className="w-full py-2.5 rounded-xl fk-crimson-btn text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer mt-1"
                             >
                               <Crown className="w-3.5 h-3.5" />
                               {isAdmin ? 'Open Admin Command Panel' : 'Open Tool Manager Dashboard'}
@@ -2811,19 +2787,19 @@ export default function App() {
                     className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                      <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                         <Headphones className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                        <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                           Help &amp; Support
                         </div>
-                        <div className="text-[10.5px] text-white/70 truncate">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                           {settings.owner_contact_number} · 24/7 WhatsApp Support
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                    <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                   </motion.a>
                 ) : (
                   <motion.button
@@ -2833,19 +2809,19 @@ export default function App() {
                     className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                      <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                         <Headphones className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                        <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                           Help &amp; Support
                         </div>
-                        <div className="text-[10.5px] text-white/70 truncate">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                           Get help in our Live Community Chat.
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                    <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                   </motion.button>
                 )}
 
@@ -2858,22 +2834,22 @@ export default function App() {
                     className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                      <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                         <Info className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                        <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                           About Us
                         </div>
-                        <div className="text-[10.5px] text-white/70 truncate">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                           Learn more about {settings.site_name || 'Fadi King Store'}.
                         </div>
                       </div>
                     </div>
                     {accountPanel === 'about' ? (
-                      <ChevronDown className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                      <ChevronDown className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                     ) : (
-                      <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                      <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                     )}
                   </motion.button>
 
@@ -2885,8 +2861,8 @@ export default function App() {
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"
                       >
-                        <div className="fk-card-gold-3d rounded-2xl p-3.5 text-xs text-white/85 leading-relaxed space-y-1.5">
-                          <div className="font-display font-bold text-[#FFE169]">
+                        <div className="fk-card-gold-3d rounded-2xl p-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-1.5">
+                          <div className="font-display font-bold text-[#111115] dark:text-white">
                             {settings.site_name || 'FADI KING STORE'} — Verified VIP Digital Vault
                           </div>
                           <p>
@@ -2920,19 +2896,19 @@ export default function App() {
                   className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                    <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                       <Share2 className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                      <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                         {shareCopied ? 'Link Copied!' : 'Share App'}
                       </div>
-                      <div className="text-[10.5px] text-white/70 truncate">
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                         {shareCopied ? 'Store link ready to share with friends.' : 'Invite your friends to the VIP Store.'}
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                  <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                 </motion.button>
 
                 {/* 9. Logout */}
@@ -2944,31 +2920,31 @@ export default function App() {
                     className="w-full fk-acc-row-gold rounded-[18px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#FFEFA2] via-[#F4BE3B] to-[#B77B14] text-[#140E02] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,190,59,0.5)]">
+                      <div className="w-9 h-9 rounded-full fk-crimson-btn flex items-center justify-center shrink-0">
                         <LogOut className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display font-extrabold text-sm text-white leading-tight truncate">
+                        <div className="font-display font-extrabold text-sm text-[#111115] dark:text-white leading-tight truncate">
                           Logout
                         </div>
-                        <div className="text-[10.5px] text-white/70 truncate">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                           Sign out from your account.
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4.5 h-4.5 text-[#F8D264] shrink-0" />
+                    <ChevronRight className="w-4.5 h-4.5 text-[#E11D2E] dark:text-[#EF4444] shrink-0" />
                   </motion.button>
                 )}
               </div>
 
-              {/* Gold-Divided VIP Account Footer */}
+              {/* Crimson-Divided VIP Account Footer */}
               <div className="flex items-center justify-center gap-2 py-2 px-1">
-                <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#F8D264]/70 to-[#F8D264]" />
+                <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#E11D2E]/50 to-[#E11D2E]/80" />
                 <ReplicaGoldCrown className="w-4 h-3 shrink-0" />
-                <span className="text-[9.5px] font-semibold text-white/80 whitespace-nowrap">
+                <span className="text-[9.5px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                   © {new Date().getFullYear()} {settings.site_name || 'FADI KING STORE'} · All Rights Reserved
                 </span>
-                <span className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-[#F8D264]/70 to-[#F8D264]" />
+                <span className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-[#E11D2E]/50 to-[#E11D2E]/80" />
               </div>
             </motion.div>
           )}

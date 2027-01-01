@@ -479,7 +479,9 @@ service cloud.firestore {
         'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
         'liveScreenVideoUrl', 'linkPreviewImageUrl', 'storeLogoUrl',
         'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions',
-        'requireToolApproval', 'updatedAt'
+        'requireToolApproval', 'promoBannerEnabled', 'promoBannerEyebrow',
+        'promoBannerTitle', 'promoBannerSubtitle', 'promoBannerCta',
+        'promoBannerCategory', 'promoBannerLeftImg', 'promoBannerRightImg', 'updatedAt'
       ])
       && isStringBetween(data.siteName, 1, 40)
       && isOptionalStringMax(data.siteTagline, 60)
@@ -504,8 +506,82 @@ service cloud.firestore {
       && (!data.keys().hasAny(['linkPreviewTitle']) || isOptionalStringMax(data.linkPreviewTitle, 120))
       && (!data.keys().hasAny(['linkPreviewDescription']) || isOptionalStringMax(data.linkPreviewDescription, 300))
       && (!data.keys().hasAny(['requireToolApproval']) || data.requireToolApproval is bool)
+      && (!data.keys().hasAny(['promoBannerEnabled']) || data.promoBannerEnabled is bool)
+      && (!data.keys().hasAny(['promoBannerEyebrow']) || isOptionalStringMax(data.promoBannerEyebrow, 60))
+      && (!data.keys().hasAny(['promoBannerTitle']) || isOptionalStringMax(data.promoBannerTitle, 80))
+      && (!data.keys().hasAny(['promoBannerSubtitle']) || isOptionalStringMax(data.promoBannerSubtitle, 140))
+      && (!data.keys().hasAny(['promoBannerCta']) || isOptionalStringMax(data.promoBannerCta, 32))
+      && (!data.keys().hasAny(['promoBannerCategory']) || isOptionalStringMax(data.promoBannerCategory, 60))
+      && (!data.keys().hasAny(['promoBannerLeftImg']) || isOptionalStringMax(data.promoBannerLeftImg, 150000))
+      && (!data.keys().hasAny(['promoBannerRightImg']) || isOptionalStringMax(data.promoBannerRightImg, 150000))
       && isOptionalStringMax(data.depositInstructions, 600)
       && data.updatedAt == request.time;
+    }
+
+    function isValidChatProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'avatarUrl', 'role', 'lastSeenAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'avatarUrl', 'role', 'isOnline', 'lastSeenAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isStringBetween(data.username, 1, 40)
+        && isOptionalStringMax(data.avatarUrl, 150000)
+        && (data.role == 'owner' || data.role == 'admin' || data.role == 'user')
+        && (!data.keys().hasAny(['isOnline']) || data.isOnline is bool)
+        && data.lastSeenAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateChatThread(data, threadId) {
+      return data.keys().hasAll([
+        'threadId', 'participants', 'initiatorId', 'recipientId',
+        'initialMessageId', 'initiatorMsgCount', 'status', 'lastMessage',
+        'lastMsgType', 'lastSenderId', 'lastMessageAt', 'unreadBy',
+        'blockedBy', 'participantMeta', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'threadId', 'participants', 'initiatorId', 'recipientId',
+        'initialMessageId', 'initiatorMsgCount', 'status', 'lastMessage',
+        'lastMsgType', 'lastSenderId', 'lastMessageAt', 'unreadBy',
+        'blockedBy', 'participantMeta', 'createdAt', 'updatedAt'
+      ])
+      && data.threadId == threadId
+      && isValidId(data.threadId)
+      && data.participants is list
+      && data.participants.size() == 2
+      && data.participants[0] is string
+      && data.participants[1] is string
+      && data.participants[0] != data.participants[1]
+      && isValidId(data.initiatorId)
+      && isValidId(data.recipientId)
+      && data.initiatorId != data.recipientId
+      && data.initiatorId in data.participants
+      && data.recipientId in data.participants
+      && isValidId(data.initialMessageId)
+      && data.initiatorMsgCount is number
+      && data.initiatorMsgCount >= 1
+      && (data.status == 'pending' || data.status == 'accepted' || data.status == 'declined' || data.status == 'blocked')
+      && isOptionalStringMax(data.lastMessage, 300)
+      && (data.lastMsgType == 'text' || data.lastMsgType == 'image' || data.lastMsgType == 'video' || data.lastMsgType == 'audio')
+      && isValidId(data.lastSenderId)
+      && data.lastSenderId in data.participants
+      && data.lastMessageAt is timestamp
+      && data.unreadBy is map
+      && data.unreadBy.keys().hasOnly(data.participants)
+      && isOptionalStringMax(data.blockedBy, 128)
+      && data.participantMeta is map
+      && data.participantMeta.keys().hasOnly(data.participants)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'msgType', 'message', 'mediaUrl', 'createdAt'])
+        && data.keys().hasOnly(['senderId', 'msgType', 'message', 'mediaUrl', 'createdAt'])
+        && isValidId(data.senderId)
+        && (data.msgType == 'text' || data.msgType == 'image' || data.msgType == 'video' || data.msgType == 'audio')
+        && isOptionalStringMax(data.message, 800)
+        && isOptionalStringMax(data.mediaUrl, 150000)
+        && data.createdAt is timestamp;
     }
 
     function isValidBootstrapMeta(data) {
@@ -1038,9 +1114,150 @@ service cloud.firestore {
           'discordUrl', 'whatsappUrl', 'ownerContactNumber', 'ownerContactLabel',
           'liveScreenVideoUrl', 'linkPreviewImageUrl', 'storeLogoUrl',
           'linkPreviewTitle', 'linkPreviewDescription', 'depositInstructions',
-          'requireToolApproval', 'updatedAt'
+          'requireToolApproval', 'promoBannerEnabled', 'promoBannerEyebrow',
+          'promoBannerTitle', 'promoBannerSubtitle', 'promoBannerCta',
+          'promoBannerCategory', 'promoBannerLeftImg', 'promoBannerRightImg', 'updatedAt'
         ]);
       allow delete: if false;
+    }
+
+    match /chat_profiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(userId)
+        && isOwner(userId)
+        && isValidChatProfile(incoming(), userId)
+        && incoming().lastSeenAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().role == 'user' ||
+          (incoming().role == 'admin' && isAdmin()) ||
+          (incoming().role == 'owner' && isOwnerAccount())
+        );
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidChatProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarUrl', 'role', 'isOnline', 'lastSeenAt', 'updatedAt'])
+        && (
+          isAdmin() ||
+          incoming().role == existing().role ||
+          incoming().role == 'user'
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /private_chats/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId)
+        && (isAdmin() || request.auth.uid in resource.data.participants);
+      allow list: if isSignedIn()
+        && (isAdmin() || request.auth.uid in resource.data.participants);
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(threadId)
+        && isValidPrivateChatThread(incoming(), threadId)
+        && incoming().initiatorId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().initiatorMsgCount == 1
+        && incoming().lastSenderId == request.auth.uid
+        && incoming().blockedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastMessageAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned
+        && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isChatBlocked
+        && existsAfter(/databases/$(database)/documents/private_chats/$(threadId)/messages/$(incoming().initialMessageId));
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(threadId)
+        && isValidPrivateChatThread(incoming(), threadId)
+        && request.auth.uid in existing().participants
+        && incoming().threadId == existing().threadId
+        && incoming().participants == existing().participants
+        && incoming().initiatorId == existing().initiatorId
+        && incoming().recipientId == existing().recipientId
+        && incoming().initialMessageId == existing().initialMessageId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Recipient approves, declines, or blocks a pending 1-message request
+          (
+            existing().status == 'pending'
+            && request.auth.uid == existing().recipientId
+            && (incoming().status == 'accepted' || incoming().status == 'declined' || incoming().status == 'blocked')
+            && incoming().initiatorMsgCount == existing().initiatorMsgCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'blockedBy', 'unreadBy', 'updatedAt'])
+            && (incoming().status != 'blocked' || incoming().blockedBy == request.auth.uid)
+          ) ||
+          // Action 2: Messaging update ONLY after thread is accepted
+          (
+            existing().status == 'accepted'
+            && incoming().status == 'accepted'
+            && incoming().lastSenderId == request.auth.uid
+            && incoming().lastMessageAt == request.time
+            && incoming().blockedBy == existing().blockedBy
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessage', 'lastMsgType', 'lastSenderId', 'lastMessageAt',
+              'unreadBy', 'initiatorMsgCount', 'participantMeta', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: Participant marks messages as read / refreshes own profile metadata
+          (
+            incoming().status == existing().status
+            && incoming().initiatorMsgCount == existing().initiatorMsgCount
+            && incoming().blockedBy == existing().blockedBy
+            && incoming().diff(existing()).affectedKeys().hasOnly(['unreadBy', 'participantMeta', 'updatedAt'])
+          ) ||
+          // Action 4: Either participant blocks an accepted thread
+          (
+            existing().status == 'accepted'
+            && incoming().status == 'blocked'
+            && incoming().blockedBy == request.auth.uid
+            && incoming().initiatorMsgCount == existing().initiatorMsgCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'blockedBy', 'updatedAt'])
+          ) ||
+          // Action 5: Blocker unblocks back to accepted
+          (
+            existing().status == 'blocked'
+            && existing().blockedBy == request.auth.uid
+            && incoming().status == 'accepted'
+            && incoming().blockedBy == ''
+            && incoming().initiatorMsgCount == existing().initiatorMsgCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'blockedBy', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(threadId);
+
+      match /messages/{msgId} {
+        allow get: if isSignedIn() && isValidId(threadId) && isValidId(msgId)
+          && (isAdmin() || request.auth.uid in get(/databases/$(database)/documents/private_chats/$(threadId)).data.participants);
+        allow list: if isSignedIn() && isValidId(threadId)
+          && (isAdmin() || request.auth.uid in get(/databases/$(database)/documents/private_chats/$(threadId)).data.participants);
+        allow create: if isSignedIn() && isEmailVerified() && isValidId(threadId) && isValidId(msgId)
+          && isValidPrivateChatMessage(incoming())
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned
+          && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isChatBlocked
+          && (
+            // STRICT 1-MESSAGE GATE: Before approval, ONLY the single initialMessageId created atomically with the thread is allowed!
+            (
+              !exists(/databases/$(database)/documents/private_chats/$(threadId))
+              && existsAfter(/databases/$(database)/documents/private_chats/$(threadId))
+              && getAfter(/databases/$(database)/documents/private_chats/$(threadId)).data.status == 'pending'
+              && getAfter(/databases/$(database)/documents/private_chats/$(threadId)).data.initiatorId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/private_chats/$(threadId)).data.initiatorMsgCount == 1
+              && getAfter(/databases/$(database)/documents/private_chats/$(threadId)).data.initialMessageId == msgId
+            ) ||
+            // After recipient approves, both participants can chat freely in real time.
+            (
+              exists(/databases/$(database)/documents/private_chats/$(threadId))
+              && get(/databases/$(database)/documents/private_chats/$(threadId)).data.status == 'accepted'
+              && request.auth.uid in get(/databases/$(database)/documents/private_chats/$(threadId)).data.participants
+            )
+          );
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(threadId) && isValidId(msgId);
+      }
     }
 
     match /meta/{docId} {

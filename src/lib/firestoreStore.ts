@@ -8,6 +8,7 @@ import {
   getDocs,
   increment,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -33,9 +34,15 @@ import type {
   Category,
   ChannelPost,
   ChatMessage,
+  ChatProfile,
+  ChatRole,
   CurrencyMode,
   DepositRequest,
   MediaType,
+  PrivateChatMessage,
+  PrivateChatParticipantMeta,
+  PrivateChatStatus,
+  PrivateChatThread,
   Product,
   ProductAddedBy,
   PurchaseMode,
@@ -78,7 +85,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   audio_url: '',
   audio_title: '',
   hero_auto_slide_seconds: 5,
-  default_dark_mode: true,
+  default_dark_mode: false,
   telegram_channel_url: 'https://t.me/fadikingmd_official',
   discord_channel_url: 'https://discord.gg/fadikingmd',
   whatsapp_channel_url: 'https://whatsapp.com/channel/fadikingmd',
@@ -93,6 +100,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   deposit_instructions:
     'Send via EasyPaisa (0300-0000000), JazzCash (0301-0000000), or USDT TRC20, then submit your TID below for manual verification.',
   require_tool_approval: false,
+  promo_banner_enabled: true,
+  promo_banner_eyebrow: 'EXCLUSIVE ACCESS',
+  promo_banner_title: 'VIP TOOL BUNDLE',
+  promo_banner_subtitle: 'Instant Delivery On VIP Tools',
+  promo_banner_cta: 'ORDER NOW',
+  promo_banner_category: 'all',
+  promo_banner_left_img: '/assets/aistudio/offer_vault_safe.png',
+  promo_banner_right_img: '/assets/aistudio/offer_vip_boxes.png',
 };
 
 export const STARTER_CATEGORIES: Category[] = [
@@ -539,6 +554,32 @@ export function mapStoreSettings(data: Record<string, unknown> | undefined): Sit
     ),
     deposit_instructions: String(data.depositInstructions || DEFAULT_SITE_SETTINGS.deposit_instructions),
     require_tool_approval: Boolean(data.requireToolApproval),
+    promo_banner_enabled: data.promoBannerEnabled !== false,
+    promo_banner_eyebrow: String(
+      data.promoBannerEyebrow ?? DEFAULT_SITE_SETTINGS.promo_banner_eyebrow ?? 'EXCLUSIVE ACCESS'
+    ),
+    promo_banner_title: String(
+      data.promoBannerTitle ?? DEFAULT_SITE_SETTINGS.promo_banner_title ?? 'VIP TOOL BUNDLE'
+    ),
+    promo_banner_subtitle: String(
+      data.promoBannerSubtitle ??
+        DEFAULT_SITE_SETTINGS.promo_banner_subtitle ??
+        'Instant Delivery On VIP Tools'
+    ),
+    promo_banner_cta: String(
+      data.promoBannerCta ?? DEFAULT_SITE_SETTINGS.promo_banner_cta ?? 'ORDER NOW'
+    ),
+    promo_banner_category: String(
+      data.promoBannerCategory ?? DEFAULT_SITE_SETTINGS.promo_banner_category ?? 'all'
+    ),
+    promo_banner_left_img:
+      String(data.promoBannerLeftImg || '').trim() ||
+      DEFAULT_SITE_SETTINGS.promo_banner_left_img ||
+      '/assets/aistudio/offer_vault_safe.png',
+    promo_banner_right_img:
+      String(data.promoBannerRightImg || '').trim() ||
+      DEFAULT_SITE_SETTINGS.promo_banner_right_img ||
+      '/assets/aistudio/offer_vip_boxes.png',
   };
 }
 
@@ -612,7 +653,9 @@ export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfi
   try {
     const snap = await getDoc(userRef);
     if (snap.exists()) {
-      return mapUserProfile(snap.id, snap.data(), isAdminRole);
+      const profile = mapUserProfile(snap.id, snap.data(), isAdminRole);
+      void syncChatProfile(profile, isAdminRole);
+      return profile;
     }
 
     const fallbackName = (fbUser.displayName || fbUser.email?.split('@')[0] || 'Member')
@@ -637,9 +680,11 @@ export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfi
     await setDoc(userRef, payload);
     const createdSnap = await getDoc(userRef);
     if (createdSnap.exists()) {
-      return mapUserProfile(createdSnap.id, createdSnap.data(), isAdminRole);
+      const profile = mapUserProfile(createdSnap.id, createdSnap.data(), isAdminRole);
+      void syncChatProfile(profile, isAdminRole);
+      return profile;
     }
-    return {
+    const fallbackProfile: UserProfile = {
       id: fbUser.uid,
       username: fallbackName,
       email: fbUser.email || '',
@@ -653,6 +698,8 @@ export async function ensureUserProfile(fbUser: FirebaseUser): Promise<UserProfi
       is_chat_blocked: false,
       created_at: new Date().toISOString(),
     };
+    void syncChatProfile(fallbackProfile, isAdminRole);
+    return fallbackProfile;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, userPath);
   }
@@ -689,6 +736,14 @@ export async function updateUserProfileSelf(params: {
 
   try {
     await updateDoc(userRef, updates);
+    void syncChatProfile(
+      {
+        ...user,
+        username: typeof updates.username === 'string' ? updates.username : user.username,
+        avatar_url: typeof updates.avatarUrl === 'string' ? updates.avatarUrl : user.avatar_url,
+      },
+      user.role === 'admin'
+    );
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `users/${user.id}`);
   }
@@ -1749,6 +1804,14 @@ export async function adminSaveStoreSettings(settings: SiteSettings): Promise<vo
       linkPreviewDescription: clip(settings.link_preview_description || '', 300),
       depositInstructions: clip(settings.deposit_instructions, 600),
       requireToolApproval: Boolean(settings.require_tool_approval),
+      promoBannerEnabled: settings.promo_banner_enabled !== false,
+      promoBannerEyebrow: clip(settings.promo_banner_eyebrow ?? 'EXCLUSIVE ACCESS', 60),
+      promoBannerTitle: clip(settings.promo_banner_title ?? 'VIP TOOL BUNDLE', 80),
+      promoBannerSubtitle: clip(settings.promo_banner_subtitle ?? 'Instant Delivery On VIP Tools', 140),
+      promoBannerCta: clip(settings.promo_banner_cta ?? 'ORDER NOW', 32),
+      promoBannerCategory: clip(settings.promo_banner_category ?? 'all', 60),
+      promoBannerLeftImg: clip(settings.promo_banner_left_img ?? '/assets/aistudio/offer_vault_safe.png', 150000),
+      promoBannerRightImg: clip(settings.promo_banner_right_img ?? '/assets/aistudio/offer_vip_boxes.png', 150000),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -2487,6 +2550,385 @@ export async function managerDeleteProduct(product: Product, manager: UserProfil
     handleFirestoreError(err, OperationType.DELETE, `products/${product.id}`);
   }
 }
+
+// -----------------------------------------------------------------------------
+// Chat Profile Directory (NO Email/PII) & Private Chats (IB) with 1-Msg Gate
+// -----------------------------------------------------------------------------
+
+export function getPrivateThreadId(uidA: string, uidB: string): string {
+  return [uidA, uidB].sort().join('_');
+}
+
+export function resolveChatRole(user: Pick<UserProfile, 'email' | 'role' | 'is_owner'> | null | undefined, isAdminFlag = false): ChatRole {
+  if (!user) return 'user';
+  if (user.is_owner || isOwnerEmail(user.email)) return 'owner';
+  if (isAdminFlag || user.role === 'admin') return 'admin';
+  return 'user';
+}
+
+export function mapChatProfile(id: string, data: Record<string, unknown>): ChatProfile {
+  const rawRole = data.role;
+  const role: ChatRole = rawRole === 'owner' || rawRole === 'admin' ? rawRole : 'user';
+  return {
+    uid: String(data.uid || id),
+    username: String(data.username || 'Member'),
+    avatar_url: String(data.avatarUrl || ''),
+    role,
+    is_online: data.isOnline !== false,
+    last_seen_at: toIsoString(data.lastSeenAt),
+    updated_at: toIsoString(data.updatedAt),
+  };
+}
+
+export function mapPrivateChatThread(id: string, data: Record<string, unknown>): PrivateChatThread {
+  const rawStatus = data.status;
+  const status: PrivateChatStatus =
+    rawStatus === 'accepted' || rawStatus === 'declined' || rawStatus === 'blocked'
+      ? rawStatus
+      : 'pending';
+  const rawType = data.lastMsgType;
+  const last_msg_type: PrivateChatThread['last_msg_type'] =
+    rawType === 'image' || rawType === 'video' || rawType === 'audio' ? rawType : 'text';
+  const participants = Array.isArray(data.participants)
+    ? data.participants.map(String)
+    : [];
+  const rawUnread = (data.unreadBy && typeof data.unreadBy === 'object' ? data.unreadBy : {}) as Record<string, unknown>;
+  const unread_by: Record<string, number> = {};
+  for (const [k, v] of Object.entries(rawUnread)) {
+    unread_by[k] = Number(v ?? 0) || 0;
+  }
+  const rawMeta = (data.participantMeta && typeof data.participantMeta === 'object' ? data.participantMeta : {}) as Record<string, unknown>;
+  const participant_meta: Record<string, PrivateChatParticipantMeta> = {};
+  for (const [k, v] of Object.entries(rawMeta)) {
+    const entry = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+    const r = entry.role;
+    participant_meta[k] = {
+      username: String(entry.username || 'Member'),
+      avatarUrl: String(entry.avatarUrl || ''),
+      role: r === 'owner' || r === 'admin' ? r : 'user',
+    };
+  }
+
+  return {
+    id,
+    participants,
+    initiator_id: String(data.initiatorId || ''),
+    recipient_id: String(data.recipientId || ''),
+    initial_message_id: String(data.initialMessageId || ''),
+    initiator_msg_count: Number(data.initiatorMsgCount ?? 1),
+    status,
+    last_message: String(data.lastMessage || ''),
+    last_msg_type,
+    last_sender_id: String(data.lastSenderId || ''),
+    last_message_at: toIsoString(data.lastMessageAt),
+    unread_by,
+    blocked_by: String(data.blockedBy || ''),
+    participant_meta,
+    created_at: toIsoString(data.createdAt),
+    updated_at: toIsoString(data.updatedAt),
+  };
+}
+
+export function mapPrivateChatMessage(id: string, data: Record<string, unknown>): PrivateChatMessage {
+  const rawType = data.msgType;
+  const msg_type: PrivateChatMessage['msg_type'] =
+    rawType === 'image' || rawType === 'video' || rawType === 'audio' ? rawType : 'text';
+  return {
+    id,
+    sender_id: String(data.senderId || ''),
+    msg_type,
+    message: String(data.message || ''),
+    media_url: String(data.mediaUrl || ''),
+    created_at: toIsoString(data.createdAt),
+  };
+}
+
+export async function syncChatProfile(user: UserProfile, isAdminFlag = false): Promise<void> {
+  if (!user?.id || !isValidWhereId(user.id)) return;
+  const role = resolveChatRole(user, isAdminFlag);
+  const ref = doc(db, 'chat_profiles', user.id);
+  try {
+    await setDoc(
+      ref,
+      {
+        uid: user.id,
+        username: clip(user.username || 'Member', 40) || 'Member',
+        avatarUrl: clip(user.avatar_url || '', 150000),
+        role,
+        isOnline: true,
+        lastSeenAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Non-blocking directory sync
+  }
+}
+
+export function subscribeChatProfiles(
+  onNext: (profiles: ChatProfile[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(collection(db, 'chat_profiles'), limit(200));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => mapChatProfile(d.id, d.data()))
+        .sort((a, b) => {
+          const rank = (r: ChatRole) => (r === 'owner' ? 0 : r === 'admin' ? 1 : 2);
+          const diff = rank(a.role) - rank(b.role);
+          return diff !== 0 ? diff : a.username.localeCompare(b.username);
+        });
+      onNext(list);
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+}
+
+export function subscribeUserPrivateChats(
+  uid: string,
+  onNext: (threads: PrivateChatThread[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(
+    collection(db, 'private_chats'),
+    where('participants', 'array-contains', uid),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => mapPrivateChatThread(d.id, d.data()))
+        .sort(
+          (a, b) =>
+            new Date(b.last_message_at || b.updated_at).getTime() -
+            new Date(a.last_message_at || a.updated_at).getTime()
+        );
+      onNext(list);
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+}
+
+export function subscribePrivateChatMessages(
+  threadId: string,
+  onNext: (messages: PrivateChatMessage[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(
+    collection(db, 'private_chats', threadId, 'messages'),
+    orderBy('createdAt', 'asc'),
+    limit(200)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onNext(snap.docs.map((d) => mapPrivateChatMessage(d.id, d.data())));
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+}
+
+function summarizeLastMessage(msgType: 'text' | 'image' | 'video' | 'audio', message: string): string {
+  const cleaned = clip(message, 280);
+  if (cleaned) return cleaned;
+  if (msgType === 'image') return 'Photo';
+  if (msgType === 'video') return 'Video';
+  if (msgType === 'audio') return 'Voice note';
+  return 'New message';
+}
+
+export async function sendInitialPrivateChatRequest(params: {
+  sender: UserProfile;
+  isSenderAdmin: boolean;
+  recipient: ChatProfile;
+  msgType: 'text' | 'image' | 'video' | 'audio';
+  message: string;
+  mediaUrl?: string;
+}): Promise<string> {
+  const { sender, isSenderAdmin, recipient, msgType, message, mediaUrl } = params;
+  if (!sender.id || !recipient.uid || sender.id === recipient.uid) {
+    throw new Error('Cannot start a private chat with yourself.');
+  }
+  const threadId = getPrivateThreadId(sender.id, recipient.uid);
+  const participants = [sender.id, recipient.uid].sort();
+  const initialMsgId = `pm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const senderRole = resolveChatRole(sender, isSenderAdmin);
+
+  const threadRef = doc(db, 'private_chats', threadId);
+  const msgRef = doc(db, 'private_chats', threadId, 'messages', initialMsgId);
+
+  const batch = writeBatch(db);
+  batch.set(threadRef, {
+    threadId,
+    participants,
+    initiatorId: sender.id,
+    recipientId: recipient.uid,
+    initialMessageId: initialMsgId,
+    initiatorMsgCount: 1,
+    status: 'pending',
+    lastMessage: summarizeLastMessage(msgType, message),
+    lastMsgType: msgType,
+    lastSenderId: sender.id,
+    lastMessageAt: serverTimestamp(),
+    unreadBy: {
+      [sender.id]: 0,
+      [recipient.uid]: 1,
+    },
+    blockedBy: '',
+    participantMeta: {
+      [sender.id]: {
+        username: clip(sender.username || 'Member', 40) || 'Member',
+        avatarUrl: clip(sender.avatar_url || '', 150000),
+        role: senderRole,
+      },
+      [recipient.uid]: {
+        username: clip(recipient.username || 'Member', 40) || 'Member',
+        avatarUrl: clip(recipient.avatar_url || '', 150000),
+        role: recipient.role || 'user',
+      },
+    },
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(msgRef, {
+    senderId: sender.id,
+    msgType,
+    message: clip(message, 800),
+    mediaUrl: clip(mediaUrl || '', 150000),
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+    return threadId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `private_chats/${threadId}`);
+  }
+}
+
+export async function respondToPrivateChatRequest(params: {
+  thread: PrivateChatThread;
+  userId: string;
+  action: 'accepted' | 'declined' | 'blocked';
+}): Promise<void> {
+  const { thread, userId, action } = params;
+  const ref = doc(db, 'private_chats', thread.id);
+  const nextUnread = {
+    ...thread.unread_by,
+    [userId]: 0,
+  };
+  try {
+    await updateDoc(ref, {
+      status: action,
+      blockedBy: action === 'blocked' ? userId : '',
+      unreadBy: nextUnread,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `private_chats/${thread.id}`);
+  }
+}
+
+export async function sendAcceptedPrivateChatMessage(params: {
+  thread: PrivateChatThread;
+  sender: UserProfile;
+  isSenderAdmin: boolean;
+  msgType: 'text' | 'image' | 'video' | 'audio';
+  message: string;
+  mediaUrl?: string;
+}): Promise<void> {
+  const { thread, sender, isSenderAdmin, msgType, message, mediaUrl } = params;
+  if (thread.status !== 'accepted') {
+    throw new Error('This chat is not approved yet.');
+  }
+  const peerId = thread.participants.find((id) => id !== sender.id) || '';
+  const msgId = `pm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const senderRole = resolveChatRole(sender, isSenderAdmin);
+  const nextUnread: Record<string, number> = {
+    ...thread.unread_by,
+    [sender.id]: 0,
+    ...(peerId ? { [peerId]: Math.max(0, Number(thread.unread_by?.[peerId] ?? 0)) + 1 } : {}),
+  };
+  const nextMeta = {
+    ...thread.participant_meta,
+    [sender.id]: {
+      username: clip(sender.username || 'Member', 40) || 'Member',
+      avatarUrl: clip(sender.avatar_url || '', 150000),
+      role: senderRole,
+    },
+  };
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'private_chats', thread.id, 'messages', msgId), {
+    senderId: sender.id,
+    msgType,
+    message: clip(message, 800),
+    mediaUrl: clip(mediaUrl || '', 150000),
+    createdAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'private_chats', thread.id), {
+    lastMessage: summarizeLastMessage(msgType, message),
+    lastMsgType: msgType,
+    lastSenderId: sender.id,
+    lastMessageAt: serverTimestamp(),
+    unreadBy: nextUnread,
+    initiatorMsgCount:
+      sender.id === thread.initiator_id
+        ? Math.max(1, thread.initiator_msg_count) + 1
+        : Math.max(1, thread.initiator_msg_count),
+    participantMeta: nextMeta,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `private_chats/${thread.id}`);
+  }
+}
+
+export async function markPrivateChatRead(thread: PrivateChatThread, userId: string): Promise<void> {
+  const current = Number(thread.unread_by?.[userId] ?? 0);
+  if (current <= 0) return;
+  try {
+    await updateDoc(doc(db, 'private_chats', thread.id), {
+      unreadBy: {
+        ...thread.unread_by,
+        [userId]: 0,
+      },
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-critical unread clear
+  }
+}
+
+export async function toggleBlockPrivateChat(
+  thread: PrivateChatThread,
+  userId: string,
+  block: boolean
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'private_chats', thread.id), {
+      status: block ? 'blocked' : 'accepted',
+      blockedBy: block ? userId : '',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `private_chats/${thread.id}`);
+  }
+}
+
 
 
 

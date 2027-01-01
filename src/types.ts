@@ -173,6 +173,52 @@ export interface ChatMessage {
   created_at: string;
 }
 
+export interface ChatProfile {
+  uid: string;
+  username: string;
+  avatar_url: string;
+  role: ChatRole;
+  is_online?: boolean;
+  last_seen_at: string;
+  updated_at: string;
+}
+
+export type PrivateChatStatus = 'pending' | 'accepted' | 'declined' | 'blocked';
+
+export interface PrivateChatParticipantMeta {
+  username: string;
+  avatarUrl: string;
+  role: ChatRole;
+}
+
+export interface PrivateChatThread {
+  id: string;
+  participants: string[];
+  initiator_id: string;
+  recipient_id: string;
+  initial_message_id: string;
+  initiator_msg_count: number;
+  status: PrivateChatStatus;
+  last_message: string;
+  last_msg_type: 'text' | 'image' | 'video' | 'audio';
+  last_sender_id: string;
+  last_message_at: string;
+  unread_by: Record<string, number>;
+  blocked_by: string;
+  participant_meta: Record<string, PrivateChatParticipantMeta>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PrivateChatMessage {
+  id: string;
+  sender_id: string;
+  msg_type: 'text' | 'image' | 'video' | 'audio';
+  message: string;
+  media_url: string;
+  created_at: string;
+}
+
 export interface AppNotification {
   id: string;
   user_id: string | null;
@@ -208,6 +254,14 @@ export interface SiteSettings {
   link_preview_description?: string;
   deposit_instructions: string;
   require_tool_approval?: boolean;
+  promo_banner_enabled?: boolean;
+  promo_banner_eyebrow?: string;
+  promo_banner_title?: string;
+  promo_banner_subtitle?: string;
+  promo_banner_cta?: string;
+  promo_banner_category?: string;
+  promo_banner_left_img?: string;
+  promo_banner_right_img?: string;
 }
 
 export interface AdminStats {

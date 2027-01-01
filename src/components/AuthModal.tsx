@@ -39,37 +39,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, onSuccess }
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.22 }}
-        className="relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl fk-modal-3d p-6"
+        className="relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#14141f] border border-slate-200 dark:border-white/15 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.3)] dark:shadow-[0_28px_70px_-12px_rgba(0,0,0,0.95)] p-6"
       >
         <div className="flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl fk-pill-gold-badge flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4 fill-[#1C1204]" />
+            <div className="w-10 h-10 rounded-xl fk-crimson-btn flex items-center justify-center shrink-0">
+              <Zap className="w-4.5 h-4.5 text-white fill-white" />
             </div>
-            <h2 className="font-luxury font-bold text-base sm:text-lg fk-gold-text">
-              VIP Email Sign In
-            </h2>
+            <div>
+              <h2 className="font-display font-black text-base sm:text-lg tracking-tight text-[#111115] dark:text-white leading-tight uppercase">
+                VIP <span className="text-[#E11D2E] dark:text-[#EF4444]">EMAIL</span> SIGN IN
+              </h2>
+              <p className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                Fast &amp; Secure Google Verification
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl fk-pill-dark-3d text-slate-500 dark:text-slate-200 hover:text-amber-300 active:scale-95 transition-all cursor-pointer"
+            aria-label="Close sign in dialog"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl fk-neo-icon-btn hover:text-[#E11D2E] dark:hover:text-[#EF4444] active:scale-95 transition-all cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs text-slate-600 dark:text-[#DFD5F2]/80 mb-5 leading-relaxed">
-          Sign in instantly using the Google email linked to your device. Your wallet balance, purchase vault, and real-time chat profile sync securely in Firebase.
+        <p className="text-xs text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
+          Sign in instantly using the Google email linked to your device. Your wallet balance, purchase vault, and real-time Open &amp; Private IB chat sync securely.
         </p>
 
         {error && (
-          <div className="flex items-start gap-2 p-3 mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+          <div className="flex items-start gap-2 p-3 mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="break-words">{error}</span>
           </div>
@@ -79,11 +85,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, onSuccess }
           type="button"
           disabled={loading}
           onClick={handleGoogleSignIn}
-          className="w-full min-h-[50px] rounded-xl fk-btn-gold-3d disabled:opacity-60 font-extrabold text-sm uppercase tracking-wide flex items-center justify-center gap-2.5 cursor-pointer"
+          className="w-full min-h-[50px] rounded-full fk-crimson-btn disabled:opacity-60 font-black text-xs sm:text-sm uppercase tracking-wide flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.98] transition-transform"
         >
-          <ShieldCheck className="w-4 h-4" />
+          <ShieldCheck className="w-4.5 h-4.5 text-white shrink-0" />
           <span>{loading ? 'Connecting Account...' : 'Continue with Google Email'}</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4 shrink-0" />
         </button>
       </motion.div>
     </div>

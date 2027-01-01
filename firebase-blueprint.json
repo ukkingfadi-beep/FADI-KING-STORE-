@@ -278,6 +278,14 @@
         "linkPreviewDescription": { "type": "string", "maxLength": 300 },
         "depositInstructions": { "type": "string", "maxLength": 600 },
         "requireToolApproval": { "type": "boolean" },
+        "promoBannerEnabled": { "type": "boolean" },
+        "promoBannerEyebrow": { "type": "string", "maxLength": 60 },
+        "promoBannerTitle": { "type": "string", "maxLength": 80 },
+        "promoBannerSubtitle": { "type": "string", "maxLength": 140 },
+        "promoBannerCta": { "type": "string", "maxLength": 32 },
+        "promoBannerCategory": { "type": "string", "maxLength": 60 },
+        "promoBannerLeftImg": { "type": "string", "maxLength": 150000 },
+        "promoBannerRightImg": { "type": "string", "maxLength": 150000 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["siteName", "siteTagline", "currencySymbol", "currencyMode", "usdToPkrRate", "wallpaperUrl", "audioUrl", "audioTitle", "heroAutoSlideSeconds", "defaultDarkMode", "telegramUrl", "discordUrl", "whatsappUrl", "depositInstructions", "updatedAt"]
@@ -391,6 +399,58 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["managerId", "managerName", "managerEmail", "action", "toolId", "toolTitle", "details", "createdAt"]
+    },
+    "ChatProfile": {
+      "title": "ChatProfile",
+      "description": "Public non-PII chat directory entry (NO email or wallet data) for Private Chat IB discovery.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 40 },
+        "avatarUrl": { "type": "string", "maxLength": 150000 },
+        "role": { "type": "string", "enum": ["owner", "admin", "user"] },
+        "isOnline": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "avatarUrl", "role", "lastSeenAt", "updatedAt"]
+    },
+    "PrivateChatThread": {
+      "title": "PrivateChatThread",
+      "description": "One-to-one private inbox thread enforcing strict 1-message approval gate.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string", "maxLength": 128 },
+        "participants": { "type": "array" },
+        "initiatorId": { "type": "string", "maxLength": 128 },
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "initialMessageId": { "type": "string", "maxLength": 128 },
+        "initiatorMsgCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined", "blocked"] },
+        "lastMessage": { "type": "string", "maxLength": 300 },
+        "lastMsgType": { "type": "string", "enum": ["text", "image", "video", "audio"] },
+        "lastSenderId": { "type": "string", "maxLength": 128 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "unreadBy": { "type": "object" },
+        "blockedBy": { "type": "string", "maxLength": 128 },
+        "participantMeta": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "participants", "initiatorId", "recipientId", "initialMessageId", "initiatorMsgCount", "status", "lastMessage", "lastMsgType", "lastSenderId", "lastMessageAt", "unreadBy", "blockedBy", "participantMeta", "createdAt", "updatedAt"]
+    },
+    "PrivateChatMessage": {
+      "title": "PrivateChatMessage",
+      "description": "Single message inside a private inbox thread.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "maxLength": 128 },
+        "msgType": { "type": "string", "enum": ["text", "image", "video", "audio"] },
+        "message": { "type": "string", "maxLength": 800 },
+        "mediaUrl": { "type": "string", "maxLength": 150000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "msgType", "message", "mediaUrl", "createdAt"]
     }
   },
   "firestore": {
@@ -489,6 +549,18 @@
     "/admin_activity_logs/{logId}": {
       "schema": { "$ref": "#/entities/AdminActivityLog" },
       "description": "Immutable audit log of Tool Manager actions and Owner tool reviews."
+    },
+    "/chat_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/ChatProfile" },
+      "description": "Public non-PII chat directory profiles for Private Chat IB search."
+    },
+    "/private_chats/{threadId}": {
+      "schema": { "$ref": "#/entities/PrivateChatThread" },
+      "description": "Private 1-to-1 chat threads enforcing strict 1-message approval gate."
+    },
+    "/private_chats/{threadId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/PrivateChatMessage" },
+      "description": "Messages inside private 1-to-1 chat threads."
     }
   }
 }

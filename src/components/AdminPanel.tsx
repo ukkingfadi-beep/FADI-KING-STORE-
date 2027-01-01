@@ -172,6 +172,7 @@ export type AdminSection =
   | 'users'
   | 'channel'
   | 'banners'
+  | 'promo_banner'
   | 'link_preview'
   | 'settings';
 
@@ -288,6 +289,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [brandSaveError, setBrandSaveError] = useState('');
   const [brandCopied, setBrandCopied] = useState(false);
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
+
+  // Bottom Offer Banner (promo_banner) editor state
+  const [promoBannerSaving, setPromoBannerSaving] = useState(false);
+  const [promoBannerUploading, setPromoBannerUploading] = useState<'left' | 'right' | null>(null);
+  const [promoBannerError, setPromoBannerError] = useState('');
 
   const [feedback, setFeedback] = useState('');
   const [seeding, setSeeding] = useState(false);
@@ -748,6 +754,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     { id: 'users', label: 'Users & Site Ban', icon: Users },
     { id: 'channel', label: 'Channel & Alerts', icon: Radio },
     { id: 'banners', label: 'Showcase & Icons', icon: ImageIcon },
+    { id: 'promo_banner', label: 'Bottom Offer Banner', icon: Megaphone },
     { id: 'link_preview', label: 'Link Preview & Store Logo Settings', icon: Share2 },
     { id: 'settings', label: 'Theme, Audio & Currency', icon: Settings },
   ];
@@ -2354,6 +2361,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           </span>
                           <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                             Purchases: <strong>{userPurchases.length}</strong>
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500 truncate max-w-[200px]">
+                            UID: {u.id}
                           </span>
                         </div>
                       </div>
@@ -4100,6 +4110,403 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <strong>Dynamic Crawler Ready:</strong> Every link share request to your server reads the live <code className="font-mono">/settings/store</code> document from Firestore and injects the updated <code className="font-mono">og:image</code>, <code className="font-mono">twitter:image</code>, and favicon tags into the page HTML before WhatsApp, Telegram, or Facebook bots parse it.
                 </p>
               </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* BOTTOM OFFER BANNER EDITOR */}
+      {section === 'promo_banner' && (() => {
+        const DEFAULT_LEFT_IMG = '/assets/aistudio/offer_vault_safe.png';
+        const DEFAULT_RIGHT_IMG = '/assets/aistudio/offer_vip_boxes.png';
+        const isEnabled = draftSettings.promo_banner_enabled !== false;
+        const eyebrow = draftSettings.promo_banner_eyebrow ?? 'EXCLUSIVE ACCESS';
+        const title = draftSettings.promo_banner_title ?? 'VIP TOOL BUNDLE';
+        const subtitle = draftSettings.promo_banner_subtitle ?? 'Instant Delivery On VIP Tools';
+        const cta = draftSettings.promo_banner_cta ?? 'ORDER NOW';
+        const targetCategory = draftSettings.promo_banner_category ?? 'all';
+        const leftImg = (draftSettings.promo_banner_left_img || '').trim() || DEFAULT_LEFT_IMG;
+        const rightImg = (draftSettings.promo_banner_right_img || '').trim() || DEFAULT_RIGHT_IMG;
+
+        const handlePromoImageUpload = async (side: 'left' | 'right', file?: File) => {
+          if (!file) return;
+          setPromoBannerError('');
+          setPromoBannerUploading(side);
+          try {
+            const uploaded = await uploadMediaFile(file, 'banners', {
+              preferredKind: 'image',
+            });
+            setDraftSettings((prev) => ({
+              ...prev,
+              ...(side === 'left'
+                ? { promo_banner_left_img: uploaded.url }
+                : { promo_banner_right_img: uploaded.url }),
+            }));
+            setFeedback(
+              `${side === 'left' ? 'Left' : 'Right'} offer banner image uploaded. Click "Save Offer Banner" to publish live.`
+            );
+          } catch (err) {
+            setPromoBannerError(
+              err instanceof Error ? err.message : 'Failed to upload image. Please try again.'
+            );
+          } finally {
+            setPromoBannerUploading(null);
+          }
+        };
+
+        const handleSavePromoBanner = async () => {
+          setPromoBannerError('');
+          setFeedback('');
+          setPromoBannerSaving(true);
+          try {
+            const updated: SiteSettings = {
+              ...draftSettings,
+              promo_banner_enabled: isEnabled,
+              promo_banner_eyebrow: eyebrow.trim() || 'EXCLUSIVE ACCESS',
+              promo_banner_title: title.trim() || 'VIP TOOL BUNDLE',
+              promo_banner_subtitle: subtitle.trim() || 'Instant Delivery On VIP Tools',
+              promo_banner_cta: cta.trim() || 'ORDER NOW',
+              promo_banner_category: targetCategory || 'all',
+              promo_banner_left_img: leftImg,
+              promo_banner_right_img: rightImg,
+            };
+            await adminSaveStoreSettings(updated);
+            setDraftSettings(updated);
+            setFeedback('Bottom Offer Banner updated live on the home screen!');
+          } catch (err) {
+            setPromoBannerError(
+              err instanceof Error ? err.message : 'Failed to save Bottom Offer Banner.'
+            );
+          } finally {
+            setPromoBannerSaving(false);
+          }
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Controls Card */}
+            <div className="fk-card-3d rounded-3xl p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <Megaphone className="w-4 h-4 text-[#E11D2E] dark:text-[#EF4444]" />
+                    Bottom Offer Banner
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Update the lower home screen offer card text, target category, images, and visibility live from here.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftSettings((prev) => ({
+                      ...prev,
+                      promo_banner_enabled: !isEnabled,
+                    }))
+                  }
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-colors cursor-pointer ${
+                    isEnabled
+                      ? 'bg-emerald-600/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {isEnabled ? 'Visible' : 'Hidden'}
+                </button>
+              </div>
+
+              {promoBannerError && (
+                <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+                  {promoBannerError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Eyebrow Label
+                  </label>
+                  <input
+                    type="text"
+                    value={eyebrow}
+                    onChange={(e) =>
+                      setDraftSettings((prev) => ({
+                        ...prev,
+                        promo_banner_eyebrow: e.target.value,
+                      }))
+                    }
+                    placeholder="EXCLUSIVE ACCESS"
+                    maxLength={40}
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Button Text (CTA)
+                  </label>
+                  <input
+                    type="text"
+                    value={cta}
+                    onChange={(e) =>
+                      setDraftSettings((prev) => ({
+                        ...prev,
+                        promo_banner_cta: e.target.value,
+                      }))
+                    }
+                    placeholder="ORDER NOW"
+                    maxLength={28}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Main Headline
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) =>
+                    setDraftSettings((prev) => ({
+                      ...prev,
+                      promo_banner_title: e.target.value,
+                    }))
+                  }
+                  placeholder="VIP TOOL BUNDLE"
+                  maxLength={50}
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Subtitle Description
+                </label>
+                <input
+                  type="text"
+                  value={subtitle}
+                  onChange={(e) =>
+                    setDraftSettings((prev) => ({
+                      ...prev,
+                      promo_banner_subtitle: e.target.value,
+                    }))
+                  }
+                  placeholder="Instant Delivery On VIP Tools"
+                  maxLength={100}
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Target Category When Clicked
+                </label>
+                <select
+                  value={targetCategory}
+                  onChange={(e) =>
+                    setDraftSettings((prev) => ({
+                      ...prev,
+                      promo_banner_category: e.target.value,
+                    }))
+                  }
+                  className={inputCls}
+                >
+                  <option value="all">All Tools (Default)</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Left & Right Images */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Left Image
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftSettings((prev) => ({
+                          ...prev,
+                          promo_banner_left_img: DEFAULT_LEFT_IMG,
+                        }))
+                      }
+                      className="text-[10px] font-bold text-[#E11D2E] dark:text-[#F87171] hover:underline cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={leftImg}
+                    onChange={(e) =>
+                      setDraftSettings((prev) => ({
+                        ...prev,
+                        promo_banner_left_img: e.target.value,
+                      }))
+                    }
+                    placeholder={DEFAULT_LEFT_IMG}
+                    className={inputCls}
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl fk-well-3d text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer hover:border-[#E11D2E]/50 transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />
+                    <span>{promoBannerUploading === 'left' ? 'Uploading...' : 'Upload Left Image'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={promoBannerUploading !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        void handlePromoImageUpload('left', file);
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Right Image
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftSettings((prev) => ({
+                          ...prev,
+                          promo_banner_right_img: DEFAULT_RIGHT_IMG,
+                        }))
+                      }
+                      className="text-[10px] font-bold text-[#E11D2E] dark:text-[#F87171] hover:underline cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={rightImg}
+                    onChange={(e) =>
+                      setDraftSettings((prev) => ({
+                        ...prev,
+                        promo_banner_right_img: e.target.value,
+                      }))
+                    }
+                    placeholder={DEFAULT_RIGHT_IMG}
+                    className={inputCls}
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl fk-well-3d text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer hover:border-[#E11D2E]/50 transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-[#E11D2E] dark:text-[#EF4444]" />
+                    <span>{promoBannerUploading === 'right' ? 'Uploading...' : 'Upload Right Image'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={promoBannerUploading !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        void handlePromoImageUpload('right', file);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={promoBannerSaving || promoBannerUploading !== null}
+                  onClick={handleSavePromoBanner}
+                  className="px-5 h-10 rounded-full fk-crimson-btn text-xs font-black uppercase tracking-wide inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{promoBannerSaving ? 'Saving...' : 'Save Offer Banner'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftSettings((prev) => ({
+                      ...prev,
+                      promo_banner_enabled: true,
+                      promo_banner_eyebrow: 'EXCLUSIVE ACCESS',
+                      promo_banner_title: 'VIP TOOL BUNDLE',
+                      promo_banner_subtitle: 'Instant Delivery On VIP Tools',
+                      promo_banner_cta: 'ORDER NOW',
+                      promo_banner_category: 'all',
+                      promo_banner_left_img: DEFAULT_LEFT_IMG,
+                      promo_banner_right_img: DEFAULT_RIGHT_IMG,
+                    }))
+                  }
+                  className="px-4 h-10 rounded-full fk-well-3d text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Reset Defaults</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Live Preview Card */}
+            <div className="fk-card-3d rounded-3xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Eye className="w-4 h-4 text-[#E11D2E] dark:text-[#EF4444]" />
+                  Live Home Screen Preview
+                </h4>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {isEnabled ? 'Shown on Home' : 'Currently Hidden'}
+                </span>
+              </div>
+
+              <div className={`transition-opacity ${isEnabled ? 'opacity-100' : 'opacity-40'}`}>
+                <section className="relative overflow-hidden rounded-[20px] fk-soft-card px-3 py-3.5 flex items-center justify-between gap-2.5 max-w-[420px] mx-auto">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none hidden dark:block absolute -left-4 inset-y-0 w-28 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.16)_0%,rgba(255,255,255,0.06)_48%,transparent_76%)]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none hidden dark:block absolute -right-4 inset-y-0 w-36 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.18)_0%,rgba(255,255,255,0.07)_50%,transparent_78%)]"
+                  />
+                  <div className="relative z-10 shrink-0 w-[68px] h-[68px] flex items-center justify-center">
+                    <ResolvedImage
+                      src={leftImg}
+                      alt={title || 'Left Offer Visual'}
+                      className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.18)] dark:drop-shadow-[0_8px_16px_rgba(0,0,0,0.85)]"
+                    />
+                  </div>
+                  <div className="relative z-10 flex-1 min-w-0 space-y-1 text-left">
+                    <span className="block text-[7.5px] font-extrabold tracking-[0.06em] uppercase text-[#E11D2E] dark:text-[#F87171]">
+                      {eyebrow || 'EXCLUSIVE ACCESS'}
+                    </span>
+                    <h4 className="font-display font-black text-[14px] leading-[1.06] text-[#111115] dark:text-white uppercase">
+                      {title || 'VIP TOOL BUNDLE'}
+                    </h4>
+                    <p className="text-[8.5px] text-[#475569] dark:text-slate-300 leading-tight line-clamp-2">
+                      {subtitle || 'Instant Delivery On VIP Tools'}
+                    </p>
+                    <span className="mt-1 inline-flex items-center gap-1 px-3 py-1.5 rounded-full fk-crimson-btn text-[8.5px] font-black uppercase tracking-[0.03em]">
+                      <span>{cta || 'ORDER NOW'}</span>
+                      <ExternalLink className="w-2.5 h-2.5" />
+                    </span>
+                  </div>
+                  <div className="relative z-10 shrink-0 w-[96px] h-[68px] flex items-center justify-center">
+                    <ResolvedImage
+                      src={rightImg}
+                      alt={title || 'Right Offer Visual'}
+                      className="w-full h-full object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.2)] dark:drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]"
+                    />
+                  </div>
+                </section>
+              </div>
+
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                This card uses borderless radial lighting so transparent PNGs blend cleanly in both Pearl-White Light Mode and Obsidian Dark Mode. Changes save directly to Firestore <code className="font-mono">/settings/store</code> and update all visitors in real time.
+              </p>
             </div>
           </div>
         );

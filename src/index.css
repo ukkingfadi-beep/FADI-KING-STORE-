@@ -51,18 +51,19 @@
    ===================================================================== */
 
 .dark .fk-canvas {
-  background-color: #030305;
+  background-color: #08080d;
   background-image:
-    radial-gradient(ellipse 75% 18% at 50% 0%, rgba(245, 197, 66, 0.18) 0%, rgba(160, 112, 16, 0.08) 42%, transparent 72%),
-    radial-gradient(ellipse 75% 16% at 50% 100%, rgba(245, 197, 66, 0.18) 0%, rgba(160, 112, 16, 0.07) 44%, transparent 74%),
-    linear-gradient(180deg, #070604 0%, #030305 18%, #020203 82%, #070604 100%);
+    radial-gradient(ellipse 74% 18% at 50% 0%, rgba(225, 29, 46, 0.16) 0%, transparent 72%),
+    radial-gradient(ellipse 70% 18% at 50% 100%, rgba(225, 29, 46, 0.11) 0%, transparent 74%),
+    linear-gradient(180deg, #0b0b12 0%, #08080d 26%, #07070b 78%, #0b0b12 100%);
   background-attachment: scroll;
 }
 
 .fk-canvas {
-  background-color: #060608;
+  background-color: #f6f4f3;
   background-image:
-    radial-gradient(ellipse 75% 20% at 50% 0%, rgba(245, 197, 66, 0.12), transparent 70%);
+    radial-gradient(ellipse 72% 18% at 50% 0%, rgba(220, 38, 38, 0.05), transparent 72%),
+    linear-gradient(180deg, #faf8f7 0%, #f5f3f2 100%);
 }
 
 /* Metallic gold embossed text (readable bronze-gold in light mode, luminous gold in dark mode) */
@@ -171,50 +172,44 @@
     0 8px 20px rgba(0, 0, 0, 0.68);
 }
 
-/* Double-framed metallic gold 3D obsidian card matching screenshot */
+/* Elevated clean surface card (Pearl White in Light, Matte Charcoal in Dark) */
 .dark .fk-card-gold-3d {
-  border: 1.5px solid rgba(245, 197, 66, 0.72);
-  background:
-    radial-gradient(ellipse 65% 85% at 88% 12%, rgba(245, 197, 66, 0.16), transparent 65%),
-    radial-gradient(ellipse 55% 75% at 10% 90%, rgba(14, 165, 233, 0.12), transparent 65%),
-    linear-gradient(155deg, #161106 0%, #09090f 55%, #070a14 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, #16161f 0%, #111118 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 245, 196, 0.32),
-    0 12px 30px -12px rgba(0, 0, 0, 0.94),
-    0 0 22px -8px rgba(245, 197, 66, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 28px -12px rgba(0, 0, 0, 0.85);
 }
 
 .fk-card-gold-3d {
-  border: 1.5px solid rgba(198, 145, 50, 0.48);
-  background: linear-gradient(155deg, #ffffff 0%, #faf6eb 100%);
-  box-shadow: 0 12px 30px -12px rgba(88, 28, 135, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: #ffffff;
+  box-shadow:
+    0 8px 24px -8px rgba(15, 23, 42, 0.1),
+    0 2px 6px rgba(15, 23, 42, 0.04);
 }
 
-/* Standard sculpted obsidian glass card matching screenshot */
+/* Standard sculpted surface card */
 .dark .fk-card-3d {
-  border: 1.25px solid rgba(245, 197, 66, 0.4);
-  background:
-    radial-gradient(ellipse 70% 80% at 85% 0%, rgba(56, 189, 248, 0.1), transparent 65%),
-    linear-gradient(160deg, #0f1019 0%, #08090f 58%, #06070c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(160deg, #15151e 0%, #101017 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 200, 0.16),
-    0 12px 28px -12px rgba(0, 0, 0, 0.92),
-    0 0 18px -10px rgba(245, 197, 66, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 26px -12px rgba(0, 0, 0, 0.82);
 }
 
 .fk-card-3d {
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: linear-gradient(160deg, #ffffff 0%, #f8f6fc 100%);
-  box-shadow: 0 8px 22px -10px rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: #ffffff;
+  box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.09);
 }
 
 .dark .fk-card-3d:hover,
 .dark .fk-card-3d-hover:hover {
-  border-color: rgba(248, 210, 100, 0.8);
+  border-color: rgba(239, 68, 68, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 204, 0.26),
-    0 16px 34px -10px rgba(0, 0, 0, 0.95),
-    0 0 22px -6px rgba(245, 197, 66, 0.38);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 30px -10px rgba(0, 0, 0, 0.9);
 }
 
 /* Neon violet-gold framed showcase card matching Live Stream tile */
@@ -235,28 +230,25 @@
   background: linear-gradient(155deg, #faf5ff 0%, #f3e8ff 100%);
 }
 
-/* Recessed obsidian inner well for inputs, readouts, message feeds */
+/* Recessed inner well for inputs, readouts, message feeds */
 .dark .fk-well-3d {
-  background: #06070b;
-  border: 1px solid rgba(245, 197, 66, 0.32);
-  box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.85),
-    0 1px 0 rgba(255, 240, 192, 0.08);
+  background: #0d0d14;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
 }
 
 .fk-well-3d {
-  background: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #f4f2f1;
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-/* Dark obsidian gold-rimmed pill matching screenshot */
+/* Tactile pill (White in Light Mode, Charcoal in Dark Mode) */
 .dark .fk-pill-dark-3d {
-  background: #0b0c12;
-  border: 1px solid rgba(245, 197, 66, 0.45);
+  background: #171722;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 200, 0.16),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.52),
-    0 4px 12px rgba(0, 0, 0, 0.42);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 4px 10px rgba(0, 0, 0, 0.45);
 }
 
 .fk-pill-dark-3d {
@@ -732,220 +724,236 @@
     0 0 28px rgba(244, 206, 116, 0.55);
 }
 
-/* Pure Luxury Obsidian Canvas with Vivid Purple/Blue/Gold Edge Waves */
+/* Dual-Theme Root Canvas Override (Clean Pearl-White Light / Deep Obsidian Dark) */
 .dark .fk-canvas {
-  background-color: #020206;
+  background-color: #08080d;
   background-image:
-    radial-gradient(ellipse 64% 16% at 10% 0%, rgba(124, 58, 237, 0.28) 0%, transparent 66%),
-    radial-gradient(ellipse 56% 18% at 96% 14%, rgba(245, 158, 11, 0.22) 0%, transparent 68%),
-    radial-gradient(ellipse 66% 14% at 80% 100%, rgba(79, 70, 229, 0.28) 0%, transparent 68%),
-    linear-gradient(180deg, #05030d 0%, #020206 20%, #020205 80%, #05030f 100%);
+    radial-gradient(ellipse 74% 18% at 50% 0%, rgba(225, 29, 46, 0.16) 0%, transparent 72%),
+    radial-gradient(ellipse 70% 18% at 50% 100%, rgba(225, 29, 46, 0.11) 0%, transparent 74%),
+    linear-gradient(180deg, #0b0b12 0%, #08080d 26%, #07070b 78%, #0b0b12 100%);
   background-attachment: scroll;
 }
 
-/* Luxury Obsidian Carbon-Black & Brushed Metallic Gold Header Capsule matching screenshot */
-.fk-hdr-chrome-blue {
-  border: 1.5px solid transparent;
-  background:
-    radial-gradient(circle at 22% 38%, rgba(250, 204, 21, 0.24) 0 1px, transparent 1.6px) 0 0 / 12px 12px padding-box,
-    radial-gradient(circle at 78% 62%, rgba(253, 224, 71, 0.16) 0 0.9px, transparent 1.5px) 4px 3px / 14px 14px padding-box,
-    radial-gradient(ellipse 42% 85% at 50% 0%, rgba(250, 204, 21, 0.18), transparent 72%) padding-box,
-    radial-gradient(ellipse 52% 90% at 50% 100%, rgba(180, 118, 12, 0.18), transparent 72%) padding-box,
-    linear-gradient(180deg, #0d0b08 0%, #050507 52%, #0a0806 100%) padding-box,
-    linear-gradient(100deg, #92400e 0%, #fde047 18%, #fef9c3 40%, #b45309 62%, #fde047 84%, #78350f 100%) border-box;
+/* Tactile Header Button (White Soft Square in Light / Matte Charcoal in Dark) */
+.fk-neo-icon-btn {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #111115;
   box-shadow:
-    inset 0 1px 0 rgba(254, 249, 195, 0.38),
-    inset 0 -1px 0 rgba(245, 197, 66, 0.28),
-    0 8px 24px -10px rgba(0, 0, 0, 0.96),
-    0 0 18px -6px rgba(245, 197, 66, 0.42);
+    0 6px 16px -4px rgba(15, 23, 42, 0.12),
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .fk-neo-icon-btn {
+  background: #1b1b28;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  box-shadow:
+    0 6px 16px -4px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Soft Elevated White / Obsidian Card matching screenshot */
+.fk-soft-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 10px 26px -10px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .fk-soft-card {
+  background: linear-gradient(165deg, #1b1b28 0%, #14141f 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    0 12px 28px -10px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Announcement Ticker Pill */
+.fk-rep-ticker {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 6px 18px -6px rgba(15, 23, 42, 0.11),
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .fk-rep-ticker {
+  background: #181824;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 6px 18px -6px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Hero Banner Card (Clean Pearl-White in Light / Sleek Obsidian-Crimson in Dark) */
+.fk-rep-hero {
+  background: linear-gradient(160deg, #ffffff 0%, #faf8f7 68%, #f6f2f1 100%);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 14px 32px -12px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.dark .fk-rep-hero {
+  background:
+    radial-gradient(ellipse 48% 82% at 62% 54%, rgba(239, 68, 68, 0.2), transparent 70%),
+    radial-gradient(ellipse 46% 72% at 48% 58%, rgba(255, 255, 255, 0.08), transparent 74%),
+    linear-gradient(155deg, #1b1b28 0%, #14141e 58%, #18131a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 16px 36px -12px rgba(0, 0, 0, 0.92),
+    0 0 28px -12px rgba(225, 29, 46, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/* Signature Crimson Primary CTA Pill (GET ACCESS / ORDER NOW / BUY) */
+.fk-crimson-btn {
+  background: linear-gradient(180deg, #ef233c 0%, #d90429 58%, #b1061e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 18px -4px rgba(217, 4, 41, 0.45);
+}
+
+.fk-crimson-btn:hover {
+  filter: brightness(1.06);
+}
+
+.dark .fk-crimson-btn {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 18px -2px rgba(239, 68, 68, 0.55);
+}
+
+.fk-hero-hacker-btn {
+  background: linear-gradient(180deg, #ef233c 0%, #d90429 58%, #b1061e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 18px -4px rgba(217, 4, 41, 0.45);
+}
+
+/* Header & Legacy aliases cleanly mapped to dual-theme */
+.fk-hdr-chrome-blue {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.12);
+}
+
+.dark .fk-hdr-chrome-blue {
+  background: #14141d;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.85);
 }
 
 .fk-hdr-circle-blue {
-  background: radial-gradient(circle at 50% 24%, #1a1509 0%, #050507 100%);
-  border: 1.4px solid transparent;
-  background-clip: padding-box;
-  box-shadow:
-    0 0 0 1.25px #e6bc55,
-    inset 0 1px 0 rgba(254, 249, 195, 0.45),
-    0 0 12px -2px rgba(245, 197, 66, 0.48);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
 }
 
-/* Circular Violet-Ringed Header Buttons (legacy alias kept safe) */
-.fk-hdr-circle-violet {
-  background: radial-gradient(circle at 50% 30%, #1c1038 0%, #0b0618 100%);
-  border: 1.75px solid #a855f7;
-  box-shadow:
-    inset 0 1px 0 rgba(233, 213, 255, 0.35),
-    0 0 14px rgba(168, 85, 247, 0.62);
+.dark .fk-hdr-circle-blue {
+  background: #181822;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.7);
 }
 
+.fk-hdr-circle-violet,
 .fk-hdr-circle-bell {
-  background: radial-gradient(circle at 50% 30%, #0b1830 0%, #040a16 100%);
-  border: 1.4px solid rgba(56, 189, 248, 0.65);
-  box-shadow:
-    inset 0 1px 0 rgba(224, 242, 254, 0.2),
-    0 4px 10px rgba(0, 0, 0, 0.55);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
 }
 
-/* Warm Glowing Gold Ticker Pill matching screenshot */
-.fk-rep-ticker {
-  border: 1.4px solid rgba(250, 204, 21, 0.78);
-  background:
-    linear-gradient(90deg, rgba(40, 26, 6, 0.94) 0%, rgba(12, 11, 18, 0.96) 35%, rgba(12, 11, 18, 0.96) 65%, rgba(40, 26, 6, 0.94) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 210, 0.25),
-    0 0 16px -4px rgba(250, 204, 21, 0.45),
-    0 4px 12px rgba(0, 0, 0, 0.72);
+.dark .fk-hdr-circle-violet,
+.dark .fk-hdr-circle-bell {
+  background: #181822;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* Obsidian Midnight Hero Banner: Gold Top-Left + Electric Blue Right + Violet Left Rim */
-.fk-rep-hero {
-  border: 1.6px solid transparent;
-  background:
-    radial-gradient(ellipse 48% 82% at 14% 48%, rgba(99, 102, 241, 0.24), rgba(30, 58, 138, 0.16) 52%, transparent 78%) padding-box,
-    radial-gradient(ellipse 46% 76% at 86% 32%, rgba(37, 99, 235, 0.34), rgba(14, 165, 233, 0.12) 48%, transparent 76%) padding-box,
-    radial-gradient(ellipse 42% 52% at 48% 92%, rgba(168, 85, 247, 0.16), transparent 76%) padding-box,
-    radial-gradient(ellipse 36% 42% at 96% 96%, rgba(250, 204, 21, 0.16), transparent 72%) padding-box,
-    linear-gradient(135deg, #04050e 0%, #030614 48%, #040819 100%) padding-box,
-    linear-gradient(112deg, #fde047 0%, #a855f7 22%, #1d4ed8 46%, #fde047 68%, #38bdf8 86%, #eab308 100%) border-box;
+/* Search Input Pill */
+.fk-search-pill {
+  background: #f9f7f6;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow:
-    inset 0 1px 0 rgba(254, 249, 195, 0.28),
-    inset 0 -1px 0 rgba(56, 189, 248, 0.26),
-    0 14px 34px -12px rgba(0, 0, 0, 0.96),
-    0 0 24px -6px rgba(56, 189, 248, 0.38),
-    0 0 22px -6px rgba(245, 197, 66, 0.28);
+    inset 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 4px 12px -4px rgba(15, 23, 42, 0.06);
 }
 
-/* Dark Obsidian GET ACCESS Pill CTA with Gold-to-Purple Glowing Border matching screenshot */
-.fk-hero-hacker-btn {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(180deg, #100c14 0%, #05050a 100%) padding-box,
-    linear-gradient(90deg, #fde047 0%, #f59e0b 32%, #a855f7 74%, #7c3aed 100%) border-box;
-  color: #ffffff;
+.dark .fk-search-pill {
+  background: #14141d;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(254, 249, 195, 0.22),
-    0 0 16px -2px rgba(250, 204, 21, 0.38),
-    0 0 16px -2px rgba(168, 85, 247, 0.44);
+    inset 0 1px 3px rgba(0, 0, 0, 0.5),
+    0 4px 12px -4px rgba(0, 0, 0, 0.65);
 }
 
-/* 4 High-Color Glossy Quick-Action Tiles (Gold / Electric Purple / Emerald / Hot Pink) */
-.fk-rep-tile-gold {
-  background:
-    radial-gradient(ellipse 88% 66% at 50% 16%, rgba(250, 204, 21, 0.58), rgba(146, 88, 6, 0.36) 52%, rgba(24, 14, 4, 0.96) 95%);
-  border: 1.5px solid #fde047;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 252, 224, 0.72),
-    inset 0 -10px 16px rgba(0, 0, 0, 0.52),
-    0 0 16px -3px rgba(250, 204, 21, 0.62);
-}
-
-.fk-rep-tile-purple {
-  background:
-    radial-gradient(ellipse 88% 66% at 50% 16%, rgba(192, 132, 252, 0.62), rgba(107, 33, 168, 0.48) 52%, rgba(22, 6, 44, 0.96) 95%);
-  border: 1.5px solid #d946ef;
-  box-shadow:
-    inset 0 1.5px 0 rgba(250, 232, 255, 0.72),
-    inset 0 -10px 16px rgba(0, 0, 0, 0.52),
-    0 0 16px -3px rgba(192, 132, 252, 0.66);
-}
-
-.fk-rep-tile-emerald {
-  background:
-    radial-gradient(ellipse 88% 66% at 50% 16%, rgba(52, 211, 153, 0.62), rgba(5, 150, 105, 0.46) 52%, rgba(3, 28, 20, 0.96) 95%);
-  border: 1.5px solid #22e59b;
-  box-shadow:
-    inset 0 1.5px 0 rgba(209, 250, 229, 0.72),
-    inset 0 -10px 16px rgba(0, 0, 0, 0.52),
-    0 0 16px -3px rgba(16, 185, 129, 0.66);
-}
-
-.fk-rep-tile-crimson {
-  background:
-    radial-gradient(ellipse 88% 66% at 50% 16%, rgba(244, 63, 94, 0.62), rgba(190, 18, 60, 0.46) 52%, rgba(36, 4, 18, 0.96) 95%);
-  border: 1.5px solid #f43f8e;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 228, 235, 0.7),
-    inset 0 -10px 16px rgba(0, 0, 0, 0.52),
-    0 0 16px -3px rgba(244, 63, 142, 0.64);
-}
-
-/* Luxury VIP Black & Gold 4-Tile Quick-Action Tray matching screenshot */
+/* 4-Tile Quick Action Cards */
 .fk-vip-tray {
-  border: 1.25px solid rgba(250, 204, 21, 0.48);
-  background:
-    radial-gradient(ellipse 52% 28% at 50% 0%, rgba(250, 204, 21, 0.24), transparent 72%),
-    radial-gradient(ellipse 64% 26% at 50% 100%, rgba(250, 204, 21, 0.22), transparent 74%),
-    linear-gradient(180deg, #0b0a08 0%, #050507 52%, #0c0a06 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(254, 240, 138, 0.35),
-    inset 0 -1px 0 rgba(250, 204, 21, 0.45),
-    0 12px 26px -12px rgba(0, 0, 0, 0.95);
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
-.fk-vip-tile-gold {
-  background:
-    radial-gradient(ellipse 84% 58% at 50% 14%, rgba(250, 204, 21, 0.24), transparent 68%),
-    linear-gradient(168deg, #241905 0%, #0c0904 54%, #1a1204 100%);
-  border: 1.3px solid #fde047;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 251, 235, 0.55),
-    0 0 14px -4px rgba(250, 204, 21, 0.55);
-}
-
-.fk-vip-tile-purple {
-  background:
-    radial-gradient(ellipse 84% 58% at 50% 14%, rgba(168, 85, 247, 0.26), transparent 68%),
-    linear-gradient(168deg, #1b1126 0%, #0a0712 54%, #150924 100%);
-  border: 1.3px solid #d8b4fe;
-  box-shadow:
-    inset 0 1px 0 rgba(250, 245, 255, 0.55),
-    0 0 14px -4px rgba(192, 132, 252, 0.5);
-}
-
-.fk-vip-tile-emerald {
-  background:
-    radial-gradient(ellipse 84% 58% at 50% 14%, rgba(74, 222, 128, 0.22), transparent 68%),
-    linear-gradient(168deg, #101e12 0%, #070d08 54%, #0b1b0e 100%);
-  border: 1.3px solid #bef264;
-  box-shadow:
-    inset 0 1px 0 rgba(236, 252, 203, 0.55),
-    0 0 14px -4px rgba(132, 204, 22, 0.45);
-}
-
-.fk-vip-tile-crimson {
-  background:
-    radial-gradient(ellipse 84% 58% at 50% 14%, rgba(239, 68, 68, 0.24), transparent 68%),
-    linear-gradient(168deg, #240b0d 0%, #0f0607 54%, #200709 100%);
-  border: 1.3px solid #fda4af;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 241, 242, 0.55),
-    0 0 14px -4px rgba(239, 68, 68, 0.5);
-}
-
-/* Legacy alias kept safe */
+.fk-vip-tile-gold,
+.fk-vip-tile-purple,
+.fk-vip-tile-emerald,
+.fk-vip-tile-crimson,
+.fk-rep-tile-gold,
+.fk-rep-tile-purple,
+.fk-rep-tile-emerald,
+.fk-rep-tile-crimson,
 .fk-rep-tile-cyan {
-  background:
-    radial-gradient(ellipse 88% 66% at 50% 16%, rgba(52, 211, 153, 0.62), rgba(5, 150, 105, 0.46) 52%, rgba(3, 28, 20, 0.96) 95%);
-  border: 1.5px solid #22e59b;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow:
-    inset 0 1.5px 0 rgba(209, 250, 229, 0.72),
-    inset 0 -10px 16px rgba(0, 0, 0, 0.52),
-    0 0 16px -3px rgba(16, 185, 129, 0.66);
+    0 8px 20px -8px rgba(15, 23, 42, 0.12),
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-/* Sleek Dark Glass Category Filter Pill Bar */
+.dark .fk-vip-tile-gold,
+.dark .fk-vip-tile-purple,
+.dark .fk-vip-tile-emerald,
+.dark .fk-vip-tile-crimson,
+.dark .fk-rep-tile-gold,
+.dark .fk-rep-tile-purple,
+.dark .fk-rep-tile-emerald,
+.dark .fk-rep-tile-crimson,
+.dark .fk-rep-tile-cyan {
+  background: linear-gradient(165deg, #171722 0%, #111118 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 10px 22px -8px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Sleek Category Filter Pill Bar */
 .fk-rep-filter-bar {
-  border: 1.25px solid transparent;
-  background:
-    linear-gradient(180deg, rgba(16, 17, 30, 0.96) 0%, rgba(8, 9, 18, 0.98) 100%) padding-box,
-    linear-gradient(90deg, rgba(148, 163, 184, 0.45) 0%, rgba(168, 85, 247, 0.52) 50%, rgba(148, 163, 184, 0.45) 100%) border-box;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 6px 16px -8px rgba(0, 0, 0, 0.85);
+    0 6px 18px -6px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-/* Section banner alias (kept crisp if referenced elsewhere) */
+.dark .fk-rep-filter-bar {
+  background: #181824;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 8px 20px -8px rgba(0, 0, 0, 0.84),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Section banner alias */
 .fk-rep-section-banner {
   position: relative;
   display: inline-flex;
@@ -958,293 +966,188 @@
   gap: 0.4rem;
 }
 
-/* Screenshot-Matched High-Color Neon Gradient Product Cards */
-.fk-rep-card-crimson {
-  border: 1.8px solid transparent;
-  background:
-    radial-gradient(ellipse 76% 64% at 88% 12%, rgba(255, 42, 109, 0.72), transparent 64%) padding-box,
-    radial-gradient(ellipse 68% 58% at 14% 24%, rgba(168, 85, 247, 0.58), transparent 62%) padding-box,
-    linear-gradient(142deg, #4b0734 0%, #1d0420 52%, #0e0210 100%) padding-box,
-    linear-gradient(135deg, #a855f7 0%, #f43f8e 48%, #ff2a6d 100%) border-box;
+/* Product Card Surface (Clean Pearl-White in Light / Crisp Matte Charcoal in Dark) */
+.fk-product-card-clean {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 238, 0.48),
-    inset 0 0 20px -6px rgba(255, 42, 109, 0.36),
-    0 10px 26px -10px rgba(0, 0, 0, 0.94),
-    0 0 18px -3px rgba(244, 63, 142, 0.58);
+    0 10px 22px -10px rgba(15, 23, 42, 0.13),
+    0 2px 5px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
-.fk-rep-card-emerald {
-  border: 1.8px solid transparent;
-  background:
-    radial-gradient(ellipse 76% 60% at 86% 10%, rgba(16, 232, 158, 0.62), transparent 62%) padding-box,
-    radial-gradient(ellipse 68% 58% at 18% 72%, rgba(6, 182, 212, 0.44), transparent 62%) padding-box,
-    linear-gradient(148deg, #064233 0%, #041d22 52%, #020e12 100%) padding-box,
-    linear-gradient(135deg, #22d3ee 0%, #10e89e 100%) border-box;
+.dark .fk-product-card-clean {
+  background: linear-gradient(165deg, #1b1b28 0%, #14141f 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow:
-    inset 0 1px 0 rgba(209, 250, 229, 0.52),
-    inset 0 0 20px -6px rgba(16, 232, 158, 0.36),
-    0 10px 26px -10px rgba(0, 0, 0, 0.94),
-    0 0 18px -3px rgba(16, 232, 158, 0.55);
+    0 12px 26px -10px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.fk-rep-card-gold-blue {
-  border: 1.8px solid transparent;
-  background:
-    radial-gradient(ellipse 76% 62% at 82% 14%, rgba(14, 165, 233, 0.66), transparent 62%) padding-box,
-    radial-gradient(ellipse 68% 58% at 24% 68%, rgba(139, 92, 246, 0.38), transparent 62%) padding-box,
-    linear-gradient(148deg, #04326e 0%, #071538 52%, #040a1f 100%) padding-box,
-    linear-gradient(135deg, #38bdf8 0%, #8b5cf6 100%) border-box;
+.fk-buy-soft-btn {
+  background: #f8f6f5;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #111115;
   box-shadow:
-    inset 0 1px 0 rgba(224, 242, 254, 0.52),
-    inset 0 0 20px -6px rgba(56, 189, 248, 0.42),
-    0 10px 26px -10px rgba(0, 0, 0, 0.94),
-    0 0 18px -3px rgba(14, 165, 233, 0.58);
+    0 3px 8px -2px rgba(15, 23, 42, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.fk-rep-card-violet {
-  border: 1.8px solid transparent;
-  background:
-    radial-gradient(ellipse 78% 64% at 84% 12%, rgba(217, 70, 239, 0.66), transparent 62%) padding-box,
-    radial-gradient(ellipse 68% 56% at 14% 72%, rgba(99, 102, 241, 0.52), transparent 62%) padding-box,
-    linear-gradient(142deg, #3b0764 0%, #16042f 52%, #080118 100%) padding-box,
-    linear-gradient(135deg, #60a5fa 0%, #a855f7 48%, #f472b6 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(250, 232, 255, 0.5),
-    inset 0 0 20px -6px rgba(192, 132, 252, 0.42),
-    0 10px 26px -10px rgba(0, 0, 0, 0.94),
-    0 0 18px -3px rgba(217, 70, 239, 0.6);
+.dark .fk-buy-soft-btn {
+  background: #28283a;
+  border: 1px solid rgba(255, 255, 255, 0.19);
+  color: #f8fafc;
+  box-shadow: 0 3px 10px -2px rgba(0, 0, 0, 0.65);
 }
 
-.fk-rep-card-cyan {
-  background:
-    radial-gradient(ellipse 74% 62% at 80% 14%, rgba(250, 204, 21, 0.48), transparent 62%),
-    radial-gradient(ellipse 68% 58% at 22% 72%, rgba(245, 158, 11, 0.34), transparent 62%),
-    linear-gradient(148deg, #422706 0%, #1c1004 52%, #0d0702 100%);
-  border: 1.6px solid #facc15;
-  box-shadow:
-    inset 0 1px 0 rgba(254, 249, 195, 0.54),
-    inset 0 0 20px -6px rgba(250, 204, 21, 0.36),
-    0 10px 26px -10px rgba(0, 0, 0, 0.94),
-    0 0 18px -3px rgba(250, 204, 21, 0.55);
-}
-
-/* Sleek Dark Rounded Bottom Bar inside Product Card (holding Rs 160 + BUY NOW →) */
-.fk-rep-card-bottom-bar {
-  background: linear-gradient(180deg, rgba(16, 12, 22, 0.88) 0%, rgba(5, 4, 10, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 4px 10px rgba(0, 0, 0, 0.65);
-}
-
-/* 3-Column High-Level Neon Glass Cards matching user screenshot (Blue / Purple / Green) */
-.fk-neon3-card-blue {
-  background:
-    radial-gradient(ellipse 90% 55% at 22% 18%, rgba(14, 165, 233, 0.56), transparent 65%),
-    radial-gradient(ellipse 85% 52% at 80% 78%, rgba(37, 99, 235, 0.45), transparent 68%),
-    linear-gradient(165deg, #062854 0%, #030e24 52%, #041e44 100%);
-  border: 1.6px solid #38bdf8;
-  box-shadow:
-    inset 0 1px 0 rgba(186, 230, 253, 0.62),
-    inset 0 0 18px -2px rgba(14, 165, 233, 0.55),
-    0 0 16px -2px rgba(14, 165, 233, 0.62),
-    0 10px 24px -10px rgba(0, 0, 0, 0.94);
-}
-
-.fk-neon3-card-purple {
-  background:
-    radial-gradient(ellipse 90% 55% at 50% 16%, rgba(192, 132, 252, 0.55), transparent 65%),
-    radial-gradient(ellipse 85% 52% at 82% 80%, rgba(126, 34, 206, 0.5), transparent 68%),
-    linear-gradient(165deg, #32095e 0%, #110324 52%, #2a0750 100%);
-  border: 1.6px solid #c084fc;
-  box-shadow:
-    inset 0 1px 0 rgba(243, 232, 255, 0.62),
-    inset 0 0 18px -2px rgba(168, 85, 247, 0.58),
-    0 0 16px -2px rgba(168, 85, 247, 0.65),
-    0 10px 24px -10px rgba(0, 0, 0, 0.94);
-}
-
+/* Legacy product card aliases mapped cleanly */
+.fk-rep-card-crimson,
+.fk-rep-card-emerald,
+.fk-rep-card-gold-blue,
+.fk-rep-card-violet,
+.fk-rep-card-cyan,
+.fk-neon3-card-blue,
+.fk-neon3-card-purple,
 .fk-neon3-card-green {
-  background:
-    radial-gradient(ellipse 90% 55% at 72% 18%, rgba(34, 197, 94, 0.54), transparent 65%),
-    radial-gradient(ellipse 85% 52% at 24% 80%, rgba(5, 150, 105, 0.45), transparent 68%),
-    linear-gradient(165deg, #063d1e 0%, #02140a 52%, #042d16 100%);
-  border: 1.6px solid #4ade80;
-  box-shadow:
-    inset 0 1px 0 rgba(220, 252, 231, 0.62),
-    inset 0 0 18px -2px rgba(34, 197, 94, 0.55),
-    0 0 16px -2px rgba(34, 197, 94, 0.62),
-    0 10px 24px -10px rgba(0, 0, 0, 0.94);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.13);
 }
 
-.fk-neon3-btn-blue {
-  background: linear-gradient(180deg, #0284c7 0%, #034a8a 52%, #07224c 100%);
-  border: 1.4px solid #7dd3fc;
-  box-shadow:
-    0 0 0 1.5px rgba(14, 165, 233, 0.45),
-    inset 0 1.5px 0 rgba(224, 242, 254, 0.72),
-    0 0 14px rgba(14, 165, 233, 0.72);
+.dark .fk-rep-card-crimson,
+.dark .fk-rep-card-emerald,
+.dark .fk-rep-card-gold-blue,
+.dark .fk-rep-card-violet,
+.dark .fk-rep-card-cyan,
+.dark .fk-neon3-card-blue,
+.dark .fk-neon3-card-purple,
+.dark .fk-neon3-card-green {
+  background: #1a1a27;
+  border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-.fk-neon3-btn-purple {
-  background: linear-gradient(180deg, #9333ea 0%, #5b21b6 52%, #2e1065 100%);
-  border: 1.4px solid #e9d5ff;
-  box-shadow:
-    0 0 0 1.5px rgba(168, 85, 247, 0.45),
-    inset 0 1.5px 0 rgba(250, 232, 255, 0.72),
-    0 0 14px rgba(168, 85, 247, 0.72);
+.fk-rep-card-bottom-bar,
+.fk-rep-card-price-pill {
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
-.fk-neon3-btn-green {
-  background: linear-gradient(180deg, #16a34a 0%, #156534 52%, #052e16 100%);
-  border: 1.4px solid #bbf7d0;
-  box-shadow:
-    0 0 0 1.5px rgba(34, 197, 94, 0.45),
-    inset 0 1.5px 0 rgba(220, 252, 231, 0.72),
-    0 0 14px rgba(34, 197, 94, 0.72);
+.fk-neon3-btn-blue,
+.fk-neon3-btn-purple,
+.fk-neon3-btn-green,
+.fk-rep-buy-gold {
+  background: linear-gradient(180deg, #ef233c 0%, #d90429 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -4px rgba(217, 4, 41, 0.42);
 }
 
 .fk-neon3-btn-owned {
   background: linear-gradient(180deg, #10b981 0%, #047857 100%);
-  border: 1.4px solid #d1fae5;
-  box-shadow:
-    inset 0 1.5px 0 rgba(236, 253, 245, 0.7),
-    0 0 12px rgba(16, 185, 129, 0.65);
+  border: 1px solid #d1fae5;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
 }
 
-/* Subtle Translucent Rounded Capsule Behind Price */
-.fk-rep-card-price-pill {
-  background: rgba(6, 4, 12, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-/* Luminous Molten Gold BUY NOW / GET ACCESS Pill */
-.fk-rep-buy-gold {
-  background: linear-gradient(180deg, #fff9d2 0%, #fde047 45%, #f59e0b 100%);
-  border: 1px solid #fffbeb;
-  color: #160e02;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
-    0 0 16px rgba(250, 204, 21, 0.72),
-    0 2px 8px rgba(0, 0, 0, 0.55);
-}
-
-/* Outer Obsidian Dock Shell with Electric Blue Left, Gold Bottom & Violet Right Glowing Border */
+/* Bottom Navigation Dock Bar (Clean White in Light / Distinct Charcoal in Dark) */
 .fk-dock-float-pill {
-  border: 1.5px solid transparent;
-  background:
-    radial-gradient(ellipse 36% 90% at 8% 45%, rgba(56, 189, 248, 0.24), transparent 72%) padding-box,
-    radial-gradient(ellipse 36% 90% at 92% 55%, rgba(168, 85, 247, 0.26), transparent 72%) padding-box,
-    linear-gradient(180deg, #070914 0%, #03040a 56%, #05050d 100%) padding-box,
-    linear-gradient(98deg, #38bdf8 0%, #2563eb 24%, #eab308 50%, #9333ea 82%, #c084fc 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(224, 242, 254, 0.24),
-    inset 0 -1px 0 rgba(245, 197, 66, 0.22),
-    0 0 24px -6px rgba(56, 189, 248, 0.34),
-    0 0 24px -6px rgba(168, 85, 247, 0.38),
-    0 14px 36px rgba(0, 0, 0, 0.96);
+  background: #ffffff;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 -8px 28px -10px rgba(15, 23, 42, 0.14);
 }
 
-/* Inner 5-Column Gold-Bordered Rounded Bar inside Dock */
-.fk-dock-inner-gold {
-  border: 1.2px solid transparent;
-  background:
-    linear-gradient(180deg, rgba(22, 20, 26, 0.9) 0%, rgba(7, 7, 12, 0.96) 55%, rgba(12, 10, 12, 0.96) 100%) padding-box,
-    linear-gradient(100deg, rgba(245, 197, 66, 0.62) 0%, rgba(254, 240, 138, 0.85) 35%, rgba(180, 120, 18, 0.68) 65%, rgba(245, 197, 66, 0.78) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(254, 249, 195, 0.24),
-    inset 0 -1px 0 rgba(245, 197, 66, 0.16),
-    0 6px 18px -6px rgba(0, 0, 0, 0.9);
+.dark .fk-dock-float-pill {
+  background: #151520;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 -10px 30px -8px rgba(0, 0, 0, 0.9);
 }
 
-/* Center Rounded-Square Obsidian & Molten-Gold VIP SHOP Tile matching screenshot */
-.fk-dock-vip-square {
-  border: 1.7px solid transparent;
-  background:
-    radial-gradient(ellipse 84% 58% at 50% 96%, rgba(250, 204, 21, 0.32), transparent 72%) padding-box,
-    radial-gradient(ellipse 72% 48% at 50% 6%, rgba(254, 240, 138, 0.2), transparent 70%) padding-box,
-    linear-gradient(180deg, #14110b 0%, #050507 52%, #141008 100%) padding-box,
-    linear-gradient(145deg, #fef9c3 0%, #facc15 32%, #b45309 64%, #fde047 100%) border-box;
+/* Center Elevated Circular Crimson VIP SHOP Orb matching screenshot */
+.fk-dock-vip-crimson-orb {
+  background: radial-gradient(circle at 38% 26%, #ff4d6d 0%, #e11d2e 45%, #a5061a 100%);
+  border: 3px solid #ffffff;
   box-shadow:
-    inset 0 1px 0 rgba(254, 249, 195, 0.55),
-    inset 0 -8px 16px rgba(245, 158, 11, 0.18),
-    0 0 18px -2px rgba(250, 204, 21, 0.6),
-    0 10px 22px rgba(0, 0, 0, 0.92);
+    inset 0 2px 6px rgba(255, 255, 255, 0.45),
+    0 10px 24px -4px rgba(220, 38, 38, 0.52),
+    0 4px 12px rgba(15, 23, 42, 0.18);
 }
 
-/* Subtle Active Gold Pill Highlight inside Dock */
+.dark .fk-dock-vip-crimson-orb {
+  border-color: #151520;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.38),
+    0 0 24px -2px rgba(239, 68, 68, 0.65),
+    0 10px 24px rgba(0, 0, 0, 0.88);
+}
+
+.fk-dock-inner-gold,
+.fk-dock-vip-square,
+.fk-rep-vip-orb,
+.fk-rep-vip-pill,
+.fk-dock-vip-halo,
+.fk-dock-tab-gold,
 .fk-dock-active-box {
-  background:
-    radial-gradient(ellipse 86% 68% at 50% 80%, rgba(250, 204, 21, 0.18) 0%, rgba(180, 118, 12, 0.06) 60%, transparent 100%);
-  border: none;
-  box-shadow: inset 0 -1px 0 rgba(250, 204, 21, 0.35);
-}
-
-.fk-rep-vip-orb {
-  background: radial-gradient(circle at 38% 22%, #fffbeb 0%, #fde047 36%, #d97706 74%, #78350f 100%);
-  border: 2px solid #fef9c3;
-  box-shadow: 0 0 22px rgba(250, 204, 21, 0.55);
-}
-
-.fk-rep-vip-pill {
-  background: linear-gradient(180deg, #141008 0%, #050507 100%);
-  border: 1.4px solid #facc15;
-  color: #fde047;
-}
-
-.fk-dock-vip-halo {
-  background: radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.42) 0%, transparent 72%);
-}
-
-.fk-dock-tab-gold {
   background: transparent;
   border: none;
+  box-shadow: none;
 }
 
+/* Account Page Tiles & Rows (Clean Dual-Theme) */
 .fk-acc-tile-gold {
-  background:
-    radial-gradient(circle at 50% 24%, rgba(245, 197, 66, 0.28), rgba(14, 12, 8, 0.96) 72%);
-  border: 1.5px solid rgba(248, 210, 100, 0.85);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 246, 196, 0.45),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.65),
-    0 0 16px -4px rgba(245, 197, 66, 0.48);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.1);
+}
+
+.dark .fk-acc-tile-gold {
+  background: linear-gradient(165deg, #171722 0%, #111119 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.8);
 }
 
 .fk-acc-row-gold {
-  background:
-    linear-gradient(90deg, rgba(36, 26, 8, 0.65) 0%, rgba(10, 10, 15, 0.94) 36%, rgba(8, 10, 18, 0.95) 100%);
-  border: 1.4px solid rgba(248, 210, 100, 0.78);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 245, 196, 0.45),
-    inset 0 -1px 0 rgba(245, 197, 66, 0.22),
-    0 6px 20px -10px rgba(0, 0, 0, 0.9),
-    0 0 14px -6px rgba(245, 197, 66, 0.42);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.1);
 }
 
 .fk-acc-row-gold:hover {
-  border-color: rgba(255, 238, 160, 0.96);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 250, 215, 0.58),
-    0 8px 22px -8px rgba(0, 0, 0, 0.94),
-    0 0 18px -4px rgba(245, 197, 66, 0.58);
+  border-color: rgba(220, 38, 38, 0.45);
+  box-shadow: 0 8px 22px -8px rgba(220, 38, 38, 0.18);
+}
+
+.dark .fk-acc-row-gold {
+  background: linear-gradient(90deg, #191620 0%, #13131c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.82);
+}
+
+.dark .fk-acc-row-gold:hover {
+  border-color: rgba(239, 68, 68, 0.55);
+  box-shadow: 0 8px 22px -8px rgba(239, 68, 68, 0.25);
 }
 
 .fk-chat-shell-gold {
-  background: #05060a;
-  border: 1.5px solid rgba(248, 210, 100, 0.85);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 245, 196, 0.42),
-    0 12px 34px -10px rgba(0, 0, 0, 0.95),
-    0 0 26px -8px rgba(245, 197, 66, 0.48);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.14);
+}
+
+.dark .fk-chat-shell-gold {
+  background: #101017;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.9);
 }
 
 .fk-chat-composer-gold {
-  background: linear-gradient(180deg, rgba(16, 13, 8, 0.96) 0%, rgba(5, 6, 10, 0.99) 100%);
-  border: 1.25px solid rgba(248, 210, 100, 0.65);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 245, 196, 0.22),
-    0 0 16px -6px rgba(245, 197, 66, 0.4);
+  background: #f8f6f5;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.dark .fk-chat-composer-gold {
+  background: #161621;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .fk-rep-frame-desktop {
