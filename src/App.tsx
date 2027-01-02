@@ -179,7 +179,7 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Layers,
 };
 
-const DARK_MODE_STORAGE_KEY = 'fkmd_dark_mode';
+const DARK_MODE_STORAGE_KEY = 'fkmd_dark_mode_v2';
 const CURRENCY_STORAGE_KEY = 'fkmd_currency_override';
 const GUEST_HIDDEN_NOTIFS_KEY = 'fkmd_hidden_notifs';
 const READ_BROADCASTS_KEY = 'fkmd_read_broadcasts_v1';
@@ -278,10 +278,7 @@ export default function App() {
   // Theme & Sound state
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    const saved = window.localStorage.getItem(DARK_MODE_STORAGE_KEY);
-    if (saved === 'true') return true;
-    if (saved === 'false') return false;
-    return initialStoreCache?.settings?.default_dark_mode ?? false;
+    return window.localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
   });
   const [soundMuted, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
 
@@ -360,8 +357,8 @@ export default function App() {
   const [splashForceClose, setSplashForceClose] = useState(false);
 
   useEffect(() => {
-    const minTimer = window.setTimeout(() => setMinSplashElapsed(true), 500);
-    const maxTimer = window.setTimeout(() => setSplashForceClose(true), 1350);
+    const minTimer = window.setTimeout(() => setMinSplashElapsed(true), 2100);
+    const maxTimer = window.setTimeout(() => setSplashForceClose(true), 2850);
     return () => {
       window.clearTimeout(minTimer);
       window.clearTimeout(maxTimer);
@@ -601,9 +598,13 @@ export default function App() {
     setUsernameInput(user?.username || '');
   }, [user?.username]);
 
-  // Sync Dark Mode class on <html>
+  // Sync Dark Mode class on <html> and browser theme-color
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', darkMode ? '#08080D' : '#F6F4F3');
+    }
   }, [darkMode]);
 
   // Dynamically sync <head> meta tags (og:image, twitter:image, title, favicon, JSON-LD) with Firestore settings
@@ -846,9 +847,6 @@ export default function App() {
           if (snap.exists()) {
             const mapped = mapStoreSettings(snap.data());
             setSettings(mapped);
-            if (window.localStorage.getItem(DARK_MODE_STORAGE_KEY) === null) {
-              setDarkMode(mapped.default_dark_mode);
-            }
           }
           markSectionReady('settings');
         },
@@ -1650,7 +1648,7 @@ export default function App() {
             alt=""
             className="w-full h-full object-cover opacity-20 dark:opacity-15"
           />
-          <div className="absolute inset-0 bg-[#030305]/86 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-[#F6F4F3]/90 dark:bg-[#08080D]/88 backdrop-blur-[2px]" />
         </div>
       )}
 

@@ -1360,6 +1360,110 @@
   scrollbar-width: none;
 }
 
+/* Anonymous Attack Glitch Splash Animations */
+@keyframes anon-glitch-shift {
+  0%, 84%, 100% {
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0 0);
+  }
+  86% {
+    transform: translate3d(-4px, 0, 0);
+    clip-path: inset(12% 0 62% 0);
+  }
+  89% {
+    transform: translate3d(5px, 0, 0);
+    clip-path: inset(48% 0 24% 0);
+  }
+  92% {
+    transform: translate3d(-2px, 0, 0);
+    clip-path: inset(76% 0 8% 0);
+  }
+  95% {
+    transform: translate3d(3px, 0, 0);
+    clip-path: inset(28% 0 54% 0);
+  }
+}
+
+@keyframes anon-glitch-text-red {
+  0%, 72%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  74% {
+    transform: translate3d(-4px, -1px, 0);
+    opacity: 0.9;
+    clip-path: inset(10% 0 55% 0);
+  }
+  77% {
+    transform: translate3d(4px, 1px, 0);
+    opacity: 0.85;
+    clip-path: inset(52% 0 12% 0);
+  }
+  80% {
+    transform: translate3d(-2px, 0, 0);
+    opacity: 0;
+  }
+  90% {
+    transform: translate3d(5px, 0, 0);
+    opacity: 0.85;
+    clip-path: inset(28% 0 36% 0);
+  }
+  93% {
+    opacity: 0;
+  }
+}
+
+@keyframes anon-glitch-text-cyan {
+  0%, 74%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  76% {
+    transform: translate3d(4px, 1px, 0);
+    opacity: 0.72;
+    clip-path: inset(18% 0 42% 0);
+  }
+  79% {
+    transform: translate3d(-3px, -1px, 0);
+    opacity: 0.68;
+    clip-path: inset(60% 0 8% 0);
+  }
+  82% {
+    opacity: 0;
+  }
+}
+
+@keyframes anon-scanline-sweep {
+  0% { transform: translateY(-10%); opacity: 0.1; }
+  45% { opacity: 0.55; }
+  100% { transform: translateY(110vh); opacity: 0.08; }
+}
+
+@keyframes anon-blink-cursor {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.animate-anon-glitch-shift {
+  animation: anon-glitch-shift 2.2s steps(1, end) infinite;
+}
+
+.animate-anon-glitch-text-red {
+  animation: anon-glitch-text-red 2.1s steps(1, end) infinite;
+}
+
+.animate-anon-glitch-text-cyan {
+  animation: anon-glitch-text-cyan 2.1s steps(1, end) infinite;
+}
+
+.animate-anon-scanline-sweep {
+  animation: anon-scanline-sweep 2.1s linear infinite;
+}
+
+.animate-anon-blink-cursor {
+  animation: anon-blink-cursor 0.8s steps(1, end) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-brand-color-sweep,
@@ -1377,6 +1481,11 @@
   .animate-cyber-matrix-2,
   .animate-cyber-matrix-3,
   .animate-cyber-hud-pulse,
+  .animate-anon-glitch-shift,
+  .animate-anon-glitch-text-red,
+  .animate-anon-glitch-text-cyan,
+  .animate-anon-scanline-sweep,
+  .animate-anon-blink-cursor,
   .fk-notif-blur-banner {
     animation: none;
   }
